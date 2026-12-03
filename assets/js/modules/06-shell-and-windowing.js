@@ -779,10 +779,10 @@ function renderIcons(){
           const poemDocs = POEMS.map(poem => ({
             kind: 'poem',
             id: poem.id,
-            label: poem.title,
+            label: getPoemTitle(poem),
             iconHtml: getThemedIconHtml(
               { id:`start-poem-${poem.id}`, icon:'file', iconFile:'./assets/icons/poetry2.png' },
-              poem.title,
+              getPoemTitle(poem),
               16
             ),
           }));
@@ -4755,8 +4755,12 @@ function renderBlissOSAppMenu(){
         const poemItem = target.closest('[data-poem-id]');
         if(poemItem){
           const id = poemItem.dataset.poemId;
-          if(e.detail > 1) return;
-          selectPoetryItem(id);
+          state.poetry.selectedId = id;
+          state.poetry.view = 'read';
+          state.poetry.currentId = id;
+          state.poetry.readLang = state.lang;
+          if(typeof rememberSeekerRecent === 'function') rememberSeekerRecent({ kind:'poem', id }, { refresh:false });
+          renderPoetryWindow();
           return;
         }
         const poemAction = target.closest('[data-poetry-action]');

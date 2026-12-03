@@ -74,7 +74,7 @@
       const POEMS = [
         {
           id: 'evolve',
-          title: 'Evolve',
+          title: 'Evolve', title_en: 'Evolve',
           body_en: `To evolve is to change
 More than it is to progress
 The human race is in its teenager phase
@@ -104,7 +104,7 @@ Associado à sabedoria não conquistada`
         },
         {
           id: 'tedio',
-          title: 'Tedio',
+          title: 'Tedio', title_en: 'Boredom',
           body_en: `Boredom
 
 The walls bore me
@@ -158,7 +158,7 @@ Nesse inferno eterno tédio`
         },
         {
           id: 'la-vai-ela',
-          title: 'La vai ela',
+          title: 'La vai ela', title_en: 'There She Goes',
           body_en: `There she goes
 
 There she goes to the phone
@@ -196,7 +196,7 @@ Como sempre nos amamos`
         },
         {
           id: 'falta-de-palavras',
-          title: 'A falta de palavras',
+          title: 'A falta de palavras', title_en: 'At a Loss for Words',
           body_en: `The lack of words
 Is the poet’s suicide
 And she wanted me to try harder
@@ -212,7 +212,7 @@ E eu querendo estar longe`
         },
         {
           id: 'no-fim-foi-isso',
-          title: 'No fim foi isso',
+          title: 'No fim foi isso', title_en: 'In the End, It Was This',
           body_en: `In the end, that was it
 In the end, that was it
 A balancing of egos
@@ -234,7 +234,7 @@ Nivele`
         },
         {
           id: 'sua-interpretacao',
-          title: 'Sua interpretação',
+          title: 'Sua interpretação', title_en: 'Your Interpretation',
           body_en: `Your interpretation
 
 Why do I feel so much empathy
@@ -256,7 +256,7 @@ Ou não?`
         },
         {
           id: 'um-sanduiche',
-          title: 'Um sanduíche',
+          title: 'Um sanduíche', title_en: 'A Sandwich',
           body_en: `A sandwich
 
 When I see lives at the edge of the limit
@@ -300,7 +300,7 @@ Um sanduíche`
         },
         {
           id: 'conversas',
-          title: 'Conversas',
+          title: 'Conversas', title_en: 'Conversations',
           body_en: `Conversations
 
 Conversations are poems
@@ -324,7 +324,7 @@ Queria ter feito mais dessas poesias`
         },
         {
           id: 'a-surpresa-em-sentir-se-livre',
-          title: 'A surpresa em sentir-se livre',
+          title: 'A surpresa em sentir-se livre', title_en: 'The Surprise of Feeling Free',
           body_en: `The surprise of feeling free
 
 That feeling that catches me by surprise
@@ -348,7 +348,7 @@ De um velho amigo`
         },
         {
           id: 'morte-e-compromisso',
-          title: 'Morte e compromisso',
+          title: 'Morte e compromisso', title_en: 'Death and Commitment',
           body_en: `Death and commitment
 
 Sometimes I feel taken over
@@ -392,7 +392,7 @@ A morte não liga pro meus compromissos`
         },
         {
           id: 'quieto',
-          title: 'Quieto',
+          title: 'Quieto', title_en: 'Quiet',
           body_en: `Quiet
 
 All my life I have always found myself
@@ -434,7 +434,7 @@ Agora vou me calar
         },
         {
           id: 'buffalo-branco-extinto',
-          title: 'Buffalo branco extinto',
+          title: 'Buffalo branco extinto', title_en: 'Extinct White Buffalo',
           body_en: `Extinct white buffalo
 
 In the streets people look at me with strangeness
@@ -1575,7 +1575,7 @@ Eu sou o buffalo branco extinto`
                   <button class="btn bevel" type="button" data-poetry-action="toggleLang">${t('poetry.language')}</button>
                   <span class="kbd">${state.poetry.readLang.toUpperCase()}</span>
                 </div>
-                <h2>${poem.title}</h2>
+                <h2>${escapeHTML(getPoemTitle(poem))}</h2>
                 <div class="poem-body">${getPoemBody(poem, state.poetry.readLang)}</div>
               `;
             }
@@ -1583,9 +1583,9 @@ Eu sou o buffalo branco extinto`
           const grid = POEMS.map(poem => `
             <button class="poetry-item" type="button" data-poem-id="${poem.id}">
               <div class="pixel" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
-                ${getThemedIconHtml({ icon: 'file', id: poem.id, iconFile: './assets/icons/poetry2.png' }, poem.title, 32)}
+                ${getThemedIconHtml({ icon: 'file', id: poem.id, iconFile: './assets/icons/poetry2.png' }, getPoemTitle(poem), 40)}
               </div>
-              <span>${poem.title}</span>
+              <span>${escapeHTML(getPoemTitle(poem))}</span>
             </button>
           `).join('');
           return `

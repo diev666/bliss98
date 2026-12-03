@@ -10314,9 +10314,9 @@ function buildSeekerPoemItem(poem){
     key: `poem:${poem.id}`,
     kind: 'poem',
     id: poem.id,
-    label: poem.title,
+    label: getPoemTitle(poem),
     subtitle: t('app.poetry'),
-    iconHtml: getThemedIconHtml({ id:`poem-${poem.id}`, icon:'file', iconFile:'./assets/icons/poetry2.png' }, poem.title, iconSize),
+    iconHtml: getThemedIconHtml({ id:`poem-${poem.id}`, icon:'file', iconFile:'./assets/icons/poetry2.png' }, getPoemTitle(poem), iconSize),
   };
 }
 
@@ -11115,6 +11115,11 @@ function applyWindowState(winEl, appId){
 
 function getPoemById(id){
   return POEMS.find(p => p.id === id) || null;
+}
+
+function getPoemTitle(poem){
+  if(!poem) return '';
+  return state.lang === 'en' ? (poem.title_en || poem.title) : poem.title;
 }
 
 function getPoemBody(poem, lang){
