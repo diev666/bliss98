@@ -13,6 +13,19 @@
         applyWallpaper(state.wallpaper);
         themeApplying = false;
         renderIcons();
+        if(state.arrangeDesktopOnFirstStart){
+          state.arrangeDesktopOnFirstStart = false;
+          requestAnimationFrame(()=>{
+            const area = $('#desktopArea');
+            const rect = area && area.getBoundingClientRect();
+            if(!rect || rect.width <= 0 || rect.height <= 0){
+              state.arrangeDesktopOnFirstStart = true;
+              return;
+            }
+            arrangeIcons();
+            safeStorage.removeItem(INITIAL_DESKTOP_ARRANGE_KEY);
+          });
+        }
         renderStartMenu();
         tickClock();
       }

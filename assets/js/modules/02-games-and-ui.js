@@ -1,4 +1,5 @@
 let sewerSkaterRufflePromise = null;
+const INITIAL_DESKTOP_ARRANGE_KEY = 'bliss98_initial_desktop_arrange_pending';
 const GAME_FAVORITES_KEY = 'bliss98_games_favorites';
 function loadGameFavorites(){
   try{

@@ -88,7 +88,12 @@
         state.trash = new Set(loadTrash());
         state.iconLabels = loadIconLabels();
         state.trashSelection = new Set();
+        const isFirstDesktopStart = Object.keys(loadDesktopFs()).length === 0;
+        const hasPendingInitialArrange = safeStorage.getItem(INITIAL_DESKTOP_ARRANGE_KEY) === '1';
+        if(isFirstDesktopStart) safeStorage.setItem(INITIAL_DESKTOP_ARRANGE_KEY, '1');
+        state.arrangeDesktopOnFirstStart = isFirstDesktopStart || hasPendingInitialArrange;
         initDesktopFs();
+        if(isFirstDesktopStart) addGameToDesktop('doom');
         const savedDock = loadDockItems();
         const shouldUpgradeDockDefaults = savedDock == null || isLegacyDefaultDockItems(savedDock);
         state.dockItems = normalizeDockItems(shouldUpgradeDockDefaults ? getDefaultDockItems() : savedDock);

@@ -1495,6 +1495,7 @@ function updateOpenWindowTitleIcons(){
 
 /* ===== Module: 02-games-and-ui.js ===== */
 let sewerSkaterRufflePromise = null;
+const INITIAL_DESKTOP_ARRANGE_KEY = 'bliss98_initial_desktop_arrange_pending';
 const GAME_FAVORITES_KEY = 'bliss98_games_favorites';
 function loadGameFavorites(){
   try{
@@ -18728,6 +18729,19 @@ function getDisplayTime(){
         applyWallpaper(state.wallpaper);
         themeApplying = false;
         renderIcons();
+        if(state.arrangeDesktopOnFirstStart){
+          state.arrangeDesktopOnFirstStart = false;
+          requestAnimationFrame(()=>{
+            const area = $('#desktopArea');
+            const rect = area && area.getBoundingClientRect();
+            if(!rect || rect.width <= 0 || rect.height <= 0){
+              state.arrangeDesktopOnFirstStart = true;
+              return;
+            }
+            arrangeIcons();
+            safeStorage.removeItem(INITIAL_DESKTOP_ARRANGE_KEY);
+          });
+        }
         renderStartMenu();
         tickClock();
       }
@@ -23958,7 +23972,12 @@ function renderBlissOSAppMenu(){
         state.trash = new Set(loadTrash());
         state.iconLabels = loadIconLabels();
         state.trashSelection = new Set();
+        const isFirstDesktopStart = Object.keys(loadDesktopFs()).length === 0;
+        const hasPendingInitialArrange = safeStorage.getItem(INITIAL_DESKTOP_ARRANGE_KEY) === '1';
+        if(isFirstDesktopStart) safeStorage.setItem(INITIAL_DESKTOP_ARRANGE_KEY, '1');
+        state.arrangeDesktopOnFirstStart = isFirstDesktopStart || hasPendingInitialArrange;
         initDesktopFs();
+        if(isFirstDesktopStart) addGameToDesktop('doom');
         const savedDock = loadDockItems();
         const shouldUpgradeDockDefaults = savedDock == null || isLegacyDefaultDockItems(savedDock);
         state.dockItems = normalizeDockItems(shouldUpgradeDockDefaults ? getDefaultDockItems() : savedDock);
