@@ -413,6 +413,17 @@ function renderGamesWindow(){
   delete content.dataset.fitMaxW;
   delete content.dataset.fitMaxH;
   applyI18nTo(win);
+  const quenqGame = GAME_CREDIT_INFO[state.games.view];
+  if(quenqGame?.sourceLabel?.startsWith('Quenq')){
+    const openLink = document.createElement('a');
+    openLink.className = 'btn bevel doom-open-link quenq-open-link';
+    openLink.href = quenqGame.sourceUrl;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.textContent = t('games.openOnQuenq');
+    openLink.setAttribute('aria-label', `${t('games.openOnQuenq')}: ${getGameNameForSort(state.games.view)}`);
+    win.querySelector('.game-player-actions')?.append(openLink);
+  }
   win._gameAudioApply = null;
   bindGameAudioControls(win);
   win.querySelector('[data-game-credits]')?.addEventListener('click', e=>{
