@@ -2629,9 +2629,13 @@ function toggleFitWindow(appId) {
       let taskButtonsRenderSignature = '';
       let taskQuickLaunchSignature = '';
       let blissosDockRenderSignature = '';
-      const LEOPARD_DOCK_RADIUS = 132;
-      const LEOPARD_DOCK_MAX_SCALE = 0.42;
-      const LEOPARD_DOCK_MAX_LIFT = 9;
+      const AL_DOCK_MAX_ICON_SCALE = 128 / 48;
+      const AL_DOCK_NEIGHBOR_ICON_SCALE = 96 / 48;
+      const AL_DOCK_OUTER_ICON_SCALE = 72 / 48;
+      const AL_DOCK_TRAY_OVERHANG_X = 44;
+      const LEOPARD_DOCK_MAX_LIFT = 4;
+      const AL_DOCK_REFLECTION_CLIP_TOP = 39;
+      const AL_DOCK_REFLECTION_DROP_MULTIPLIER = 3;
       const DOCK_DEFAULT_SIZE = 58;
       const DOCK_MOBILE_RENDER_SCALE = 0.62;
       const DOCK_MOBILE_MAX_RENDER_SIZE = 62;
@@ -2813,13 +2817,21 @@ function toggleFitWindow(appId) {
         getLeopardDockItems(inner).forEach(item => {
           item.style.removeProperty('--dock-scale');
           item.style.removeProperty('--dock-lift');
+          item.style.removeProperty('--dock-reflection-drop');
+          item.style.removeProperty('--dock-reflection-fade-start');
           item.style.removeProperty('--dock-bright');
           item.style.removeProperty('--dock-reflect');
+          item.style.removeProperty('--dock-tooltip-bottom');
+          const baseWidth = Number(item.dataset.dockBaseWidth);
+          if(Number.isFinite(baseWidth) && baseWidth > 0){
+            item.style.width = `${baseWidth}px`;
+          }
+          item.style.removeProperty('z-index');
         });
       }
 
-      function applyLeopardDockMagnification(inner, clientX){
-        if(!inner || typeof clientX !== 'number') return;
+      function applyLeopardDockMagnification(inner, event){
+        if(!inner || !event || typeof event.clientX !== 'number') return;
         if(!isDockRenderMagnificationEnabled()){
           resetLeopardDockMagnification(inner);
           return;
@@ -2828,41 +2840,83 @@ function toggleFitWindow(appId) {
           resetLeopardDockMagnification(inner);
           return;
         }
-        const intensity = getDockRenderMagnificationStrength() / 100;
-        // Boost only the top-end of the slider so MAX magnification feels stronger.
-        const maxBoost = 1 + (0.5 * intensity * intensity);
-        const liftBoost = 1 + (0.35 * intensity * intensity);
-        const radiusBoost = 1 + (0.12 * intensity * intensity);
-        const maxScale = LEOPARD_DOCK_MAX_SCALE * (0.05 + (0.95 * intensity)) * maxBoost;
-        const maxLift = LEOPARD_DOCK_MAX_LIFT * (0.05 + (0.95 * intensity)) * liftBoost;
-        const radius = LEOPARD_DOCK_RADIUS * (0.6 + (0.8 * intensity)) * radiusBoost;
         const items = getLeopardDockItems(inner);
-        items.forEach(item => {
-          const rect = item.getBoundingClientRect();
-          const center = rect.left + (rect.width / 2);
-          const distance = Math.abs(clientX - center);
-          const t = Math.max(0, 1 - (distance / radius));
-          const eased = t * t * (3 - (2 * t));
-          const scale = 1 + (maxScale * eased);
-          const lift = maxLift * eased;
-          const bright = 1 + ((0.08 + (0.16 * intensity)) * eased);
-          const reflect = (0.06 + (0.08 * intensity)) + ((0.14 + (0.24 * intensity)) * eased);
+        const target = event.target && event.target.closest
+          ? event.target.closest('.blissos-dock-item')
+          : null;
+        const targetIndex = target && inner.contains(target) ? items.indexOf(target) : -1;
+        if(!items.length || targetIndex < 0){
+          resetLeopardDockMagnification(inner);
+          return;
+        }
+
+        const intensity = getDockRenderMagnificationStrength() / 100;
+        const targetScaleForDistance = (distance)=>{
+          if(distance === 0) return AL_DOCK_MAX_ICON_SCALE;
+          if(distance === 1) return AL_DOCK_NEIGHBOR_ICON_SCALE;
+          if(distance === 2) return AL_DOCK_OUTER_ICON_SCALE;
+          return 1;
+        };
+        const requestedExtraWidth = items.reduce((total, item, index)=>{
+          const scaleAtFullStrength = targetScaleForDistance(Math.abs(index - targetIndex));
+          const iconSize = Number(item.dataset.dockBaseIconSize) || 48;
+          return total + (iconSize * (scaleAtFullStrength - 1) * intensity);
+        }, 0);
+        const dock = $('#blissosDock');
+        const dockScale = dock
+          ? (Number.parseFloat(getComputedStyle(dock).getPropertyValue('--blissos-dock-scale')) || 1)
+          : 1;
+        const baseInnerWidth = Number(inner.dataset.leopardDockBaseWidth) || inner.clientWidth;
+        const maxVisibleWidth = Math.max(0, (window.innerWidth || document.documentElement.clientWidth || 0) - 12);
+        const availableExtraWidth = Math.max(0, (maxVisibleWidth / dockScale) - baseInnerWidth - AL_DOCK_TRAY_OVERHANG_X);
+        const fitScale = requestedExtraWidth > 0
+          ? Math.min(1, availableExtraWidth / requestedExtraWidth)
+          : 1;
+        const effectiveIntensity = intensity * fitScale;
+
+        items.forEach((item, index) => {
+          const distance = Math.abs(index - targetIndex);
+          const targetScale = targetScaleForDistance(distance);
+          const scale = 1 + ((targetScale - 1) * effectiveIntensity);
+          const peak = AL_DOCK_MAX_ICON_SCALE > 1
+            ? (targetScale - 1) / (AL_DOCK_MAX_ICON_SCALE - 1)
+            : 0;
+          const baseWidth = Number(item.dataset.dockBaseWidth) || 58;
+          const iconSize = Number(item.dataset.dockBaseIconSize) || 48;
+          const iconBox = Number(item.dataset.dockBaseIconBox) || 56;
+          const width = baseWidth + (iconSize * (scale - 1));
+          const lift = LEOPARD_DOCK_MAX_LIFT * peak * effectiveIntensity;
+          const reflectionDrop = lift * AL_DOCK_REFLECTION_DROP_MULTIPLIER;
+          const reflectionFadeStart = clamp(((AL_DOCK_REFLECTION_CLIP_TOP + reflectionDrop) / iconBox) * 100, 0, 98);
+          const bright = 1 + ((0.08 + (0.16 * effectiveIntensity)) * peak);
+          const reflect = (0.06 + (0.08 * effectiveIntensity)) + ((0.14 + (0.24 * effectiveIntensity)) * peak);
+          const tooltipBottom = 14 + lift + (iconBox * scale) + 8;
+          item.style.width = `${width.toFixed(2)}px`;
+          if(distance < 3){
+            item.style.zIndex = String(8 - (distance * 2));
+          } else {
+            item.style.removeProperty('z-index');
+          }
           item.style.setProperty('--dock-scale', scale.toFixed(3));
           item.style.setProperty('--dock-lift', `${lift.toFixed(2)}px`);
+          item.style.setProperty('--dock-reflection-drop', `${reflectionDrop.toFixed(2)}px`);
+          item.style.setProperty('--dock-reflection-fade-start', `${reflectionFadeStart.toFixed(2)}%`);
           item.style.setProperty('--dock-bright', bright.toFixed(3));
           item.style.setProperty('--dock-reflect', reflect.toFixed(3));
+          item.style.setProperty('--dock-tooltip-bottom', `${tooltipBottom.toFixed(2)}px`);
         });
       }
 
       function bindLeopardDockFx(inner){
         if(!inner || inner.dataset.leopardDockFxBound === '1') return;
         inner.dataset.leopardDockFxBound = '1';
+        inner.dataset.leopardDockBaseWidth = String(inner.clientWidth || 0);
         const handleMove = (e)=>{
           if(!isLeopardDockActive()){
             resetLeopardDockMagnification(inner);
             return;
           }
-          applyLeopardDockMagnification(inner, e.clientX);
+          applyLeopardDockMagnification(inner, e);
         };
         const handleLeave = ()=>{
           resetLeopardDockMagnification(inner);
@@ -3206,6 +3260,9 @@ function renderBlissOSDock(){
           btn.style.width = `${dockItemWidth}px`;
           btn.style.height = `${dockItemHeight}px`;
           btn.type = 'button';
+          btn.dataset.dockBaseWidth = String(dockItemWidth);
+          btn.dataset.dockBaseIconSize = String(dockIconSize);
+          btn.dataset.dockBaseIconBox = String(dockIconBox);
           btn.dataset.dockWinId = winId || '';
           btn.dataset.dockType = item.type;
           btn.dataset.refId = item.refId;
@@ -3258,6 +3315,9 @@ function renderBlissOSDock(){
           btn.style.width = `${dockItemWidth}px`;
           btn.style.height = `${dockItemHeight}px`;
           btn.type = 'button';
+          btn.dataset.dockBaseWidth = String(dockItemWidth);
+          btn.dataset.dockBaseIconSize = String(dockIconSize);
+          btn.dataset.dockBaseIconBox = String(dockIconBox);
           btn.dataset.dockWinId = winId || '';
           btn.dataset.dockType = 'trash';
           btn.dataset.refId = 'trash';
