@@ -10976,6 +10976,11 @@ function createTxtFile(opts = {}){
   refreshOpenFolderWindows();
   if(parentId == null){
     selectIcon(id, $('#iconGrid'));
+    if(opts.renameOnCreate === true){
+      startDesktopIconRename(id, name, (value, label)=>commitDesktopFsRename(item, value, label), {
+        selectLength:name.replace(/\.txt$/i, '').length,
+      });
+    }
   } else if(containerEl){
     selectIcon(id, containerEl);
   }
@@ -11011,6 +11016,9 @@ function createFolder(opts = {}){
   refreshOpenFolderWindows();
   if(parentId == null){
     selectIcon(id, $('#iconGrid'));
+    if(opts.renameOnCreate === true){
+      startDesktopIconRename(id, name, (value, label)=>commitDesktopFsRename(item, value, label));
+    }
   } else if(containerEl){
     selectIcon(id, containerEl);
   }
@@ -12784,6 +12792,21 @@ function closeCtxMenu(){
   ctxState = { open:false, target:'desktop', appId:null, itemType:null, parentId:null, containerEl:null, dockId:null, selectedIds:[], lastX:0, lastY:0 };
 }
 
+function commitDesktopFsRename(fsItem, value, labelEl){
+  let next = String(value || '').trim();
+  if(!next) return;
+  if(fsItem.type === 'txt' && !next.toLowerCase().endsWith('.txt')) next += '.txt';
+  const base = fsItem.type === 'txt' ? next.replace(/\.txt$/i, '') : next;
+  const unique = fsItem.type === 'txt'
+    ? makeUniqueName(fsItem.parentId, base, 'txt', fsItem.id)
+    : makeUniqueName(fsItem.parentId, base, undefined, fsItem.id);
+  upsertFsItem({ id:fsItem.id, name:unique }, { save:false, syncIconPos:false });
+  saveDesktopFs();
+  if(labelEl) labelEl.textContent = getDesktopIconDisplayLabel(unique);
+  refreshOpenFolderWindows();
+  refreshOpenTxtWindows(fsItem.id);
+}
+
 function startDesktopIconRename(id, currentValue, onCommit, opts = {}){
   const icon = Array.from(document.querySelectorAll('#iconGrid .icon')).find(el => el.dataset.appId === id);
   const label = icon?.querySelector(':scope > span');
@@ -12811,8 +12834,8 @@ function startDesktopIconRename(id, currentValue, onCommit, opts = {}){
     if(finished) return;
     finished = true;
     const value = input.value.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if(commit) onCommit(value);
-    else if(input.isConnected){
+    if(commit) onCommit(value, label);
+    if(input.isConnected){
       input.replaceWith(label);
       icon.classList.remove('renaming');
     }
@@ -12853,20 +12876,9 @@ function handleCtxAction(action){
     const isFsRename = fsItem && fsItem.type !== 'app' && fsItem.type !== 'virtual';
     if(isFsRename){
       const current = fsItem.name || '';
-      startDesktopIconRename(ctxState.appId, current, val=>{
-        let next = String(val || '').trim();
-        if(!next){ renderIcons(); return; }
-        if(fsItem.type === 'txt' && !next.toLowerCase().endsWith('.txt')) next += '.txt';
-        const base = fsItem.type === 'txt' ? next.replace(/\.txt$/i, '') : next;
-        const unique = fsItem.type === 'txt'
-          ? makeUniqueName(fsItem.parentId, base, 'txt', fsItem.id)
-          : makeUniqueName(fsItem.parentId, base, undefined, fsItem.id);
-        upsertFsItem({ id: fsItem.id, name: unique }, { save: false, syncIconPos: false });
-        saveDesktopFs();
-        renderIcons();
-        refreshOpenFolderWindows();
-        refreshOpenTxtWindows(fsItem.id);
-      }, { selectLength: fsItem.type === 'txt' ? current.replace(/\.txt$/i, '').length : current.length });
+      startDesktopIconRename(ctxState.appId, current, (val, label)=>commitDesktopFsRename(fsItem, val, label), {
+        selectLength:fsItem.type === 'txt' ? current.replace(/\.txt$/i, '').length : current.length,
+      });
       return;
     }
     const app = getAppById(ctxState.appId);
@@ -12930,10 +12942,10 @@ function handleCtxAction(action){
     }
   }
   if(action === 'newTxt' && ctxState.target === 'desktop'){
-    createTxtFile({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl });
+    createTxtFile({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl, renameOnCreate:true });
   }
   if(action === 'newFolder' && ctxState.target === 'desktop'){
-    createFolder({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl });
+    createFolder({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl, renameOnCreate:true });
   }
   if(action === 'arrange') arrangeIcons(ctxState.parentId || null, ctxState.containerEl || null);
   if(action === 'grid'){
@@ -15298,12 +15310,11 @@ function installLongPress(el, getTarget){
           return;
         }
         if(action === 'fs:newTxtDesktop'){
-          const created = createTxtFile({ parentId: null });
-          if(created) openTxtFileWindow(created.id);
+          createTxtFile({ parentId:null, renameOnCreate:true });
           return;
         }
         if(action === 'fs:newFolderDesktop'){
-          createFolder({ parentId: null });
+          createFolder({ parentId:null, renameOnCreate:true });
           return;
         }
 
@@ -19298,6 +19309,17 @@ function getDisplayTime(){
         });
       }
 
+function getDesktopIconDisplayLabel(label, maxLength=28){
+  const fullLabel = String(label || '');
+  if(fullLabel.length <= maxLength) return fullLabel;
+  const extensionMatch = fullLabel.match(/(\.[^./\\\s]{1,10})$/);
+  const extension = extensionMatch ? extensionMatch[1] : '';
+  const suffix = extension ? `…${extension}` : '…';
+  const name = extension ? fullLabel.slice(0, -extension.length) : fullLabel;
+  const prefixLength = Math.max(1, maxLength - suffix.length);
+  return `${name.slice(0, prefixLength).trimEnd()}${suffix}`;
+}
+
 function renderIcons(){
   const grid = $('#iconGrid');
   if(!grid) return;
@@ -19381,12 +19403,13 @@ function renderIcons(){
     }
 
     const label = getFsItemLabel(item);
+    const displayLabel = getDesktopIconDisplayLabel(label);
     const iconSize = state.settings.largeDesktopIcons !== false ? 48 : 32;
     const iconBoxSize = iconSize + 2;
     const iconHtml = getFsIconHtml(item, label, iconSize);
     el.innerHTML = `
       <div class="desktop-icon-art" style="width:${iconBoxSize}px;height:${iconBoxSize}px;display:flex;align-items:center;justify-content:center;">${iconHtml}</div>
-      <span>${label}</span>
+      <span>${escapeHTML(displayLabel)}</span>
     `;
 
     if(state.trash.has(id)) el.classList.add('trashed');
@@ -19499,7 +19522,11 @@ function renderIcons(){
 	            ids.forEach(id => { ensureFsItemForApp(id, { save: false }); });
 
             const draggingTrashIcon = ids.includes('trash');
-            if(!draggingTrashIcon && (isOverTrashWindow(e.clientX, e.clientY) || isOverTrash(e.clientX, e.clientY))){
+            if(!draggingTrashIcon && (
+              isOverTrashWindow(e.clientX, e.clientY) ||
+              isOverTrash(e.clientX, e.clientY) ||
+              isOverDockTrashAt(e.clientX, e.clientY)
+            )){
               restoreGroupLayer();
               moveIconsToTrash(ids);
 	            } else if(isOverGamesWindow(e.clientX, e.clientY)){
@@ -19650,11 +19677,15 @@ function renderIcons(){
             maxY = Math.max(maxY, p.y + ICON_SIZE.h);
           });
 
-          // Right/bottom limits match `clampIconPos` behavior (icon right edge <= area.width - 6)
+          // Keep desktop icons inside the work area horizontally. The BlissOS Dock overlaps
+          // the reserved bottom inset, so dragging there needs the full desktop height.
           dxMin = -minX;
           dxMax = (Math.floor(area.width - 6) - maxX);
           dyMin = -minY;
-          dyMax = (Math.floor(area.height - 6) - maxY);
+          const desktopBottom = isBlissOS()
+            ? Math.min(window.innerHeight, $('#desktop').getBoundingClientRect().bottom)
+            : area.bottom;
+          dyMax = Math.floor(desktopBottom - area.top - 6) - maxY;
 
           // Prevent accidental post-drag clicks
           group.forEach(el => (el.dataset.dragged = '0'));
@@ -19712,7 +19743,8 @@ function renderIcons(){
             p.el.style.transform = `translate(${dx}px, ${dy}px)`;
           });
 	          if(isBlissOS()){
-	            const dockTarget = getDockDropTargetAt(e.clientX, e.clientY);
+	            const overDockTrash = isOverDockTrashAt(e.clientX, e.clientY);
+	            const dockTarget = overDockTrash ? null : getDockDropTargetAt(e.clientX, e.clientY);
 	            if(dockTarget){
 	              setDockDropPreview(dockTarget.index);
 	              setDockDropHighlight(true);
@@ -23128,42 +23160,126 @@ function setDockDropHighlight(active){
   const inner = getDockInnerEl();
   if(!inner) return;
   inner.classList.toggle('dock-drop-active', !!active);
-  if(!active) inner.classList.remove('dock-drop-preview');
+}
+
+function getDockDropPreviewItems(mid = getDockMidEl()){
+  if(!mid) return [];
+  return Array.from(mid.querySelectorAll('.blissos-dock-item'))
+    .filter(el =>
+      el.dataset.dockType !== 'trash' &&
+      !el.classList.contains('dock-dragging') &&
+      !el.classList.contains('dock-removing') &&
+      !el.classList.contains('dock-preview-slot')
+    );
+}
+
+const dockDropLayoutMotions = new WeakMap();
+
+function captureDockItemRects(items){
+  return new Map(items.map(el => [el, el.getBoundingClientRect()]));
+}
+
+function cancelDockItemLayoutMotion(el){
+  const motion = dockDropLayoutMotions.get(el);
+  if(!motion) return;
+  if(motion.frame) cancelAnimationFrame(motion.frame);
+  el.removeEventListener('transitionend', motion.onTransitionEnd);
+  el.style.transition = 'none';
+  el.style.left = motion.originalLeft;
+  el.style.top = motion.originalTop;
+  el.getBoundingClientRect();
+  el.style.transition = motion.originalTransition;
+  dockDropLayoutMotions.delete(el);
+}
+
+function animateDockItemLayout(items, beforeRects){
+  if(!items.length || typeof window === 'undefined') return;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  items.forEach(el => {
+    cancelDockItemLayoutMotion(el);
+    const before = beforeRects.get(el);
+    if(!before) return;
+    if(reduceMotion) return;
+
+    const after = el.getBoundingClientRect();
+    const dx = before.left - after.left;
+    const dy = before.top - after.top;
+    if(Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+    const motion = {
+      frame: 0,
+      originalLeft: el.style.left,
+      originalTop: el.style.top,
+      originalTransition: el.style.transition,
+      onTransitionEnd: null,
+    };
+    const computedTransition = getComputedStyle(el).transition;
+    el.style.transition = 'none';
+    el.style.left = `${dx}px`;
+    el.style.top = `${dy}px`;
+    el.getBoundingClientRect();
+
+    const finishMotion = (event)=>{
+      if(event && (event.target !== el || (event.propertyName !== 'left' && event.propertyName !== 'top'))) return;
+      if(dockDropLayoutMotions.get(el) !== motion) return;
+      el.removeEventListener('transitionend', motion.onTransitionEnd);
+      el.style.transition = motion.originalTransition;
+      el.style.left = motion.originalLeft;
+      el.style.top = motion.originalTop;
+      dockDropLayoutMotions.delete(el);
+    };
+    motion.onTransitionEnd = finishMotion;
+    dockDropLayoutMotions.set(el, motion);
+    el.addEventListener('transitionend', motion.onTransitionEnd);
+    motion.frame = requestAnimationFrame(()=>{
+      if(dockDropLayoutMotions.get(el) !== motion) return;
+      const slideTransition = 'left 460ms cubic-bezier(.22,.68,.2,1), top 460ms cubic-bezier(.22,.68,.2,1)';
+      el.style.transition = computedTransition && computedTransition !== 'all 0s ease 0s'
+        ? `${computedTransition}, ${slideTransition}`
+        : slideTransition;
+      el.style.left = motion.originalLeft || '0px';
+      el.style.top = motion.originalTop || '0px';
+    });
+  });
 }
 
 function clearDockDropPreview(){
-  if(dockDropPreviewEl && dockDropPreviewEl.parentNode){
-    dockDropPreviewEl.parentNode.removeChild(dockDropPreviewEl);
-  }
-  dockDropPreviewEl = null;
   const inner = getDockInnerEl();
+  const mid = getDockMidEl();
+  const hadPreview = !!dockDropPreviewEl || !!(inner && inner.classList.contains('dock-drop-preview'));
+  const items = hadPreview ? getDockDropPreviewItems(mid) : [];
+  const beforeRects = captureDockItemRects(items);
+  if(dockDropPreviewEl && dockDropPreviewEl.parentNode) dockDropPreviewEl.remove();
+  dockDropPreviewEl = null;
   if(inner) inner.classList.remove('dock-drop-preview');
+  if(hadPreview) animateDockItemLayout(items, beforeRects);
 }
 
 function setDockDropPreview(index){
   const inner = getDockInnerEl();
   const mid = getDockMidEl();
   if(!inner || !mid) return;
+  const items = getDockDropPreviewItems(mid);
+  const insertAt = clamp(index, 0, items.length);
+  const nextItem = items[insertAt] || null;
   if(!dockDropPreviewEl){
     dockDropPreviewEl = document.createElement('span');
     dockDropPreviewEl.className = 'blissos-dock-item dock-preview-slot';
     dockDropPreviewEl.setAttribute('aria-hidden', 'true');
   }
-  const items = Array.from(mid.querySelectorAll('.blissos-dock-item'))
-    .filter(el =>
-      el !== dockDropPreviewEl &&
-      el.dataset.dockType !== 'trash' &&
-      !el.classList.contains('dock-dragging') &&
-      !el.classList.contains('dock-removing') &&
-      !el.classList.contains('dock-preview-slot')
-    );
-  const insertAt = clamp(index, 0, items.length);
-  if(insertAt >= items.length){
-    mid.appendChild(dockDropPreviewEl);
-  } else {
-    mid.insertBefore(dockDropPreviewEl, items[insertAt]);
+  const alreadyInPosition = dockDropPreviewEl.parentNode === mid && (
+    nextItem ? dockDropPreviewEl.nextElementSibling === nextItem : dockDropPreviewEl === mid.lastElementChild
+  );
+  if(alreadyInPosition && inner.classList.contains('dock-drop-preview')) return;
+
+  const beforeRects = captureDockItemRects(items);
+  if(!alreadyInPosition){
+    if(nextItem) mid.insertBefore(dockDropPreviewEl, nextItem);
+    else mid.appendChild(dockDropPreviewEl);
   }
   inner.classList.add('dock-drop-preview');
+  animateDockItemLayout(items, beforeRects);
 }
 
 function getDockInsertIndexFromClientX(clientX, excludeEl){
@@ -23194,6 +23310,12 @@ function getDockDropTargetAt(x, y){
   if(!isPointInRect(x, y, rect)) return null;
   const index = getDockInsertIndexFromClientX(x, null);
   return { index, inner };
+}
+
+function isOverDockTrashAt(x, y){
+  if(!isBlissOS()) return false;
+  const trashItem = document.querySelector('.blissos-dock-item[data-dock-type="trash"]');
+  return !!(trashItem && isPointInRect(x, y, trashItem.getBoundingClientRect()));
 }
 
 function addDockItemsAt(entries, index){

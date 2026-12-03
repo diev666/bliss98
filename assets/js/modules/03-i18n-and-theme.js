@@ -2276,12 +2276,11 @@
           return;
         }
         if(action === 'fs:newTxtDesktop'){
-          const created = createTxtFile({ parentId: null });
-          if(created) openTxtFileWindow(created.id);
+          createTxtFile({ parentId:null, renameOnCreate:true });
           return;
         }
         if(action === 'fs:newFolderDesktop'){
-          createFolder({ parentId: null });
+          createFolder({ parentId:null, renameOnCreate:true });
           return;
         }
 

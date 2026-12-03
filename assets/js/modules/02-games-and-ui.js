@@ -9480,6 +9480,11 @@ function createTxtFile(opts = {}){
   refreshOpenFolderWindows();
   if(parentId == null){
     selectIcon(id, $('#iconGrid'));
+    if(opts.renameOnCreate === true){
+      startDesktopIconRename(id, name, (value, label)=>commitDesktopFsRename(item, value, label), {
+        selectLength:name.replace(/\.txt$/i, '').length,
+      });
+    }
   } else if(containerEl){
     selectIcon(id, containerEl);
   }
@@ -9515,6 +9520,9 @@ function createFolder(opts = {}){
   refreshOpenFolderWindows();
   if(parentId == null){
     selectIcon(id, $('#iconGrid'));
+    if(opts.renameOnCreate === true){
+      startDesktopIconRename(id, name, (value, label)=>commitDesktopFsRename(item, value, label));
+    }
   } else if(containerEl){
     selectIcon(id, containerEl);
   }
@@ -11288,6 +11296,21 @@ function closeCtxMenu(){
   ctxState = { open:false, target:'desktop', appId:null, itemType:null, parentId:null, containerEl:null, dockId:null, selectedIds:[], lastX:0, lastY:0 };
 }
 
+function commitDesktopFsRename(fsItem, value, labelEl){
+  let next = String(value || '').trim();
+  if(!next) return;
+  if(fsItem.type === 'txt' && !next.toLowerCase().endsWith('.txt')) next += '.txt';
+  const base = fsItem.type === 'txt' ? next.replace(/\.txt$/i, '') : next;
+  const unique = fsItem.type === 'txt'
+    ? makeUniqueName(fsItem.parentId, base, 'txt', fsItem.id)
+    : makeUniqueName(fsItem.parentId, base, undefined, fsItem.id);
+  upsertFsItem({ id:fsItem.id, name:unique }, { save:false, syncIconPos:false });
+  saveDesktopFs();
+  if(labelEl) labelEl.textContent = getDesktopIconDisplayLabel(unique);
+  refreshOpenFolderWindows();
+  refreshOpenTxtWindows(fsItem.id);
+}
+
 function startDesktopIconRename(id, currentValue, onCommit, opts = {}){
   const icon = Array.from(document.querySelectorAll('#iconGrid .icon')).find(el => el.dataset.appId === id);
   const label = icon?.querySelector(':scope > span');
@@ -11315,8 +11338,8 @@ function startDesktopIconRename(id, currentValue, onCommit, opts = {}){
     if(finished) return;
     finished = true;
     const value = input.value.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if(commit) onCommit(value);
-    else if(input.isConnected){
+    if(commit) onCommit(value, label);
+    if(input.isConnected){
       input.replaceWith(label);
       icon.classList.remove('renaming');
     }
@@ -11357,20 +11380,9 @@ function handleCtxAction(action){
     const isFsRename = fsItem && fsItem.type !== 'app' && fsItem.type !== 'virtual';
     if(isFsRename){
       const current = fsItem.name || '';
-      startDesktopIconRename(ctxState.appId, current, val=>{
-        let next = String(val || '').trim();
-        if(!next){ renderIcons(); return; }
-        if(fsItem.type === 'txt' && !next.toLowerCase().endsWith('.txt')) next += '.txt';
-        const base = fsItem.type === 'txt' ? next.replace(/\.txt$/i, '') : next;
-        const unique = fsItem.type === 'txt'
-          ? makeUniqueName(fsItem.parentId, base, 'txt', fsItem.id)
-          : makeUniqueName(fsItem.parentId, base, undefined, fsItem.id);
-        upsertFsItem({ id: fsItem.id, name: unique }, { save: false, syncIconPos: false });
-        saveDesktopFs();
-        renderIcons();
-        refreshOpenFolderWindows();
-        refreshOpenTxtWindows(fsItem.id);
-      }, { selectLength: fsItem.type === 'txt' ? current.replace(/\.txt$/i, '').length : current.length });
+      startDesktopIconRename(ctxState.appId, current, (val, label)=>commitDesktopFsRename(fsItem, val, label), {
+        selectLength:fsItem.type === 'txt' ? current.replace(/\.txt$/i, '').length : current.length,
+      });
       return;
     }
     const app = getAppById(ctxState.appId);
@@ -11434,10 +11446,10 @@ function handleCtxAction(action){
     }
   }
   if(action === 'newTxt' && ctxState.target === 'desktop'){
-    createTxtFile({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl });
+    createTxtFile({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl, renameOnCreate:true });
   }
   if(action === 'newFolder' && ctxState.target === 'desktop'){
-    createFolder({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl });
+    createFolder({ clientX: ctxState.lastX, clientY: ctxState.lastY, parentId: ctxState.parentId, containerEl: ctxState.containerEl, renameOnCreate:true });
   }
   if(action === 'arrange') arrangeIcons(ctxState.parentId || null, ctxState.containerEl || null);
   if(action === 'grid'){

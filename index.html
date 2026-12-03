@@ -1350,20 +1350,16 @@
         transform:scale(0.6);
       }
       .blissos-dock-item.dock-preview-slot{
-        border:1px dashed var(--blissos-accent);
-        background:var(--blissos-accent-weak);
-        box-shadow:inset 0 0 0 1px rgba(255,255,255,0.28);
+        width:42px;
+        min-width:42px;
+        height:42px;
+        border:1px solid transparent;
+        border-radius:0;
+        background:transparent;
+        box-shadow:none;
         pointer-events:none;
-        transform:scale(0.92);
-        animation:dockSlotBreathe .9s ease-in-out infinite alternate;
-      }
-      .blissos-dock-item.dock-preview-slot::after{
-        content:"+";
-        font-weight:700;
-        font-size:18px;
-        line-height:1;
-        color:var(--blissos-accent);
-        opacity:0.95;
+        transform:none;
+        animation:none;
       }
       .blissos-dock-item.dock-preview-slot .pixel,
       .blissos-dock-item.dock-preview-slot .dock-indicator{
@@ -1691,10 +1687,6 @@
       body[data-theme="blissos"]:not([data-blissos-style="aqua"])[data-blissos-mode="dark"] .blissos-dock-item .dock-indicator{
         border-bottom-color:rgba(0,0,0,0.95);
         box-shadow:none;
-      }
-      @keyframes dockSlotBreathe{
-        from{ transform:scale(0.88); }
-        to{ transform:scale(0.98); }
       }
       @keyframes leopardDockBounce{
         0%{
@@ -3424,14 +3416,16 @@
         text-shadow: 1px 1px 0 rgba(0,0,0,0.65);
         padding:1px 2px;
         max-width:86px;
+        display:-webkit-box;
+        -webkit-box-orient:vertical;
+        -webkit-line-clamp:3;
+        overflow:hidden;
         word-break:break-word;
       }
       .icon .icon-rename-input{
-        position:absolute;
+        position:relative;
         z-index:20;
-        left:50%;
-        top:50%;
-        transform:translate(-50%,-50%);
+        flex:0 1 auto;
         width:56px;
         min-width:56px;
         max-width:calc(100vw - 24px);
@@ -9212,7 +9206,7 @@
       .settings-dock-slider-wrap::after{
         content:"";
         position:absolute;
-        left:clamp(4px, var(--dock-default-pct), calc(100% - 4px));
+        left:clamp(9px, calc(var(--dock-default-pct) - 2px), calc(100% - 9px));
         bottom:1px;
         width:5px;
         height:5px;
@@ -11948,6 +11942,11 @@
     height: 16px;
     image-rendering: pixelated;
   }
+  @media (min-width:521px){
+    body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-item-icon img{
+      image-rendering:auto !important;
+    }
+  }
   /* Pointer Events & Touch optimization: reduce click delay and improve responsiveness */
   button, .btn, [role="button"], .icon, .window {
     touch-action: manipulation;
@@ -12530,6 +12529,196 @@
           font-size:16px !important;
         }
       }
+
+      /* Bliss Aqua Media Player uses the same titlebar proportions and controls as other windows. */
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar{
+        height:22px;
+        box-sizing:border-box;
+        padding:2px 3px;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-left{
+        max-width:calc(100% - 128px);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls{
+        top:6px;
+        left:10px;
+        height:12px;
+        gap:4px;
+        transform:none;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl{
+        box-sizing:border-box;
+        width:14px;
+        height:14px;
+        min-width:14px;
+        border-radius:50%;
+        border:1px solid rgba(0,0,0,0.4);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,0.78), inset 0 -1px 0 rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.12);
+        overflow:hidden;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="close"]{
+        background:linear-gradient(180deg, #ffd2c8 0%, #ff8d7f 44%, #f15245 65%, #c52c22 100%);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="min"]{
+        background:linear-gradient(180deg, #fff5c7 0%, #ffe07a 44%, #f2bf33 65%, #bf8300 100%);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="max"]{
+        background:linear-gradient(180deg, #dcffc3 0%, #9aee6e 44%, #56c935 65%, #2b8b1d 100%);
+      }
+
+      /* Finish the Aqua dark palette for Settings controls and the Media Player. */
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.btn,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.bevel{
+        border-color:#68727f !important;
+        background:linear-gradient(180deg, #818b98 0%, #666f7c 48%, #555e6b 49%, #626c79 100%) !important;
+        box-shadow:inset 0 1px 0 rgba(245,248,252,0.34), inset 0 -1px 0 rgba(24,30,39,0.4) !important;
+        color:#f4f6f9 !important;
+        text-shadow:0 1px 0 rgba(20,25,33,0.42);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.btn:hover,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.bevel:hover,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.btn:focus-visible,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.bevel:focus-visible{
+        border-color:#929daa !important;
+        background:linear-gradient(180deg, #929ca9 0%, #737d8a 48%, #626c79 49%, #707a87 100%) !important;
+        color:#ffffff !important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.btn.pressed,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button.bevel.pressed,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel button[aria-pressed="true"]{
+        border-color:#8a95a3 !important;
+        background:linear-gradient(180deg, #606a77 0%, #4b545f 100%) !important;
+        box-shadow:inset 0 1px 2px rgba(15,20,27,0.38), 0 1px 0 rgba(226,232,240,0.12) !important;
+        color:#ffffff !important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-app-shell{
+        border-color:#555e69;
+        background:repeating-linear-gradient(180deg, rgba(235,241,249,0.035) 0 1px, rgba(10,14,20,0.035) 1px 2px), linear-gradient(180deg, #555d68 0%, #3b424c 100%);
+        color:#edf1f6;
+        box-shadow:0 14px 30px rgba(0,0,0,0.52), inset 0 1px 0 rgba(242,246,251,0.16);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-app-titlebar{
+        border-bottom-color:#4c535e;
+        background:linear-gradient(180deg, rgba(155,166,178,0.9) 0%, rgba(113,123,136,0.93) 43%, rgba(98,108,120,0.95) 44%, rgba(83,92,104,0.96) 100%), repeating-linear-gradient(180deg, rgba(236,242,250,0.2) 0 1px, rgba(24,30,40,0.24) 1px 2px);
+        color:#f7f9fc;
+        text-shadow:0 1px 0 rgba(18,23,31,0.45);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-mini{
+        border-color:#58616e;
+        background:linear-gradient(180deg, #434b56 0%, #353c46 100%);
+        color:#e7ecf3;
+        box-shadow:inset 0 1px 0 rgba(235,241,249,0.12), inset 0 -1px 0 rgba(12,16,22,0.38);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-round-btn,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-tool-btn,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-browse-btn{
+        border-color:#66717e;
+        background:linear-gradient(180deg, #737d89 0%, #515b67 100%);
+        color:#f2f5f9;
+        box-shadow:inset 0 1px 0 rgba(244,247,251,0.24), inset 0 -1px 0 rgba(15,20,27,0.38);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-display{
+        border-color:#717b69;
+        background:linear-gradient(180deg, #414941 0%, #303830 100%);
+        color:#e7eee0;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-search-wrap,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-source-panel,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-track-panel{
+        border-color:#59636f;
+        background:#303741;
+        color:#e6ebf2;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-source-head,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-track-head{
+        border-bottom-color:#59636f;
+        background:linear-gradient(180deg, #636d79 0%, #4c5561 100%);
+        color:#f0f3f7;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-list{
+        background:#252b33;
+        color:#e2e7ee;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-item{
+        background:rgba(67,76,88,0.48);
+        border-bottom-color:rgba(179,190,205,0.12);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-item:nth-child(2n){
+        background:rgba(48,56,66,0.72);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-item:hover,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-source-item.active{
+        background:rgba(120,137,158,0.32);
+        color:#ffffff;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-item.selected{
+        background:rgba(111,128,149,0.62);
+        outline:1px dotted rgba(240,244,250,0.65);
+        color:#ffffff;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-library-stats,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-status,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-search-labels{
+        color:#b3bdc9;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-library-shell{
+        color:#e2e7ee;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer #mpSearch{
+        color:#edf1f6;
+        caret-color:#edf1f6;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer #mpSearch::placeholder{
+        color:#aeb8c5;
+        opacity:1;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .retro-slider{
+        background:#343b45 !important;
+        border-top-color:#5d6876 !important;
+        border-left-color:#5d6876 !important;
+        border-right-color:#7c8795 !important;
+        border-bottom-color:#7c8795 !important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .retro-slider::-webkit-slider-thumb{
+        background:#909aa7 !important;
+        border-top-color:#d3dae3 !important;
+        border-left-color:#d3dae3 !important;
+        border-right-color:#59636f !important;
+        border-bottom-color:#59636f !important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .retro-slider::-moz-range-thumb{
+        background:#909aa7 !important;
+        border-top-color:#d3dae3 !important;
+        border-left-color:#d3dae3 !important;
+        border-right-color:#59636f !important;
+        border-bottom-color:#59636f !important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-source-list::-webkit-scrollbar-thumb,
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_mediaplayer .mp-list::-webkit-scrollbar-thumb{
+        border-color:#68727f;
+        background:linear-gradient(180deg, #8993a0 0%, #66717e 52%, #515b67 100%);
+        box-shadow:inset 0 1px 0 rgba(245,248,252,0.3), inset 0 -1px 0 rgba(20,25,33,0.42);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel[data-tab="dock"] .settings-dock-slider::-webkit-slider-thumb{
+        border-color:#626d7a;
+        background:radial-gradient(circle at 50% 16%, rgba(245,248,252,0.82) 0%, rgba(245,248,252,0) 52%), linear-gradient(180deg, #d3dae3 0%, #9aa5b2 42%, #687482 100%);
+        box-shadow:inset 0 1px 0 rgba(250,252,255,0.72), inset 0 -1px 0 rgba(36,43,52,0.52), 0 1px 2px rgba(8,12,18,0.42);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel[data-tab="dock"] .settings-dock-slider::-moz-range-thumb{
+        border-color:#626d7a;
+        background:radial-gradient(circle at 50% 16%, rgba(245,248,252,0.82) 0%, rgba(245,248,252,0) 52%), linear-gradient(180deg, #d3dae3 0%, #9aa5b2 42%, #687482 100%);
+        box-shadow:inset 0 1px 0 rgba(250,252,255,0.72), inset 0 -1px 0 rgba(36,43,52,0.52), 0 1px 2px rgba(8,12,18,0.42);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel[data-tab="sound"] [data-sound-slider]::-webkit-slider-thumb{
+        border-color:#626d7a;
+        background:radial-gradient(circle at 50% 16%, rgba(245,248,252,0.82) 0%, rgba(245,248,252,0) 52%), linear-gradient(180deg, #d3dae3 0%, #9aa5b2 42%, #687482 100%);
+        box-shadow:inset 0 1px 0 rgba(250,252,255,0.72), inset 0 -1px 0 rgba(36,43,52,0.52), 0 1px 2px rgba(8,12,18,0.42);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .settings-panel[data-tab="sound"] [data-sound-slider]::-moz-range-thumb{
+        border-color:#626d7a;
+        background:radial-gradient(circle at 50% 16%, rgba(245,248,252,0.82) 0%, rgba(245,248,252,0) 52%), linear-gradient(180deg, #d3dae3 0%, #9aa5b2 42%, #687482 100%);
+        box-shadow:inset 0 1px 0 rgba(250,252,255,0.72), inset 0 -1px 0 rgba(36,43,52,0.52), 0 1px 2px rgba(8,12,18,0.42);
+      }
 </style>
   </head>
   <body>
@@ -12578,7 +12767,7 @@
             <!-- Build version: bump by +0.01 on every visual/code update -->
             <div class="tiny login-meta">
               <span data-i18n="login.copyright">© BLISS / DIEV — Bliss 98 OS</span>
-              <span class="login-version" id="loginVersion">Version: 6.19</span>
+              <span class="login-version" id="loginVersion">Version: 6.30</span>
             </div>
           </div>
 
@@ -12752,6 +12941,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261029-wallpaper-edge-color"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261203-dock-slide-transition-fix"></script>
   </body>
 </html>
