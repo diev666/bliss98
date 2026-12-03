@@ -282,18 +282,7 @@ function addGameToDesktop(gameId){
   }
   const iconFiles = {
     snake:'./assets/icons/snake.png', doom:'./assets/games/doom/doom.png',
-    'vice-city':'./assets/games/vc/vc.png', 'nz-portable':'./assets/games/nzp.png', '8-ball-pool':'./assets/games/8ballpool.jpg',
-    'bad-piggies':'./assets/games/bad piggies.webp',
-    'apple-shooter':'./assets/games/Apple shooter.png',
-    'animator-vs-animation-game':'./assets/games/animator vs animation.png',
-    'american-racing':'./assets/games/american racing.jpg',
-    'age-of-war':'./assets/games/Age of War.webp', 'age-of-war-2':'./assets/games/Age of War 2.png',
-    'ducklife5':'./assets/games/DuckLife 5.png',
-    'ed-edd-n-eddys-candy-machine-deluxe':'./assets/games/Ed, Edd n Eddy’s Candy Machine Deluxe.webp',
-    'papas-burgeria':'./assets/games/Papa’s Burgeria.png',
-    'papas-cheeseria':'./assets/games/Papa’s Cheeseria.jpeg',
-    'papas-sushiria':'./assets/games/Papa’s Sushiria.jpg',
-    'papas-pastaria':'./assets/games/Papa’s Pastaria.jpg',
+    'vice-city':'./assets/games/vc/vc.png', 'nz-portable':'./assets/games/nzp.png',
     'dope-skate':'./assets/icons/dope-skate.png',
     'sewer-skater':'./assets/flashgames/sewer-skater/skatesewer.jpg',
     antbuster:'./assets/flashgames/Antbuster/Antbuster.png',
@@ -413,14 +402,14 @@ function renderGamesWindow(){
   delete content.dataset.fitMaxW;
   delete content.dataset.fitMaxH;
   applyI18nTo(win);
-  const quenqGame = GAME_CREDIT_INFO[state.games.view];
-  if(quenqGame?.sourceLabel?.startsWith('Quenq') || quenqGame?.sourceLabel === 'GGEMU'){
+  const sourceGame = GAME_CREDIT_INFO[state.games.view];
+  if(sourceGame?.sourceLabel === 'Cinevo'){
     const openLink = document.createElement('a');
     openLink.className = 'btn bevel doom-open-link game-source-link';
-    openLink.href = quenqGame.sourceUrl;
+    openLink.href = sourceGame.sourceUrl;
     openLink.target = '_blank';
     openLink.rel = 'noopener noreferrer';
-    const openLabel = quenqGame.sourceLabel === 'GGEMU' ? t('games.openOnGgemu') : t('games.openOnQuenq');
+    const openLabel = t('games.openOnCinevo');
     openLink.textContent = openLabel;
     openLink.setAttribute('aria-label', `${openLabel}: ${getGameNameForSort(state.games.view)}`);
     win.querySelector('.game-player-actions')?.append(openLink);
@@ -544,95 +533,6 @@ function renderGamesWindow(){
     if(!mobileGameView) smartFitWindow(win, 'tabChange');
     return;
   }
-  if(state.games.view === '8-ball-pool'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'age-of-war'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'age-of-war-2'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'american-racing'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'animator-vs-animation-game'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'apple-shooter'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'bad-piggies'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'ducklife5'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'ed-edd-n-eddys-candy-machine-deluxe'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'papas-burgeria'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(['papas-cheeseria', 'papas-sushiria', 'papas-pastaria'].includes(state.games.view)){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-
   if(state.games.view === 'snake'){
     content.dataset.fitMinW = state.isMobile ? '280' : '500';
     content.dataset.fitMinH = state.isMobile ? '280' : '620';
@@ -774,19 +674,6 @@ function getGameNameForSort(id){
   const titleKeys = {
     'vice-city': 'games.viceCity',
     'nz-portable': 'games.nzPortable',
-    '8-ball-pool': 'games.eightBallPool',
-    'age-of-war': 'games.ageOfWar',
-    'age-of-war-2': 'games.ageOfWar2',
-    'american-racing': 'games.americanRacing',
-    'animator-vs-animation-game': 'games.animatorVsAnimationGame',
-    'apple-shooter': 'games.appleShooter',
-    'bad-piggies': 'games.badPiggies',
-    ducklife5: 'games.duckLife5',
-    'ed-edd-n-eddys-candy-machine-deluxe': 'games.edEddNEddysCandyMachineDeluxe',
-    'papas-burgeria': 'games.papasBurgeria',
-    'papas-cheeseria': 'games.papasCheeseria',
-    'papas-sushiria': 'games.papasSushiria',
-    'papas-pastaria': 'games.papasPastaria',
     snake: 'games.snake',
     minesweeper: 'games.minesweeper',
     doom: 'games.doom',
@@ -810,82 +697,34 @@ function sortGameIdsAlphabetically(ids){
   );
 }
 
+const RETIRED_GAME_IDS = new Set([
+  '8-ball-pool',
+  'age-of-war',
+  'age-of-war-2',
+  'american-racing',
+  'animator-vs-animation-game',
+  'apple-shooter',
+  'bad-piggies',
+  'ducklife5',
+  'ed-edd-n-eddys-candy-machine-deluxe',
+  'papas-burgeria',
+  'papas-cheeseria',
+  'papas-sushiria',
+  'papas-pastaria',
+]);
+
 function getGamesHubIds(){
-  return Array.from(new Set([...(state.folders.games || []), 'vice-city', 'nz-portable', '8-ball-pool', 'age-of-war', 'age-of-war-2', 'american-racing', 'animator-vs-animation-game', 'apple-shooter', 'bad-piggies', 'ducklife5', 'ed-edd-n-eddys-candy-machine-deluxe', 'papas-burgeria', 'papas-cheeseria', 'papas-sushiria', 'papas-pastaria']));
+  const savedIds = (state.folders.games || []).filter(id => !RETIRED_GAME_IDS.has(id));
+  return Array.from(new Set([...savedIds, 'vice-city', 'nz-portable']));
 }
 
-// Keep source notes beside the game IDs so future Quenq embeds can reuse this in-app credits window.
+// Keep source notes beside the game IDs for this in-app credits window.
 const GAME_CREDIT_INFO = {
   'nz-portable': { descriptionKey:'games.credits.nzPortable', sourceUrl:'https://nzp.gay/', sourceLabel:'NZ Portable' },
   'vice-city': {
     descriptionKey:'games.credits.viceCity',
-    sourceUrl:'https://ggemu.com/en/game/vice-city-html5-2002',
-    sourceLabel:'GGEMU',
-  },
-  '8-ball-pool': {
-    descriptionKey:'games.credits.eightBallPool',
-    sourceUrl:'https://quenq.com/arcade/8-ball-pool/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'age-of-war': {
-    descriptionKey:'games.credits.ageOfWar',
-    sourceUrl:'https://quenq.com/arcade/age-of-war/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'age-of-war-2': {
-    descriptionKey:'games.credits.ageOfWar2',
-    sourceUrl:'https://quenq.com/arcade/ageofwar2/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'american-racing': {
-    descriptionKey:'games.credits.americanRacing',
-    sourceUrl:'https://quenq.com/arcade/american-racing/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'animator-vs-animation-game': {
-    descriptionKey:'games.credits.animatorVsAnimationGame',
-    sourceUrl:'https://quenq.com/arcade/animator-vs-animation-game/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'apple-shooter': {
-    descriptionKey:'games.credits.appleShooter',
-    sourceUrl:'https://quenq.com/arcade/apple-shooter/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'bad-piggies': {
-    descriptionKey:'games.credits.badPiggies',
-    sourceUrl:'https://quenq.com/arcade/bad-piggies/',
-    sourceLabel:'Quenq Arcade',
-  },
-  ducklife5: {
-    descriptionKey:'games.credits.duckLife5',
-    sourceUrl:'https://quenq.com/arcade/ducklife5/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'ed-edd-n-eddys-candy-machine-deluxe': {
-    descriptionKey:'games.credits.edEddNEddysCandyMachineDeluxe',
-    sourceUrl:'https://quenq.com/arcade/ed-edd-n-eddys-candy-machine-deluxe/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-burgeria': {
-    descriptionKey:'games.credits.papasBurgeria',
-    sourceUrl:'https://quenq.com/arcade/papas-burgeria/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-cheeseria': {
-    descriptionKey:'games.credits.papasCheeseria',
-    sourceUrl:'https://quenq.com/arcade/papas-cheeseria/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-sushiria': {
-    descriptionKey:'games.credits.papasSushiria',
-    sourceUrl:'https://quenq.com/arcade/papas-sushiria/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-pastaria': {
-    descriptionKey:'games.credits.papasPastaria',
-    sourceUrl:'https://quenq.com/arcade/papas-pastaria/',
-    sourceLabel:'Quenq Arcade',
+    sourceUrl:'https://cinevo.us/playables/vice-city',
+    sourceLabel:'Cinevo',
   },
   doom: {
     descriptionKey:'games.credits.doom',
@@ -1374,72 +1213,6 @@ function openGameFromHub(id){
   }
   if(id === 'vice-city'){
     state.games.view = 'vice-city';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === '8-ball-pool'){
-    state.games.view = '8-ball-pool';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'age-of-war'){
-    state.games.view = 'age-of-war';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'age-of-war-2'){
-    state.games.view = 'age-of-war-2';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'american-racing'){
-    state.games.view = 'american-racing';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'animator-vs-animation-game'){
-    state.games.view = 'animator-vs-animation-game';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'apple-shooter'){
-    state.games.view = 'apple-shooter';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'bad-piggies'){
-    state.games.view = 'bad-piggies';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'ducklife5'){
-    state.games.view = 'ducklife5';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'ed-edd-n-eddys-candy-machine-deluxe'){
-    state.games.view = 'ed-edd-n-eddys-candy-machine-deluxe';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'papas-burgeria'){
-    state.games.view = 'papas-burgeria';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(['papas-cheeseria', 'papas-sushiria', 'papas-pastaria'].includes(id)){
-    state.games.view = id;
     state.games.selectedId = id;
     renderGamesWindow();
     return;

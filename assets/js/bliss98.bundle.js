@@ -1778,18 +1778,7 @@ function addGameToDesktop(gameId){
   }
   const iconFiles = {
     snake:'./assets/icons/snake.png', doom:'./assets/games/doom/doom.png',
-    'vice-city':'./assets/games/vc/vc.png', 'nz-portable':'./assets/games/nzp.png', '8-ball-pool':'./assets/games/8ballpool.jpg',
-    'bad-piggies':'./assets/games/bad piggies.webp',
-    'apple-shooter':'./assets/games/Apple shooter.png',
-    'animator-vs-animation-game':'./assets/games/animator vs animation.png',
-    'american-racing':'./assets/games/american racing.jpg',
-    'age-of-war':'./assets/games/Age of War.webp', 'age-of-war-2':'./assets/games/Age of War 2.png',
-    'ducklife5':'./assets/games/DuckLife 5.png',
-    'ed-edd-n-eddys-candy-machine-deluxe':'./assets/games/Ed, Edd n Eddy’s Candy Machine Deluxe.webp',
-    'papas-burgeria':'./assets/games/Papa’s Burgeria.png',
-    'papas-cheeseria':'./assets/games/Papa’s Cheeseria.jpeg',
-    'papas-sushiria':'./assets/games/Papa’s Sushiria.jpg',
-    'papas-pastaria':'./assets/games/Papa’s Pastaria.jpg',
+    'vice-city':'./assets/games/vc/vc.png', 'nz-portable':'./assets/games/nzp.png',
     'dope-skate':'./assets/icons/dope-skate.png',
     'sewer-skater':'./assets/flashgames/sewer-skater/skatesewer.jpg',
     antbuster:'./assets/flashgames/Antbuster/Antbuster.png',
@@ -1909,14 +1898,14 @@ function renderGamesWindow(){
   delete content.dataset.fitMaxW;
   delete content.dataset.fitMaxH;
   applyI18nTo(win);
-  const quenqGame = GAME_CREDIT_INFO[state.games.view];
-  if(quenqGame?.sourceLabel?.startsWith('Quenq') || quenqGame?.sourceLabel === 'GGEMU'){
+  const sourceGame = GAME_CREDIT_INFO[state.games.view];
+  if(sourceGame?.sourceLabel === 'Cinevo'){
     const openLink = document.createElement('a');
     openLink.className = 'btn bevel doom-open-link game-source-link';
-    openLink.href = quenqGame.sourceUrl;
+    openLink.href = sourceGame.sourceUrl;
     openLink.target = '_blank';
     openLink.rel = 'noopener noreferrer';
-    const openLabel = quenqGame.sourceLabel === 'GGEMU' ? t('games.openOnGgemu') : t('games.openOnQuenq');
+    const openLabel = t('games.openOnCinevo');
     openLink.textContent = openLabel;
     openLink.setAttribute('aria-label', `${openLabel}: ${getGameNameForSort(state.games.view)}`);
     win.querySelector('.game-player-actions')?.append(openLink);
@@ -2040,95 +2029,6 @@ function renderGamesWindow(){
     if(!mobileGameView) smartFitWindow(win, 'tabChange');
     return;
   }
-  if(state.games.view === '8-ball-pool'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'age-of-war'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'age-of-war-2'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'american-racing'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'animator-vs-animation-game'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'apple-shooter'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'bad-piggies'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'ducklife5'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'ed-edd-n-eddys-candy-machine-deluxe'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'papas-burgeria'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(['papas-cheeseria', 'papas-sushiria', 'papas-pastaria'].includes(state.games.view)){
-    content.dataset.fitMinW = state.isMobile ? '320' : '900';
-    content.dataset.fitMinH = state.isMobile ? '420' : '620';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-
   if(state.games.view === 'snake'){
     content.dataset.fitMinW = state.isMobile ? '280' : '500';
     content.dataset.fitMinH = state.isMobile ? '280' : '620';
@@ -2270,19 +2170,6 @@ function getGameNameForSort(id){
   const titleKeys = {
     'vice-city': 'games.viceCity',
     'nz-portable': 'games.nzPortable',
-    '8-ball-pool': 'games.eightBallPool',
-    'age-of-war': 'games.ageOfWar',
-    'age-of-war-2': 'games.ageOfWar2',
-    'american-racing': 'games.americanRacing',
-    'animator-vs-animation-game': 'games.animatorVsAnimationGame',
-    'apple-shooter': 'games.appleShooter',
-    'bad-piggies': 'games.badPiggies',
-    ducklife5: 'games.duckLife5',
-    'ed-edd-n-eddys-candy-machine-deluxe': 'games.edEddNEddysCandyMachineDeluxe',
-    'papas-burgeria': 'games.papasBurgeria',
-    'papas-cheeseria': 'games.papasCheeseria',
-    'papas-sushiria': 'games.papasSushiria',
-    'papas-pastaria': 'games.papasPastaria',
     snake: 'games.snake',
     minesweeper: 'games.minesweeper',
     doom: 'games.doom',
@@ -2306,82 +2193,34 @@ function sortGameIdsAlphabetically(ids){
   );
 }
 
+const RETIRED_GAME_IDS = new Set([
+  '8-ball-pool',
+  'age-of-war',
+  'age-of-war-2',
+  'american-racing',
+  'animator-vs-animation-game',
+  'apple-shooter',
+  'bad-piggies',
+  'ducklife5',
+  'ed-edd-n-eddys-candy-machine-deluxe',
+  'papas-burgeria',
+  'papas-cheeseria',
+  'papas-sushiria',
+  'papas-pastaria',
+]);
+
 function getGamesHubIds(){
-  return Array.from(new Set([...(state.folders.games || []), 'vice-city', 'nz-portable', '8-ball-pool', 'age-of-war', 'age-of-war-2', 'american-racing', 'animator-vs-animation-game', 'apple-shooter', 'bad-piggies', 'ducklife5', 'ed-edd-n-eddys-candy-machine-deluxe', 'papas-burgeria', 'papas-cheeseria', 'papas-sushiria', 'papas-pastaria']));
+  const savedIds = (state.folders.games || []).filter(id => !RETIRED_GAME_IDS.has(id));
+  return Array.from(new Set([...savedIds, 'vice-city', 'nz-portable']));
 }
 
-// Keep source notes beside the game IDs so future Quenq embeds can reuse this in-app credits window.
+// Keep source notes beside the game IDs for this in-app credits window.
 const GAME_CREDIT_INFO = {
   'nz-portable': { descriptionKey:'games.credits.nzPortable', sourceUrl:'https://nzp.gay/', sourceLabel:'NZ Portable' },
   'vice-city': {
     descriptionKey:'games.credits.viceCity',
-    sourceUrl:'https://ggemu.com/en/game/vice-city-html5-2002',
-    sourceLabel:'GGEMU',
-  },
-  '8-ball-pool': {
-    descriptionKey:'games.credits.eightBallPool',
-    sourceUrl:'https://quenq.com/arcade/8-ball-pool/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'age-of-war': {
-    descriptionKey:'games.credits.ageOfWar',
-    sourceUrl:'https://quenq.com/arcade/age-of-war/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'age-of-war-2': {
-    descriptionKey:'games.credits.ageOfWar2',
-    sourceUrl:'https://quenq.com/arcade/ageofwar2/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'american-racing': {
-    descriptionKey:'games.credits.americanRacing',
-    sourceUrl:'https://quenq.com/arcade/american-racing/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'animator-vs-animation-game': {
-    descriptionKey:'games.credits.animatorVsAnimationGame',
-    sourceUrl:'https://quenq.com/arcade/animator-vs-animation-game/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'apple-shooter': {
-    descriptionKey:'games.credits.appleShooter',
-    sourceUrl:'https://quenq.com/arcade/apple-shooter/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'bad-piggies': {
-    descriptionKey:'games.credits.badPiggies',
-    sourceUrl:'https://quenq.com/arcade/bad-piggies/',
-    sourceLabel:'Quenq Arcade',
-  },
-  ducklife5: {
-    descriptionKey:'games.credits.duckLife5',
-    sourceUrl:'https://quenq.com/arcade/ducklife5/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'ed-edd-n-eddys-candy-machine-deluxe': {
-    descriptionKey:'games.credits.edEddNEddysCandyMachineDeluxe',
-    sourceUrl:'https://quenq.com/arcade/ed-edd-n-eddys-candy-machine-deluxe/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-burgeria': {
-    descriptionKey:'games.credits.papasBurgeria',
-    sourceUrl:'https://quenq.com/arcade/papas-burgeria/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-cheeseria': {
-    descriptionKey:'games.credits.papasCheeseria',
-    sourceUrl:'https://quenq.com/arcade/papas-cheeseria/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-sushiria': {
-    descriptionKey:'games.credits.papasSushiria',
-    sourceUrl:'https://quenq.com/arcade/papas-sushiria/',
-    sourceLabel:'Quenq Arcade',
-  },
-  'papas-pastaria': {
-    descriptionKey:'games.credits.papasPastaria',
-    sourceUrl:'https://quenq.com/arcade/papas-pastaria/',
-    sourceLabel:'Quenq Arcade',
+    sourceUrl:'https://cinevo.us/playables/vice-city',
+    sourceLabel:'Cinevo',
   },
   doom: {
     descriptionKey:'games.credits.doom',
@@ -2870,72 +2709,6 @@ function openGameFromHub(id){
   }
   if(id === 'vice-city'){
     state.games.view = 'vice-city';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === '8-ball-pool'){
-    state.games.view = '8-ball-pool';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'age-of-war'){
-    state.games.view = 'age-of-war';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'age-of-war-2'){
-    state.games.view = 'age-of-war-2';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'american-racing'){
-    state.games.view = 'american-racing';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'animator-vs-animation-game'){
-    state.games.view = 'animator-vs-animation-game';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'apple-shooter'){
-    state.games.view = 'apple-shooter';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'bad-piggies'){
-    state.games.view = 'bad-piggies';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'ducklife5'){
-    state.games.view = 'ducklife5';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'ed-edd-n-eddys-candy-machine-deluxe'){
-    state.games.view = 'ed-edd-n-eddys-candy-machine-deluxe';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'papas-burgeria'){
-    state.games.view = 'papas-burgeria';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(['papas-cheeseria', 'papas-sushiria', 'papas-pastaria'].includes(id)){
-    state.games.view = id;
     state.games.selectedId = id;
     renderGamesWindow();
     return;
@@ -13111,48 +12884,8 @@ function installLongPress(el, getTarget){
           'games.credits.nzPortable': 'This Bliss entry embeds NZ Portable, hosted at nzp.gay. Visit the original page for game information.',
           'games.viceCity.credits': 'Credits & Sources',
           'games.credits.title': 'Credits and project info',
-          'games.openOnQuenq': 'Open on Quenq',
-          'games.credits.viceCity': 'This Bliss entry embeds the browser version of GTA Vice City hosted by GGEMU. Open the original GGEMU page for the playable game and project details.',
-          'games.openOnGgemu': 'Open on GGEMU',
-          'games.eightBallPool': '8 Ball Pool',
-          'games.eightBallPool.credits': 'Credits & Sources',
-          'games.credits.eightBallPool': 'This browser game is embedded from Quenq Arcade. Open the original Quenq page for the game and its project information.',
-          'games.ageOfWar': 'Age of War',
-          'games.ageOfWar.credits': 'Credits & Sources',
-          'games.credits.ageOfWar': 'This browser version of Age of War is embedded from Quenq Arcade. The original strategy game was created by Louissi; visit the Quenq page for the playable version and project details.',
-          'games.ageOfWar2': 'Age of War 2',
-          'games.ageOfWar2.credits': 'Credits & Sources',
-          'games.credits.ageOfWar2': 'This Bliss entry embeds Age of War 2 from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.americanRacing': 'American Racing',
-          'games.americanRacing.credits': 'Credits & Sources',
-          'games.credits.americanRacing': 'This Bliss entry embeds American Racing from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.animatorVsAnimationGame': 'Animator vs Animation Game',
-          'games.animatorVsAnimationGame.credits': 'Credits & Sources',
-          'games.credits.animatorVsAnimationGame': 'This Bliss entry embeds Animator vs Animation Game from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.appleShooter': 'Apple Shooter',
-          'games.appleShooter.credits': 'Credits & Sources',
-          'games.credits.appleShooter': 'This Bliss entry embeds Apple Shooter from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.badPiggies': 'Bad Piggies',
-          'games.badPiggies.credits': 'Credits & Sources',
-          'games.credits.badPiggies': 'This Bliss entry embeds Bad Piggies from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.duckLife5': 'DuckLife 5',
-          'games.duckLife5.credits': 'Credits & Sources',
-          'games.credits.duckLife5': 'This Bliss entry embeds DuckLife 5, a classic Flash simulation game preserved by Quenq Arcade. Quenq hosts the playable version; visit its original page for more information.',
-          'games.edEddNEddysCandyMachineDeluxe': 'Ed, Edd n Eddy’s Candy Machine Deluxe',
-          'games.edEddNEddysCandyMachineDeluxe.credits': 'Credits & Sources',
-          'games.credits.edEddNEddysCandyMachineDeluxe': 'This Bliss entry embeds Ed, Edd n Eddy’s Candy Machine Deluxe from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.papasBurgeria': 'Papa’s Burgeria',
-          'games.papasBurgeria.credits': 'Credits & Sources',
-          'games.credits.papasBurgeria': 'This Bliss entry embeds Papa’s Burgeria, a 2010 simulation game developed by Flipline Studios and preserved by Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.papasCheeseria': 'Papa’s Cheeseria',
-          'games.papasCheeseria.credits': 'Credits & Sources',
-          'games.credits.papasCheeseria': 'This Bliss entry embeds Papa’s Cheeseria from Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.papasSushiria': 'Papa’s Sushiria',
-          'games.papasSushiria.credits': 'Credits & Sources',
-          'games.credits.papasSushiria': 'This Bliss entry embeds Papa’s Sushiria, a 2016 simulation game developed by Flipline Studios and preserved by Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
-          'games.papasPastaria': 'Papa’s Pastaria',
-          'games.papasPastaria.credits': 'Credits & Sources',
-          'games.credits.papasPastaria': 'This Bliss entry embeds Papa’s Pastaria, a 2013 simulation game developed by Flipline Studios and preserved by Quenq Arcade. Visit the original Quenq page for the playable game and project information.',
+          'games.credits.viceCity': 'This Bliss entry embeds the browser version of GTA Vice City hosted by Cinevo. Open the original Cinevo page for the playable game and project details.',
+          'games.openOnCinevo': 'Open on Cinevo',
           'games.credits.doom': 'This local Bliss build runs the Chocolate Doom engine compiled to WebAssembly with Freedoom’s free replacement game data. The upstream project and Freedoom are linked below; license files are included with the game.',
           'games.doom': 'DOOM',
           'games.doom.open': 'Open in browser',
@@ -13851,48 +13584,8 @@ function installLongPress(el, getTarget){
           'games.credits.nzPortable': 'Esta entrada do Bliss incorpora NZ Portable, hospedado em nzp.gay. Acesse a página original para informações sobre o jogo.',
           'games.viceCity.credits': 'Créditos e fontes',
           'games.credits.title': 'Créditos e informações do projeto',
-          'games.openOnQuenq': 'Abrir no Quenq',
-          'games.credits.viceCity': 'Esta versão do Bliss incorpora a versão de GTA Vice City para navegador hospedada pelo GGEMU. Acesse a página original do GGEMU para jogar e ver os detalhes do projeto.',
-          'games.openOnGgemu': 'Abrir no GGEMU',
-          'games.eightBallPool': '8 Ball Pool',
-          'games.eightBallPool.credits': 'Créditos e fontes',
-          'games.credits.eightBallPool': 'Este jogo de navegador está incorporado do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.ageOfWar': 'Age of War',
-          'games.ageOfWar.credits': 'Créditos e fontes',
-          'games.credits.ageOfWar': 'Esta versão de Age of War para navegador está incorporada do Quenq Arcade. O jogo de estratégia original foi criado por Louissi; acesse a página do Quenq para jogar e ver os detalhes do projeto.',
-          'games.ageOfWar2': 'Age of War 2',
-          'games.ageOfWar2.credits': 'Créditos e fontes',
-          'games.credits.ageOfWar2': 'Esta entrada do Bliss incorpora Age of War 2 do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.americanRacing': 'American Racing',
-          'games.americanRacing.credits': 'Créditos e fontes',
-          'games.credits.americanRacing': 'Esta entrada do Bliss incorpora American Racing do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.animatorVsAnimationGame': 'Animator vs Animation Game',
-          'games.animatorVsAnimationGame.credits': 'Créditos e fontes',
-          'games.credits.animatorVsAnimationGame': 'Esta entrada do Bliss incorpora Animator vs Animation Game do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.appleShooter': 'Apple Shooter',
-          'games.appleShooter.credits': 'Créditos e fontes',
-          'games.credits.appleShooter': 'Esta entrada do Bliss incorpora Apple Shooter do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.badPiggies': 'Bad Piggies',
-          'games.badPiggies.credits': 'Créditos e fontes',
-          'games.credits.badPiggies': 'Esta entrada do Bliss incorpora Bad Piggies do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.duckLife5': 'DuckLife 5',
-          'games.duckLife5.credits': 'Créditos e fontes',
-          'games.credits.duckLife5': 'Esta entrada do Bliss incorpora DuckLife 5, um jogo clássico de simulação em Flash preservado pelo Quenq Arcade. O Quenq hospeda a versão jogável; acesse a página original para saber mais.',
-          'games.edEddNEddysCandyMachineDeluxe': 'Ed, Edd n Eddy’s Candy Machine Deluxe',
-          'games.edEddNEddysCandyMachineDeluxe.credits': 'Créditos e fontes',
-          'games.credits.edEddNEddysCandyMachineDeluxe': 'Esta entrada do Bliss incorpora Ed, Edd n Eddy’s Candy Machine Deluxe do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.papasBurgeria': 'Papa’s Burgeria',
-          'games.papasBurgeria.credits': 'Créditos e fontes',
-          'games.credits.papasBurgeria': 'Esta entrada do Bliss incorpora Papa’s Burgeria, um jogo de simulação de 2010 desenvolvido pela Flipline Studios e preservado pelo Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.papasCheeseria': 'Papa’s Cheeseria',
-          'games.papasCheeseria.credits': 'Créditos e fontes',
-          'games.credits.papasCheeseria': 'Esta entrada do Bliss incorpora Papa’s Cheeseria do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.papasSushiria': 'Papa’s Sushiria',
-          'games.papasSushiria.credits': 'Créditos e fontes',
-          'games.credits.papasSushiria': 'Esta entrada do Bliss incorpora Papa’s Sushiria, um jogo de simulação de 2016 desenvolvido pela Flipline Studios e preservado pelo Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
-          'games.papasPastaria': 'Papa’s Pastaria',
-          'games.papasPastaria.credits': 'Créditos e fontes',
-          'games.credits.papasPastaria': 'Esta entrada do Bliss incorpora Papa’s Pastaria, um jogo de simulação de 2013 desenvolvido pela Flipline Studios e preservado pelo Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
+          'games.credits.viceCity': 'Esta versão do Bliss incorpora a versão de GTA Vice City para navegador hospedada pela Cinevo. Acesse a página original da Cinevo para jogar e ver os detalhes do projeto.',
+          'games.openOnCinevo': 'Abrir na Cinevo',
           'games.credits.doom': 'Esta versão local do Bliss usa o motor Chocolate Doom compilado para WebAssembly junto aos dados gratuitos do Freedoom, que substituem os dados do jogo original. Os links do projeto de origem e do Freedoom estão abaixo; os arquivos de licença acompanham o jogo.',
           'games.doom': 'DOOM',
           'games.doom.open': 'Abrir no navegador',
@@ -17054,7 +16747,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.viceCity">GTA Vice City</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="vice-city" data-i18n="games.viceCity.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="https://ggemu.com/en/game/vice-city-html5-2002?embed=1" title="GTA Vice City hosted by GGEMU" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://vc.cinevo.us/vice-city/index.html" title="GTA Vice City hosted by Cinevo" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17067,144 +16760,6 @@ Eu sou o buffalo branco extinto`
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="nz-portable" data-i18n="games.nzPortable.credits">Credits &amp; Sources</button></div>
                 </div>
                 <iframe class="doom-player-frame" src="https://nzp.gay/" title="NZ Portable" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === '8-ball-pool'){
-            return `
-              <div class="doom-shell eight-ball-pool-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.eightBallPool">8 Ball Pool</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="8-ball-pool" data-i18n="games.eightBallPool.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/8-ball-pool/" title="8 Ball Pool hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'age-of-war'){
-            return `
-              <div class="doom-shell age-of-war-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.ageOfWar">Age of War</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="age-of-war" data-i18n="games.ageOfWar.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/age-of-war/" title="Age of War hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'age-of-war-2'){
-            return `
-              <div class="doom-shell quenq-arcade-shell age-of-war-2-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.ageOfWar2">Age of War 2</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="age-of-war-2" data-i18n="games.ageOfWar2.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/ageofwar2/" title="Age of War 2 hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'american-racing'){
-            return `
-              <div class="doom-shell quenq-arcade-shell american-racing-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.americanRacing">American Racing</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="american-racing" data-i18n="games.americanRacing.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/american-racing/" title="American Racing hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'animator-vs-animation-game'){
-            return `
-              <div class="doom-shell quenq-arcade-shell animator-vs-animation-game-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.animatorVsAnimationGame">Animator vs Animation Game</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="animator-vs-animation-game" data-i18n="games.animatorVsAnimationGame.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/animator-vs-animation-game/" title="Animator vs Animation Game hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'apple-shooter'){
-            return `
-              <div class="doom-shell quenq-arcade-shell apple-shooter-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.appleShooter">Apple Shooter</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="apple-shooter" data-i18n="games.appleShooter.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/apple-shooter/" title="Apple Shooter hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'bad-piggies'){
-            return `
-              <div class="doom-shell quenq-arcade-shell bad-piggies-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.badPiggies">Bad Piggies</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="bad-piggies" data-i18n="games.badPiggies.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/bad-piggies/" title="Bad Piggies hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'ducklife5'){
-            return `
-              <div class="doom-shell quenq-arcade-shell ducklife5-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.duckLife5">DuckLife 5</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="ducklife5" data-i18n="games.duckLife5.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/ducklife5/" title="DuckLife 5 hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'ed-edd-n-eddys-candy-machine-deluxe'){
-            return `
-              <div class="doom-shell quenq-arcade-shell ed-edd-n-eddys-candy-machine-deluxe-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.edEddNEddysCandyMachineDeluxe">Ed, Edd n Eddy’s Candy Machine Deluxe</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="ed-edd-n-eddys-candy-machine-deluxe" data-i18n="games.edEddNEddysCandyMachineDeluxe.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/ed-edd-n-eddys-candy-machine-deluxe/" title="Ed, Edd n Eddy’s Candy Machine Deluxe hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'papas-burgeria'){
-            return `
-              <div class="doom-shell quenq-arcade-shell papas-burgeria-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.papasBurgeria">Papa’s Burgeria</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="papas-burgeria" data-i18n="games.papasBurgeria.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/papas-burgeria/" title="Papa’s Burgeria hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          const quenqPapaGames = {
-            'papas-cheeseria': { titleKey:'games.papasCheeseria', creditsKey:'games.papasCheeseria.credits', title:'Papa’s Cheeseria' },
-            'papas-sushiria': { titleKey:'games.papasSushiria', creditsKey:'games.papasSushiria.credits', title:'Papa’s Sushiria' },
-            'papas-pastaria': { titleKey:'games.papasPastaria', creditsKey:'games.papasPastaria.credits', title:'Papa’s Pastaria' },
-          };
-          if(quenqPapaGames[state.games.view]){
-            const game = quenqPapaGames[state.games.view];
-            return `
-              <div class="doom-shell quenq-arcade-shell ${state.games.view}-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="${game.titleKey}">${game.title}</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="${state.games.view}" data-i18n="${game.creditsKey}">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://static.quenq.com/games/${state.games.view}/" title="${game.title} hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17277,122 +16832,6 @@ Eu sou o buffalo branco extinto`
                     ${getThemedIconHtml({ icon:'game', id:'nz-portable', iconFile:'./assets/games/nzp.png' }, t('games.nzPortable'), 64)}
                   </div>
                   <span data-i18n="games.nzPortable">NZ Portable</span>
-                </button>
-              `;
-            }
-            if(id === '8-ball-pool'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="8-ball-pool">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'8-ball-pool', iconFile:'./assets/games/8ballpool.jpg' }, t('games.eightBallPool'), 64)}
-                  </div>
-                  <span data-i18n="games.eightBallPool">8 Ball Pool</span>
-                </button>
-              `;
-            }
-            if(id === 'age-of-war'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="age-of-war">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'age-of-war', iconFile:'./assets/games/Age of War.webp' }, t('games.ageOfWar'), 64)}
-                  </div>
-                  <span data-i18n="games.ageOfWar">Age of War</span>
-                </button>
-              `;
-            }
-            if(id === 'age-of-war-2'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="age-of-war-2">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'age-of-war-2', iconFile:'./assets/games/Age of War 2.png' }, t('games.ageOfWar2'), 64)}
-                  </div>
-                  <span data-i18n="games.ageOfWar2">Age of War 2</span>
-                </button>
-              `;
-            }
-            if(id === 'american-racing'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="american-racing">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'american-racing', iconFile:'./assets/games/american racing.jpg' }, t('games.americanRacing'), 64)}
-                  </div>
-                  <span data-i18n="games.americanRacing">American Racing</span>
-                </button>
-              `;
-            }
-            if(id === 'animator-vs-animation-game'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="animator-vs-animation-game">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'animator-vs-animation-game', iconFile:'./assets/games/animator vs animation.png' }, t('games.animatorVsAnimationGame'), 64)}
-                  </div>
-                  <span data-i18n="games.animatorVsAnimationGame">Animator vs Animation Game</span>
-                </button>
-              `;
-            }
-            if(id === 'apple-shooter'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="apple-shooter">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'apple-shooter', iconFile:'./assets/games/Apple shooter.png' }, t('games.appleShooter'), 64)}
-                  </div>
-                  <span data-i18n="games.appleShooter">Apple Shooter</span>
-                </button>
-              `;
-            }
-            if(id === 'bad-piggies'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="bad-piggies">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'bad-piggies', iconFile:'./assets/games/bad piggies.webp' }, t('games.badPiggies'), 64)}
-                  </div>
-                  <span data-i18n="games.badPiggies">Bad Piggies</span>
-                </button>
-              `;
-            }
-            if(id === 'ducklife5'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="ducklife5">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'ducklife5', iconFile:'./assets/games/DuckLife 5.png' }, t('games.duckLife5'), 64)}
-                  </div>
-                  <span data-i18n="games.duckLife5">DuckLife 5</span>
-                </button>
-              `;
-            }
-            if(id === 'ed-edd-n-eddys-candy-machine-deluxe'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="ed-edd-n-eddys-candy-machine-deluxe">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'ed-edd-n-eddys-candy-machine-deluxe', iconFile:'./assets/games/Ed, Edd n Eddy’s Candy Machine Deluxe.webp' }, t('games.edEddNEddysCandyMachineDeluxe'), 64)}
-                  </div>
-                  <span data-i18n="games.edEddNEddysCandyMachineDeluxe">Ed, Edd n Eddy’s Candy Machine Deluxe</span>
-                </button>
-              `;
-            }
-            if(id === 'papas-burgeria'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="papas-burgeria">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'papas-burgeria', iconFile:'./assets/games/Papa’s Burgeria.png' }, t('games.papasBurgeria'), 64)}
-                  </div>
-                  <span data-i18n="games.papasBurgeria">Papa’s Burgeria</span>
-                </button>
-              `;
-            }
-            const papaGameCards = {
-              'papas-cheeseria': { titleKey:'games.papasCheeseria', title:'Papa’s Cheeseria', iconFile:'./assets/games/Papa’s Cheeseria.jpeg' },
-              'papas-sushiria': { titleKey:'games.papasSushiria', title:'Papa’s Sushiria', iconFile:'./assets/games/Papa’s Sushiria.jpg' },
-              'papas-pastaria': { titleKey:'games.papasPastaria', title:'Papa’s Pastaria', iconFile:'./assets/games/Papa’s Pastaria.jpg' },
-            };
-            if(papaGameCards[id]){
-              const game = papaGameCards[id];
-              return `
-                <button class="games-item games-card" type="button" data-game-id="${id}">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id, iconFile:game.iconFile }, t(game.titleKey), 64)}
-                  </div>
-                  <span data-i18n="${game.titleKey}">${game.title}</span>
                 </button>
               `;
             }
@@ -24485,6 +23924,13 @@ function renderBlissOSAppMenu(){
         state.games.bigIcons = loadGamesBigIcons();
         state.folders = loadFolders();
         if(!Array.isArray(state.folders.games)) state.folders.games = [];
+        const hadRetiredGames = state.folders.games.some(id => RETIRED_GAME_IDS.has(id));
+        state.folders.games = state.folders.games.filter(id => !RETIRED_GAME_IDS.has(id));
+        if(RETIRED_GAME_IDS.has(state.games.view)){
+          state.games.view = 'list';
+          state.games.selectedId = null;
+        }
+        if(RETIRED_GAME_IDS.has(state.games.selectedId)) state.games.selectedId = null;
         const hadViceCityInGamesFolder = state.folders.games.includes('vice-city');
         state.folders.games = state.folders.games.filter(id => id !== 'vice-city');
         state.viceCityDefaultPlacementPending = hadViceCityInGamesFolder;
@@ -24502,7 +23948,7 @@ function renderBlissOSAppMenu(){
         if(!state.folders.games.includes('line-rider-beta-2')) state.folders.games.push('line-rider-beta-2');
         if(!state.folders.games.includes('doom')) state.folders.games.push('doom');
         state.folders.games = state.folders.games.filter(id => id !== 'flash-element-td2');
-        if(hadViceCityInGamesFolder) saveFolders();
+        if(hadViceCityInGamesFolder || hadRetiredGames) saveFolders();
         state.snake.highScore = loadSnakeHighScore();
         state.minesweeper.highScore = loadMinesweeperHighScore();
         state.dopeSkate.highScore = loadDopeSkateHighScore();

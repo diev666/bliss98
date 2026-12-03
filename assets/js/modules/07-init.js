@@ -54,6 +54,13 @@
         state.games.bigIcons = loadGamesBigIcons();
         state.folders = loadFolders();
         if(!Array.isArray(state.folders.games)) state.folders.games = [];
+        const hadRetiredGames = state.folders.games.some(id => RETIRED_GAME_IDS.has(id));
+        state.folders.games = state.folders.games.filter(id => !RETIRED_GAME_IDS.has(id));
+        if(RETIRED_GAME_IDS.has(state.games.view)){
+          state.games.view = 'list';
+          state.games.selectedId = null;
+        }
+        if(RETIRED_GAME_IDS.has(state.games.selectedId)) state.games.selectedId = null;
         const hadViceCityInGamesFolder = state.folders.games.includes('vice-city');
         state.folders.games = state.folders.games.filter(id => id !== 'vice-city');
         state.viceCityDefaultPlacementPending = hadViceCityInGamesFolder;
@@ -71,7 +78,7 @@
         if(!state.folders.games.includes('line-rider-beta-2')) state.folders.games.push('line-rider-beta-2');
         if(!state.folders.games.includes('doom')) state.folders.games.push('doom');
         state.folders.games = state.folders.games.filter(id => id !== 'flash-element-td2');
-        if(hadViceCityInGamesFolder) saveFolders();
+        if(hadViceCityInGamesFolder || hadRetiredGames) saveFolders();
         state.snake.highScore = loadSnakeHighScore();
         state.minesweeper.highScore = loadMinesweeperHighScore();
         state.dopeSkate.highScore = loadDopeSkateHighScore();
