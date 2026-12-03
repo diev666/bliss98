@@ -414,14 +414,15 @@ function renderGamesWindow(){
   delete content.dataset.fitMaxH;
   applyI18nTo(win);
   const quenqGame = GAME_CREDIT_INFO[state.games.view];
-  if(quenqGame?.sourceLabel?.startsWith('Quenq')){
+  if(quenqGame?.sourceLabel?.startsWith('Quenq') || quenqGame?.sourceLabel === 'GGEMU'){
     const openLink = document.createElement('a');
-    openLink.className = 'btn bevel doom-open-link quenq-open-link';
+    openLink.className = 'btn bevel doom-open-link game-source-link';
     openLink.href = quenqGame.sourceUrl;
     openLink.target = '_blank';
     openLink.rel = 'noopener noreferrer';
-    openLink.textContent = t('games.openOnQuenq');
-    openLink.setAttribute('aria-label', `${t('games.openOnQuenq')}: ${getGameNameForSort(state.games.view)}`);
+    const openLabel = quenqGame.sourceLabel === 'GGEMU' ? t('games.openOnGgemu') : t('games.openOnQuenq');
+    openLink.textContent = openLabel;
+    openLink.setAttribute('aria-label', `${openLabel}: ${getGameNameForSort(state.games.view)}`);
     win.querySelector('.game-player-actions')?.append(openLink);
   }
   win._gameAudioApply = null;
@@ -818,8 +819,8 @@ const GAME_CREDIT_INFO = {
   'nz-portable': { descriptionKey:'games.credits.nzPortable', sourceUrl:'https://nzp.gay/', sourceLabel:'NZ Portable' },
   'vice-city': {
     descriptionKey:'games.credits.viceCity',
-    sourceUrl:'https://quenq.com/apps/vice-city/',
-    sourceLabel:'Quenq Apps',
+    sourceUrl:'https://ggemu.com/en/game/vice-city-html5-2002',
+    sourceLabel:'GGEMU',
   },
   '8-ball-pool': {
     descriptionKey:'games.credits.eightBallPool',

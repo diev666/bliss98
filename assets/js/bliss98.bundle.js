@@ -1910,14 +1910,15 @@ function renderGamesWindow(){
   delete content.dataset.fitMaxH;
   applyI18nTo(win);
   const quenqGame = GAME_CREDIT_INFO[state.games.view];
-  if(quenqGame?.sourceLabel?.startsWith('Quenq')){
+  if(quenqGame?.sourceLabel?.startsWith('Quenq') || quenqGame?.sourceLabel === 'GGEMU'){
     const openLink = document.createElement('a');
-    openLink.className = 'btn bevel doom-open-link quenq-open-link';
+    openLink.className = 'btn bevel doom-open-link game-source-link';
     openLink.href = quenqGame.sourceUrl;
     openLink.target = '_blank';
     openLink.rel = 'noopener noreferrer';
-    openLink.textContent = t('games.openOnQuenq');
-    openLink.setAttribute('aria-label', `${t('games.openOnQuenq')}: ${getGameNameForSort(state.games.view)}`);
+    const openLabel = quenqGame.sourceLabel === 'GGEMU' ? t('games.openOnGgemu') : t('games.openOnQuenq');
+    openLink.textContent = openLabel;
+    openLink.setAttribute('aria-label', `${openLabel}: ${getGameNameForSort(state.games.view)}`);
     win.querySelector('.game-player-actions')?.append(openLink);
   }
   win._gameAudioApply = null;
@@ -2314,8 +2315,8 @@ const GAME_CREDIT_INFO = {
   'nz-portable': { descriptionKey:'games.credits.nzPortable', sourceUrl:'https://nzp.gay/', sourceLabel:'NZ Portable' },
   'vice-city': {
     descriptionKey:'games.credits.viceCity',
-    sourceUrl:'https://quenq.com/apps/vice-city/',
-    sourceLabel:'Quenq Apps',
+    sourceUrl:'https://ggemu.com/en/game/vice-city-html5-2002',
+    sourceLabel:'GGEMU',
   },
   '8-ball-pool': {
     descriptionKey:'games.credits.eightBallPool',
@@ -13111,7 +13112,8 @@ function installLongPress(el, getTarget){
           'games.viceCity.credits': 'Credits & Sources',
           'games.credits.title': 'Credits and project info',
           'games.openOnQuenq': 'Open on Quenq',
-          'games.credits.viceCity': 'This Bliss entry embeds GTA Vice City Web Edition from Quenq Apps, a browser-based port of the classic open-world game. Quenq hosts the playable version; visit its original page for details.',
+          'games.credits.viceCity': 'This Bliss entry embeds the browser version of GTA Vice City hosted by GGEMU. Open the original GGEMU page for the playable game and project details.',
+          'games.openOnGgemu': 'Open on GGEMU',
           'games.eightBallPool': '8 Ball Pool',
           'games.eightBallPool.credits': 'Credits & Sources',
           'games.credits.eightBallPool': 'This browser game is embedded from Quenq Arcade. Open the original Quenq page for the game and its project information.',
@@ -13850,7 +13852,8 @@ function installLongPress(el, getTarget){
           'games.viceCity.credits': 'Créditos e fontes',
           'games.credits.title': 'Créditos e informações do projeto',
           'games.openOnQuenq': 'Abrir no Quenq',
-          'games.credits.viceCity': 'Esta versão do Bliss incorpora o GTA Vice City Web Edition do Quenq Apps, um port do clássico jogo de mundo aberto para navegador. O Quenq hospeda a versão jogável; visite a página original para saber mais.',
+          'games.credits.viceCity': 'Esta versão do Bliss incorpora a versão de GTA Vice City para navegador hospedada pelo GGEMU. Acesse a página original do GGEMU para jogar e ver os detalhes do projeto.',
+          'games.openOnGgemu': 'Abrir no GGEMU',
           'games.eightBallPool': '8 Ball Pool',
           'games.eightBallPool.credits': 'Créditos e fontes',
           'games.credits.eightBallPool': 'Este jogo de navegador está incorporado do Quenq Arcade. Acesse a página original do Quenq para jogar e ver as informações do projeto.',
@@ -17051,7 +17054,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.viceCity">GTA Vice City</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="vice-city" data-i18n="games.viceCity.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['vice-city'].sourceUrl}" title="GTA Vice City hosted by Quenq" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://ggemu.com/en/game/vice-city-html5-2002?embed=1" title="GTA Vice City hosted by GGEMU" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17075,7 +17078,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.eightBallPool">8 Ball Pool</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="8-ball-pool" data-i18n="games.eightBallPool.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['8-ball-pool'].sourceUrl}" title="8 Ball Pool hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/8-ball-pool/" title="8 Ball Pool hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17087,7 +17090,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.ageOfWar">Age of War</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="age-of-war" data-i18n="games.ageOfWar.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['age-of-war'].sourceUrl}" title="Age of War hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/age-of-war/" title="Age of War hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17099,7 +17102,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.ageOfWar2">Age of War 2</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="age-of-war-2" data-i18n="games.ageOfWar2.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['age-of-war-2'].sourceUrl}" title="Age of War 2 hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/ageofwar2/" title="Age of War 2 hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17111,7 +17114,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.americanRacing">American Racing</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="american-racing" data-i18n="games.americanRacing.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['american-racing'].sourceUrl}" title="American Racing hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/american-racing/" title="American Racing hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17123,7 +17126,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.animatorVsAnimationGame">Animator vs Animation Game</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="animator-vs-animation-game" data-i18n="games.animatorVsAnimationGame.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['animator-vs-animation-game'].sourceUrl}" title="Animator vs Animation Game hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/animator-vs-animation-game/" title="Animator vs Animation Game hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17135,7 +17138,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.appleShooter">Apple Shooter</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="apple-shooter" data-i18n="games.appleShooter.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['apple-shooter'].sourceUrl}" title="Apple Shooter hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/apple-shooter/" title="Apple Shooter hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17147,7 +17150,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.badPiggies">Bad Piggies</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="bad-piggies" data-i18n="games.badPiggies.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['bad-piggies'].sourceUrl}" title="Bad Piggies hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/bad-piggies/" title="Bad Piggies hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17159,7 +17162,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.duckLife5">DuckLife 5</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="ducklife5" data-i18n="games.duckLife5.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO.ducklife5.sourceUrl}" title="DuckLife 5 hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/ducklife5/" title="DuckLife 5 hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17171,7 +17174,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.edEddNEddysCandyMachineDeluxe">Ed, Edd n Eddy’s Candy Machine Deluxe</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="ed-edd-n-eddys-candy-machine-deluxe" data-i18n="games.edEddNEddysCandyMachineDeluxe.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['ed-edd-n-eddys-candy-machine-deluxe'].sourceUrl}" title="Ed, Edd n Eddy’s Candy Machine Deluxe hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/ed-edd-n-eddys-candy-machine-deluxe/" title="Ed, Edd n Eddy’s Candy Machine Deluxe hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17183,7 +17186,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="games.papasBurgeria">Papa’s Burgeria</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="papas-burgeria" data-i18n="games.papasBurgeria.credits">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO['papas-burgeria'].sourceUrl}" title="Papa’s Burgeria hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/papas-burgeria/" title="Papa’s Burgeria hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -17201,7 +17204,7 @@ Eu sou o buffalo branco extinto`
                   <h2 data-i18n="${game.titleKey}">${game.title}</h2>
                   <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="${state.games.view}" data-i18n="${game.creditsKey}">Credits &amp; Sources</button></div>
                 </div>
-                <iframe class="doom-player-frame" src="${GAME_CREDIT_INFO[state.games.view].sourceUrl}" title="${game.title} hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="doom-player-frame" src="https://static.quenq.com/games/${state.games.view}/" title="${game.title} hosted by Quenq Arcade" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
               </div>
             `;
           }
@@ -21902,9 +21905,13 @@ function toggleFitWindow(appId) {
       let taskButtonsRenderSignature = '';
       let taskQuickLaunchSignature = '';
       let blissosDockRenderSignature = '';
-      const LEOPARD_DOCK_RADIUS = 132;
-      const LEOPARD_DOCK_MAX_SCALE = 0.42;
-      const LEOPARD_DOCK_MAX_LIFT = 9;
+      const AL_DOCK_MAX_ICON_SCALE = 128 / 48;
+      const AL_DOCK_NEIGHBOR_ICON_SCALE = 96 / 48;
+      const AL_DOCK_OUTER_ICON_SCALE = 72 / 48;
+      const AL_DOCK_TRAY_OVERHANG_X = 44;
+      const LEOPARD_DOCK_MAX_LIFT = 4;
+      const AL_DOCK_REFLECTION_CLIP_TOP = 39;
+      const AL_DOCK_REFLECTION_DROP_MULTIPLIER = 3;
       const DOCK_DEFAULT_SIZE = 58;
       const DOCK_MOBILE_RENDER_SCALE = 0.62;
       const DOCK_MOBILE_MAX_RENDER_SIZE = 62;
@@ -22086,13 +22093,21 @@ function toggleFitWindow(appId) {
         getLeopardDockItems(inner).forEach(item => {
           item.style.removeProperty('--dock-scale');
           item.style.removeProperty('--dock-lift');
+          item.style.removeProperty('--dock-reflection-drop');
+          item.style.removeProperty('--dock-reflection-fade-start');
           item.style.removeProperty('--dock-bright');
           item.style.removeProperty('--dock-reflect');
+          item.style.removeProperty('--dock-tooltip-bottom');
+          const baseWidth = Number(item.dataset.dockBaseWidth);
+          if(Number.isFinite(baseWidth) && baseWidth > 0){
+            item.style.width = `${baseWidth}px`;
+          }
+          item.style.removeProperty('z-index');
         });
       }
 
-      function applyLeopardDockMagnification(inner, clientX){
-        if(!inner || typeof clientX !== 'number') return;
+      function applyLeopardDockMagnification(inner, event){
+        if(!inner || !event || typeof event.clientX !== 'number') return;
         if(!isDockRenderMagnificationEnabled()){
           resetLeopardDockMagnification(inner);
           return;
@@ -22101,41 +22116,83 @@ function toggleFitWindow(appId) {
           resetLeopardDockMagnification(inner);
           return;
         }
-        const intensity = getDockRenderMagnificationStrength() / 100;
-        // Boost only the top-end of the slider so MAX magnification feels stronger.
-        const maxBoost = 1 + (0.5 * intensity * intensity);
-        const liftBoost = 1 + (0.35 * intensity * intensity);
-        const radiusBoost = 1 + (0.12 * intensity * intensity);
-        const maxScale = LEOPARD_DOCK_MAX_SCALE * (0.05 + (0.95 * intensity)) * maxBoost;
-        const maxLift = LEOPARD_DOCK_MAX_LIFT * (0.05 + (0.95 * intensity)) * liftBoost;
-        const radius = LEOPARD_DOCK_RADIUS * (0.6 + (0.8 * intensity)) * radiusBoost;
         const items = getLeopardDockItems(inner);
-        items.forEach(item => {
-          const rect = item.getBoundingClientRect();
-          const center = rect.left + (rect.width / 2);
-          const distance = Math.abs(clientX - center);
-          const t = Math.max(0, 1 - (distance / radius));
-          const eased = t * t * (3 - (2 * t));
-          const scale = 1 + (maxScale * eased);
-          const lift = maxLift * eased;
-          const bright = 1 + ((0.08 + (0.16 * intensity)) * eased);
-          const reflect = (0.06 + (0.08 * intensity)) + ((0.14 + (0.24 * intensity)) * eased);
+        const target = event.target && event.target.closest
+          ? event.target.closest('.blissos-dock-item')
+          : null;
+        const targetIndex = target && inner.contains(target) ? items.indexOf(target) : -1;
+        if(!items.length || targetIndex < 0){
+          resetLeopardDockMagnification(inner);
+          return;
+        }
+
+        const intensity = getDockRenderMagnificationStrength() / 100;
+        const targetScaleForDistance = (distance)=>{
+          if(distance === 0) return AL_DOCK_MAX_ICON_SCALE;
+          if(distance === 1) return AL_DOCK_NEIGHBOR_ICON_SCALE;
+          if(distance === 2) return AL_DOCK_OUTER_ICON_SCALE;
+          return 1;
+        };
+        const requestedExtraWidth = items.reduce((total, item, index)=>{
+          const scaleAtFullStrength = targetScaleForDistance(Math.abs(index - targetIndex));
+          const iconSize = Number(item.dataset.dockBaseIconSize) || 48;
+          return total + (iconSize * (scaleAtFullStrength - 1) * intensity);
+        }, 0);
+        const dock = $('#blissosDock');
+        const dockScale = dock
+          ? (Number.parseFloat(getComputedStyle(dock).getPropertyValue('--blissos-dock-scale')) || 1)
+          : 1;
+        const baseInnerWidth = Number(inner.dataset.leopardDockBaseWidth) || inner.clientWidth;
+        const maxVisibleWidth = Math.max(0, (window.innerWidth || document.documentElement.clientWidth || 0) - 12);
+        const availableExtraWidth = Math.max(0, (maxVisibleWidth / dockScale) - baseInnerWidth - AL_DOCK_TRAY_OVERHANG_X);
+        const fitScale = requestedExtraWidth > 0
+          ? Math.min(1, availableExtraWidth / requestedExtraWidth)
+          : 1;
+        const effectiveIntensity = intensity * fitScale;
+
+        items.forEach((item, index) => {
+          const distance = Math.abs(index - targetIndex);
+          const targetScale = targetScaleForDistance(distance);
+          const scale = 1 + ((targetScale - 1) * effectiveIntensity);
+          const peak = AL_DOCK_MAX_ICON_SCALE > 1
+            ? (targetScale - 1) / (AL_DOCK_MAX_ICON_SCALE - 1)
+            : 0;
+          const baseWidth = Number(item.dataset.dockBaseWidth) || 58;
+          const iconSize = Number(item.dataset.dockBaseIconSize) || 48;
+          const iconBox = Number(item.dataset.dockBaseIconBox) || 56;
+          const width = baseWidth + (iconSize * (scale - 1));
+          const lift = LEOPARD_DOCK_MAX_LIFT * peak * effectiveIntensity;
+          const reflectionDrop = lift * AL_DOCK_REFLECTION_DROP_MULTIPLIER;
+          const reflectionFadeStart = clamp(((AL_DOCK_REFLECTION_CLIP_TOP + reflectionDrop) / iconBox) * 100, 0, 98);
+          const bright = 1 + ((0.08 + (0.16 * effectiveIntensity)) * peak);
+          const reflect = (0.06 + (0.08 * effectiveIntensity)) + ((0.14 + (0.24 * effectiveIntensity)) * peak);
+          const tooltipBottom = 14 + lift + (iconBox * scale) + 8;
+          item.style.width = `${width.toFixed(2)}px`;
+          if(distance < 3){
+            item.style.zIndex = String(8 - (distance * 2));
+          } else {
+            item.style.removeProperty('z-index');
+          }
           item.style.setProperty('--dock-scale', scale.toFixed(3));
           item.style.setProperty('--dock-lift', `${lift.toFixed(2)}px`);
+          item.style.setProperty('--dock-reflection-drop', `${reflectionDrop.toFixed(2)}px`);
+          item.style.setProperty('--dock-reflection-fade-start', `${reflectionFadeStart.toFixed(2)}%`);
           item.style.setProperty('--dock-bright', bright.toFixed(3));
           item.style.setProperty('--dock-reflect', reflect.toFixed(3));
+          item.style.setProperty('--dock-tooltip-bottom', `${tooltipBottom.toFixed(2)}px`);
         });
       }
 
       function bindLeopardDockFx(inner){
         if(!inner || inner.dataset.leopardDockFxBound === '1') return;
         inner.dataset.leopardDockFxBound = '1';
+        inner.dataset.leopardDockBaseWidth = String(inner.clientWidth || 0);
         const handleMove = (e)=>{
           if(!isLeopardDockActive()){
             resetLeopardDockMagnification(inner);
             return;
           }
-          applyLeopardDockMagnification(inner, e.clientX);
+          applyLeopardDockMagnification(inner, e);
         };
         const handleLeave = ()=>{
           resetLeopardDockMagnification(inner);
@@ -22479,6 +22536,9 @@ function renderBlissOSDock(){
           btn.style.width = `${dockItemWidth}px`;
           btn.style.height = `${dockItemHeight}px`;
           btn.type = 'button';
+          btn.dataset.dockBaseWidth = String(dockItemWidth);
+          btn.dataset.dockBaseIconSize = String(dockIconSize);
+          btn.dataset.dockBaseIconBox = String(dockIconBox);
           btn.dataset.dockWinId = winId || '';
           btn.dataset.dockType = item.type;
           btn.dataset.refId = item.refId;
@@ -22531,6 +22591,9 @@ function renderBlissOSDock(){
           btn.style.width = `${dockItemWidth}px`;
           btn.style.height = `${dockItemHeight}px`;
           btn.type = 'button';
+          btn.dataset.dockBaseWidth = String(dockItemWidth);
+          btn.dataset.dockBaseIconSize = String(dockIconSize);
+          btn.dataset.dockBaseIconBox = String(dockIconBox);
           btn.dataset.dockWinId = winId || '';
           btn.dataset.dockType = 'trash';
           btn.dataset.refId = 'trash';
