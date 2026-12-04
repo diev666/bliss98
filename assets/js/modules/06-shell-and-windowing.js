@@ -88,6 +88,10 @@ function renderIcons(){
 
   const areaEl = $('#desktopArea');
   const areaRect = areaEl ? areaEl.getBoundingClientRect() : { width: 0, height: 0 };
+  const previousLayoutWidth = Number(grid.dataset.layoutViewportWidth);
+  const previousLayoutMaxX = Number.isFinite(previousLayoutWidth) && previousLayoutWidth > 0
+    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - 6))
+    : NaN;
   const canLayoutDesktop =
     areaRect.width > (ICON_SIZE.w + 6) &&
     areaRect.height > (ICON_SIZE.h + 6);
@@ -97,6 +101,7 @@ function renderIcons(){
       Math.max(ICON_SIZE.w + 6, window.innerWidth || 0),
       Math.max(ICON_SIZE.h + 6, (window.innerHeight || 0) - 36)
     );
+  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const occupied = new Map();
   const iconPosCache = loadIconPositions();
   const defaultLayout = getDefaultIconLayout();
@@ -131,6 +136,17 @@ function renderIcons(){
     const basePos = hasStoredPos
       ? { x: item.x, y: item.y }
       : (defaultLayout[id] || legacyDefaultIconPos(idx));
+    const rightmostGridX = (metrics.cols - 1) * metrics.stepX;
+    const legacyGridStepX = ICON_SIZE.w + ICON_GAP.x;
+    const legacyGridCols = Math.max(1, Math.floor((areaRect.width - 6) / legacyGridStepX));
+    const legacyRightmostGridX = (legacyGridCols - 1) * legacyGridStepX;
+    const rightEdgeCandidate = shouldAlignDesktopIconsRight() && metrics.cols > 1 && (
+      Math.abs(basePos.x - desktopMaxX) <= 2 ||
+      (Number.isFinite(previousLayoutMaxX) && Math.abs(basePos.x - previousLayoutMaxX) <= 2) ||
+      (state.gridSnap && Math.abs(basePos.x - legacyRightmostGridX) <= 2) ||
+      basePos.x >= rightmostGridX - 2
+    );
+    const layoutPos = rightEdgeCandidate ? { ...basePos, x:desktopMaxX } : basePos;
     let placed;
     if(!canLayoutDesktop && hasStoredPos){
       placed = {
@@ -139,9 +155,13 @@ function renderIcons(){
         changed: false
       };
     } else if(state.gridSnap || !hasStoredPos){
-      placed = placeOnFreeCell(basePos.x, basePos.y, occupied, metrics);
+      placed = placeOnFreeCell(layoutPos.x, layoutPos.y, occupied, metrics);
+      if(rightEdgeCandidate && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
+        placed.changed = placed.changed || desktopMaxX !== Math.floor(basePos.x);
+        placed.x = desktopMaxX;
+      }
     } else {
-      const clamped = clampIconPos(basePos.x, basePos.y);
+      const clamped = clampIconPos(layoutPos.x, layoutPos.y);
       placed = {
         x: clamped.x,
         y: clamped.y,
@@ -162,7 +182,7 @@ function renderIcons(){
 
     const label = getFsItemLabel(item);
     const displayLabel = getDesktopIconDisplayLabel(label);
-    const iconSize = state.settings.largeDesktopIcons !== false ? 48 : 32;
+    const iconSize = state.settings.largeDesktopIcons !== false ? 50 : 36;
     const iconBoxSize = iconSize + 2;
     const iconHtml = getFsIconHtml(item, label, iconSize);
     el.innerHTML = `
@@ -214,6 +234,7 @@ function renderIcons(){
   });
 
   grid.appendChild(fragment);
+  grid.dataset.layoutViewportWidth = String(Math.round(areaRect.width));
   applyDesktopIconsVisibility();
   if(iconPosDirty) saveIconPositions(iconPosCache);
   if(fsDirty) saveDesktopFs();
@@ -1615,6 +1636,16 @@ function handleViewportRelayout(){
   }
   if(!isMobileKeyboardEditTarget(document.activeElement)){
     releaseMobileKeyboardScroll();
+  }
+  const desktopArea = $('#desktopArea');
+  const iconGrid = $('#iconGrid');
+  const desktop = $('#desktop');
+  if(desktopArea && iconGrid && desktop && !desktop.classList.contains('hidden')){
+    const width = Math.round(desktopArea.getBoundingClientRect().width);
+    const previousWidth = Number(iconGrid.dataset.layoutViewportWidth);
+    if(width > 0 && Number.isFinite(previousWidth) && width !== previousWidth){
+      renderIcons();
+    }
   }
   scheduleWindowRelayout();
   if(typeof renderBlissOSDock === 'function') renderBlissOSDock();

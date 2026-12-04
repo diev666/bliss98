@@ -214,6 +214,10 @@
       const ICON_POS_KEY = 'bliss98_icon_positions';
       const ICON_SIZE = { w: 92, h: 88 };
       const ICON_GAP = { x: 12, y: 8 };
+      function getDesktopIconGridStepX(){
+        const tileWidth = shouldAlignDesktopIconsRight() ? 86 : ICON_SIZE.w;
+        return tileWidth + ICON_GAP.x;
+      }
       const WALLPAPER_KEY = 'bliss98_wallpaper';
       const BLISS98_ACCENT_KEY = 'bliss98_bliss98_accent';
       const BLISSOS_ACCENT_KEY = 'bliss98_blissos_accent';
@@ -756,7 +760,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         const col = Math.floor(index / rows);
         const row = index % rows;
         return {
-          x: col * (ICON_SIZE.w + ICON_GAP.x),
+          x: col * getDesktopIconGridStepX(),
           y: row * (ICON_SIZE.h + ICON_GAP.y)
         };
       }
@@ -767,7 +771,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         const col = Math.floor(index / rows);
         const row = index % rows;
         return {
-          x: col * (ICON_SIZE.w + ICON_GAP.x),
+          x: col * getDesktopIconGridStepX(),
           y: row * (ICON_SIZE.h + ICON_GAP.y)
         };
       }
@@ -888,7 +892,7 @@ function toggleDesktopIconsVisible(){
 }
 
 function snapToGrid(x, y){
-  const stepX = ICON_SIZE.w + ICON_GAP.x;
+  const stepX = getDesktopIconGridStepX();
   const stepY = ICON_SIZE.h + ICON_GAP.y;
   const sx = Math.round(x / stepX) * stepX;
   const sy = Math.round(y / stepY) * stepY;
@@ -901,7 +905,7 @@ function getGridMetrics(){
 }
 
 function getGridMetricsForSize(width, height){
-  const stepX = ICON_SIZE.w + ICON_GAP.x;
+  const stepX = getDesktopIconGridStepX();
   const stepY = ICON_SIZE.h + ICON_GAP.y;
   const cols = Math.max(1, Math.floor((width - 6) / stepX));
   const rows = Math.max(1, Math.floor((height - 6) / stepY));
@@ -937,7 +941,7 @@ function getFolderGridMetrics(containerEl, items, extraSlots = 0){
 }
 
 function snapToGridClamped(x, y, metrics){
-  const stepX = metrics.stepX || (ICON_SIZE.w + ICON_GAP.x);
+  const stepX = metrics.stepX || getDesktopIconGridStepX();
   const stepY = metrics.stepY || (ICON_SIZE.h + ICON_GAP.y);
   const snapped = {
     x: Math.round(x / stepX) * stepX,
@@ -1215,7 +1219,7 @@ function getDefaultIconLayout(){
   );
 
   const layout = {};
-  const maxX = Math.max(0, Math.floor(width - ICON_SIZE.w - 6));
+  const maxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const maxY = Math.max(0, Math.floor(height - ICON_SIZE.h - 6));
 
   const alignRight = !isMobile && shouldAlignDesktopIconsRight();
@@ -1223,6 +1227,8 @@ function getDefaultIconLayout(){
   const rows = Math.max(1, Math.floor((height - 6) / metrics.stepY));
   const cols = Math.max(1, Math.floor((width - 6) / metrics.stepX));
   const trashCell = isMobile ? { col: cols - 1, row: rows - 1 } : null;
+  const usedCols = Math.min(cols, Math.max(1, Math.ceil((ordered.length + (trashCell ? 1 : 0)) / rows)));
+  const rightmostUsedCol = alignRight ? cols - 1 : usedCols - 1;
   let cellIndex = 0;
   ordered.forEach(id => {
     let col = Math.floor(cellIndex / rows);
@@ -1233,9 +1239,11 @@ function getDefaultIconLayout(){
       row = cellIndex % rows;
     }
     const actualCol = alignRight ? Math.max(0, (cols - 1) - col) : col;
-    const x = clamp(actualCol * metrics.stepX, 0, maxX);
+    const rightmostCol = cols > 1 && actualCol === rightmostUsedCol;
+    const x = rightmostCol ? maxX : clamp(actualCol * metrics.stepX, 0, maxX);
     const y = clamp(row * metrics.stepY, 0, maxY);
-    layout[id] = snapToGridClamped(x, y, metrics);
+    const snapped = snapToGridClamped(x, y, metrics);
+    layout[id] = { x: rightmostCol ? maxX : snapped.x, y: snapped.y };
     cellIndex += 1;
   });
 

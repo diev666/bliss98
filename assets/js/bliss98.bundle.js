@@ -218,6 +218,10 @@
       const ICON_POS_KEY = 'bliss98_icon_positions';
       const ICON_SIZE = { w: 92, h: 88 };
       const ICON_GAP = { x: 12, y: 8 };
+      function getDesktopIconGridStepX(){
+        const tileWidth = shouldAlignDesktopIconsRight() ? 86 : ICON_SIZE.w;
+        return tileWidth + ICON_GAP.x;
+      }
       const WALLPAPER_KEY = 'bliss98_wallpaper';
       const BLISS98_ACCENT_KEY = 'bliss98_bliss98_accent';
       const BLISSOS_ACCENT_KEY = 'bliss98_blissos_accent';
@@ -760,7 +764,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         const col = Math.floor(index / rows);
         const row = index % rows;
         return {
-          x: col * (ICON_SIZE.w + ICON_GAP.x),
+          x: col * getDesktopIconGridStepX(),
           y: row * (ICON_SIZE.h + ICON_GAP.y)
         };
       }
@@ -771,7 +775,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         const col = Math.floor(index / rows);
         const row = index % rows;
         return {
-          x: col * (ICON_SIZE.w + ICON_GAP.x),
+          x: col * getDesktopIconGridStepX(),
           y: row * (ICON_SIZE.h + ICON_GAP.y)
         };
       }
@@ -892,7 +896,7 @@ function toggleDesktopIconsVisible(){
 }
 
 function snapToGrid(x, y){
-  const stepX = ICON_SIZE.w + ICON_GAP.x;
+  const stepX = getDesktopIconGridStepX();
   const stepY = ICON_SIZE.h + ICON_GAP.y;
   const sx = Math.round(x / stepX) * stepX;
   const sy = Math.round(y / stepY) * stepY;
@@ -905,7 +909,7 @@ function getGridMetrics(){
 }
 
 function getGridMetricsForSize(width, height){
-  const stepX = ICON_SIZE.w + ICON_GAP.x;
+  const stepX = getDesktopIconGridStepX();
   const stepY = ICON_SIZE.h + ICON_GAP.y;
   const cols = Math.max(1, Math.floor((width - 6) / stepX));
   const rows = Math.max(1, Math.floor((height - 6) / stepY));
@@ -941,7 +945,7 @@ function getFolderGridMetrics(containerEl, items, extraSlots = 0){
 }
 
 function snapToGridClamped(x, y, metrics){
-  const stepX = metrics.stepX || (ICON_SIZE.w + ICON_GAP.x);
+  const stepX = metrics.stepX || getDesktopIconGridStepX();
   const stepY = metrics.stepY || (ICON_SIZE.h + ICON_GAP.y);
   const snapped = {
     x: Math.round(x / stepX) * stepX,
@@ -1219,7 +1223,7 @@ function getDefaultIconLayout(){
   );
 
   const layout = {};
-  const maxX = Math.max(0, Math.floor(width - ICON_SIZE.w - 6));
+  const maxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const maxY = Math.max(0, Math.floor(height - ICON_SIZE.h - 6));
 
   const alignRight = !isMobile && shouldAlignDesktopIconsRight();
@@ -1227,6 +1231,8 @@ function getDefaultIconLayout(){
   const rows = Math.max(1, Math.floor((height - 6) / metrics.stepY));
   const cols = Math.max(1, Math.floor((width - 6) / metrics.stepX));
   const trashCell = isMobile ? { col: cols - 1, row: rows - 1 } : null;
+  const usedCols = Math.min(cols, Math.max(1, Math.ceil((ordered.length + (trashCell ? 1 : 0)) / rows)));
+  const rightmostUsedCol = alignRight ? cols - 1 : usedCols - 1;
   let cellIndex = 0;
   ordered.forEach(id => {
     let col = Math.floor(cellIndex / rows);
@@ -1237,9 +1243,11 @@ function getDefaultIconLayout(){
       row = cellIndex % rows;
     }
     const actualCol = alignRight ? Math.max(0, (cols - 1) - col) : col;
-    const x = clamp(actualCol * metrics.stepX, 0, maxX);
+    const rightmostCol = cols > 1 && actualCol === rightmostUsedCol;
+    const x = rightmostCol ? maxX : clamp(actualCol * metrics.stepX, 0, maxX);
     const y = clamp(row * metrics.stepY, 0, maxY);
-    layout[id] = snapToGridClamped(x, y, metrics);
+    const snapped = snapToGridClamped(x, y, metrics);
+    layout[id] = { x: rightmostCol ? maxX : snapped.x, y: snapped.y };
     cellIndex += 1;
   });
 
@@ -8340,18 +8348,21 @@ function arrangeIcons(parentId = null, containerEl = null){
     return;
   }
   const desktopAreaEl = $('#desktopArea');
-  const iconGridEl = $('#iconGrid');
   const desktopRect = desktopAreaEl ? desktopAreaEl.getBoundingClientRect() : { width:window.innerWidth, height:window.innerHeight };
-  const iconGridRect = iconGridEl ? iconGridEl.getBoundingClientRect() : null;
-  const availableWidth = iconGridRect && iconGridRect.width > 0 ? iconGridRect.width : desktopRect.width;
-  const availableHeight = iconGridRect && iconGridRect.height > 0 ? iconGridRect.height : desktopRect.height;
+  const availableWidth = desktopRect.width;
+  const availableHeight = desktopRect.height;
   const metrics = getGridMetricsForSize(availableWidth, availableHeight);
+  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const iconPosCache = loadIconPositions();
   const occupied = new Map();
   const placedIds = new Set();
 
-  const placeItem = (id, pos)=>{
+  const placeItem = (id, pos, pinRightEdge=false)=>{
     const placed = placeOnFreeCell(pos.x, pos.y, occupied, metrics);
+    if(pinRightEdge && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
+      placed.changed = placed.changed || placed.x !== desktopMaxX;
+      placed.x = desktopMaxX;
+    }
     upsertFsItem({ id, parentId: null, x: placed.x, y: placed.y }, { save: false, syncIconPos: true, iconPosCache });
     placedIds.add(id);
   };
@@ -8365,15 +8376,20 @@ function arrangeIcons(parentId = null, containerEl = null){
   const usableRows = Math.max(1, metrics.rows);
   const alignRight = shouldAlignDesktopIconsRight() && !state.isMobile;
   const maxCols = metrics.cols;
+  const usedCols = Math.min(maxCols, Math.max(1, Math.ceil(rootItems.length / usableRows)));
+  const rightmostUsedCol = alignRight ? maxCols - 1 : usedCols - 1;
   rootItems.forEach((item, index)=>{
     const col = Math.floor(index / usableRows);
     const row = index % usableRows;
     const actualCol = alignRight ? Math.max(0, maxCols - 1 - col) : col;
+    const pinRightEdge = shouldAlignDesktopIconsRight() && maxCols > 1 && actualCol === rightmostUsedCol;
     const pos = {
-      x: clamp(actualCol * metrics.stepX, 0, Math.max(0, (metrics.cols - 1) * metrics.stepX)),
+      x: pinRightEdge
+        ? desktopMaxX
+        : clamp(actualCol * metrics.stepX, 0, Math.max(0, (metrics.cols - 1) * metrics.stepX)),
       y: clamp(row * metrics.stepY, 0, Math.max(0, (metrics.rows - 1) * metrics.stepY)),
     };
-    placeItem(item.id, pos);
+    placeItem(item.id, pos, pinRightEdge);
   });
 
   saveIconPositions(iconPosCache);
@@ -18800,6 +18816,10 @@ function renderIcons(){
 
   const areaEl = $('#desktopArea');
   const areaRect = areaEl ? areaEl.getBoundingClientRect() : { width: 0, height: 0 };
+  const previousLayoutWidth = Number(grid.dataset.layoutViewportWidth);
+  const previousLayoutMaxX = Number.isFinite(previousLayoutWidth) && previousLayoutWidth > 0
+    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - 6))
+    : NaN;
   const canLayoutDesktop =
     areaRect.width > (ICON_SIZE.w + 6) &&
     areaRect.height > (ICON_SIZE.h + 6);
@@ -18809,6 +18829,7 @@ function renderIcons(){
       Math.max(ICON_SIZE.w + 6, window.innerWidth || 0),
       Math.max(ICON_SIZE.h + 6, (window.innerHeight || 0) - 36)
     );
+  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const occupied = new Map();
   const iconPosCache = loadIconPositions();
   const defaultLayout = getDefaultIconLayout();
@@ -18843,6 +18864,17 @@ function renderIcons(){
     const basePos = hasStoredPos
       ? { x: item.x, y: item.y }
       : (defaultLayout[id] || legacyDefaultIconPos(idx));
+    const rightmostGridX = (metrics.cols - 1) * metrics.stepX;
+    const legacyGridStepX = ICON_SIZE.w + ICON_GAP.x;
+    const legacyGridCols = Math.max(1, Math.floor((areaRect.width - 6) / legacyGridStepX));
+    const legacyRightmostGridX = (legacyGridCols - 1) * legacyGridStepX;
+    const rightEdgeCandidate = shouldAlignDesktopIconsRight() && metrics.cols > 1 && (
+      Math.abs(basePos.x - desktopMaxX) <= 2 ||
+      (Number.isFinite(previousLayoutMaxX) && Math.abs(basePos.x - previousLayoutMaxX) <= 2) ||
+      (state.gridSnap && Math.abs(basePos.x - legacyRightmostGridX) <= 2) ||
+      basePos.x >= rightmostGridX - 2
+    );
+    const layoutPos = rightEdgeCandidate ? { ...basePos, x:desktopMaxX } : basePos;
     let placed;
     if(!canLayoutDesktop && hasStoredPos){
       placed = {
@@ -18851,9 +18883,13 @@ function renderIcons(){
         changed: false
       };
     } else if(state.gridSnap || !hasStoredPos){
-      placed = placeOnFreeCell(basePos.x, basePos.y, occupied, metrics);
+      placed = placeOnFreeCell(layoutPos.x, layoutPos.y, occupied, metrics);
+      if(rightEdgeCandidate && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
+        placed.changed = placed.changed || desktopMaxX !== Math.floor(basePos.x);
+        placed.x = desktopMaxX;
+      }
     } else {
-      const clamped = clampIconPos(basePos.x, basePos.y);
+      const clamped = clampIconPos(layoutPos.x, layoutPos.y);
       placed = {
         x: clamped.x,
         y: clamped.y,
@@ -18874,7 +18910,7 @@ function renderIcons(){
 
     const label = getFsItemLabel(item);
     const displayLabel = getDesktopIconDisplayLabel(label);
-    const iconSize = state.settings.largeDesktopIcons !== false ? 48 : 32;
+    const iconSize = state.settings.largeDesktopIcons !== false ? 50 : 36;
     const iconBoxSize = iconSize + 2;
     const iconHtml = getFsIconHtml(item, label, iconSize);
     el.innerHTML = `
@@ -18926,6 +18962,7 @@ function renderIcons(){
   });
 
   grid.appendChild(fragment);
+  grid.dataset.layoutViewportWidth = String(Math.round(areaRect.width));
   applyDesktopIconsVisibility();
   if(iconPosDirty) saveIconPositions(iconPosCache);
   if(fsDirty) saveDesktopFs();
@@ -20327,6 +20364,16 @@ function handleViewportRelayout(){
   }
   if(!isMobileKeyboardEditTarget(document.activeElement)){
     releaseMobileKeyboardScroll();
+  }
+  const desktopArea = $('#desktopArea');
+  const iconGrid = $('#iconGrid');
+  const desktop = $('#desktop');
+  if(desktopArea && iconGrid && desktop && !desktop.classList.contains('hidden')){
+    const width = Math.round(desktopArea.getBoundingClientRect().width);
+    const previousWidth = Number(iconGrid.dataset.layoutViewportWidth);
+    if(width > 0 && Number.isFinite(previousWidth) && width !== previousWidth){
+      renderIcons();
+    }
   }
   scheduleWindowRelayout();
   if(typeof renderBlissOSDock === 'function') renderBlissOSDock();

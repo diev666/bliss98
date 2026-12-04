@@ -6844,18 +6844,21 @@ function arrangeIcons(parentId = null, containerEl = null){
     return;
   }
   const desktopAreaEl = $('#desktopArea');
-  const iconGridEl = $('#iconGrid');
   const desktopRect = desktopAreaEl ? desktopAreaEl.getBoundingClientRect() : { width:window.innerWidth, height:window.innerHeight };
-  const iconGridRect = iconGridEl ? iconGridEl.getBoundingClientRect() : null;
-  const availableWidth = iconGridRect && iconGridRect.width > 0 ? iconGridRect.width : desktopRect.width;
-  const availableHeight = iconGridRect && iconGridRect.height > 0 ? iconGridRect.height : desktopRect.height;
+  const availableWidth = desktopRect.width;
+  const availableHeight = desktopRect.height;
   const metrics = getGridMetricsForSize(availableWidth, availableHeight);
+  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const iconPosCache = loadIconPositions();
   const occupied = new Map();
   const placedIds = new Set();
 
-  const placeItem = (id, pos)=>{
+  const placeItem = (id, pos, pinRightEdge=false)=>{
     const placed = placeOnFreeCell(pos.x, pos.y, occupied, metrics);
+    if(pinRightEdge && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
+      placed.changed = placed.changed || placed.x !== desktopMaxX;
+      placed.x = desktopMaxX;
+    }
     upsertFsItem({ id, parentId: null, x: placed.x, y: placed.y }, { save: false, syncIconPos: true, iconPosCache });
     placedIds.add(id);
   };
@@ -6869,15 +6872,20 @@ function arrangeIcons(parentId = null, containerEl = null){
   const usableRows = Math.max(1, metrics.rows);
   const alignRight = shouldAlignDesktopIconsRight() && !state.isMobile;
   const maxCols = metrics.cols;
+  const usedCols = Math.min(maxCols, Math.max(1, Math.ceil(rootItems.length / usableRows)));
+  const rightmostUsedCol = alignRight ? maxCols - 1 : usedCols - 1;
   rootItems.forEach((item, index)=>{
     const col = Math.floor(index / usableRows);
     const row = index % usableRows;
     const actualCol = alignRight ? Math.max(0, maxCols - 1 - col) : col;
+    const pinRightEdge = shouldAlignDesktopIconsRight() && maxCols > 1 && actualCol === rightmostUsedCol;
     const pos = {
-      x: clamp(actualCol * metrics.stepX, 0, Math.max(0, (metrics.cols - 1) * metrics.stepX)),
+      x: pinRightEdge
+        ? desktopMaxX
+        : clamp(actualCol * metrics.stepX, 0, Math.max(0, (metrics.cols - 1) * metrics.stepX)),
       y: clamp(row * metrics.stepY, 0, Math.max(0, (metrics.rows - 1) * metrics.stepY)),
     };
-    placeItem(item.id, pos);
+    placeItem(item.id, pos, pinRightEdge);
   });
 
   saveIconPositions(iconPosCache);
