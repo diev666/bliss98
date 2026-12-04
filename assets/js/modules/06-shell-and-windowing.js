@@ -3188,7 +3188,34 @@ function renderBlissOSDock(){
           return `${item.id}|${item.type}|${item.refId}|${item.iconPath || ''}|${label}|${winId}|${openIds.has(winId) ? 1 : 0}|${win && win.minimized ? 1 : 0}|${state.activeWindowId === winId ? 1 : 0}`;
         }).join('||');
         const dockViewportSig = mobileDock ? Math.round(getDockViewportWidth()) : 0;
-        const dockSignature = `${state.settings.theme}|${state.settings.blissosAqua ? 'aqua' : 'classic'}|${state.settings.blissosDarkMode ? 'dark' : 'light'}|${state.lang}|${mobileDock ? 'mobile' : 'desktop'}|vw:${dockViewportSig}|size:${dockSize}|mag:${isDockRenderMagnificationEnabled() ? 1 : 0}|magp:${getDockRenderMagnificationStrength()}|op:${dockOpacity}|autoh:${dockAutoHide ? 1 : 0}|${dockStateSig}`;
+        let aquaDockScale = 1;
+        if(isAquaDock){
+          const aquaSizeScale = getAquaDockScaleForSize(dockSize);
+          if(mobileDock){
+            const fitScale = getAquaMobileDockFitScale({
+              normalCount: normalItems.length,
+              hasTrash: !!trashItem,
+              itemWidth: 58,
+              itemGap: 2,
+              padX: 16,
+              rightGap: 8,
+              separatorWidth: 18,
+              trayOverhangX: 40,
+              baseScale: aquaSizeScale,
+            });
+            aquaDockScale = aquaSizeScale * fitScale;
+          } else {
+            aquaDockScale = aquaSizeScale;
+          }
+          dock.style.setProperty('--blissos-dock-scale', aquaDockScale.toFixed(3));
+          if(mobileDock && document.body){
+            document.body.style.setProperty('--mobile-desktop-bottom-inset', `${Math.round(((54 + 16) * aquaDockScale) + 22)}px`);
+          }
+        } else {
+          dock.style.removeProperty('--blissos-dock-scale');
+        }
+        const dockSizeSignature = isAquaDock ? 'aqua-scaled' : dockSize;
+        const dockSignature = `${state.settings.theme}|${state.settings.blissosAqua ? 'aqua' : 'classic'}|${state.settings.blissosDarkMode ? 'dark' : 'light'}|${state.lang}|${mobileDock ? 'mobile' : 'desktop'}|vw:${dockViewportSig}|size:${dockSizeSignature}|mag:${isDockRenderMagnificationEnabled() ? 1 : 0}|magp:${getDockRenderMagnificationStrength()}|op:${dockOpacity}|autoh:${dockAutoHide ? 1 : 0}|${dockStateSig}`;
         if(dockSignature === blissosDockRenderSignature && dock.firstElementChild){
           return;
         }
@@ -3217,28 +3244,6 @@ function renderBlissOSDock(){
             dockItemWidth = dockIconBox + 8;
             dockItemHeight = dockIconBox + 6;
           }
-        }
-        let aquaDockScale = 1;
-        if(isAquaDock && mobileDock){
-          const aquaSizeScale = getAquaDockScaleForSize(dockSize);
-          const fitScale = getAquaMobileDockFitScale({
-            normalCount: normalItems.length,
-            hasTrash: !!trashItem,
-            itemWidth: dockItemWidth,
-            itemGap: 2,
-            padX: 16,
-            rightGap: 8,
-            separatorWidth: 18,
-            trayOverhangX: 40,
-            baseScale: aquaSizeScale,
-          });
-          aquaDockScale = aquaSizeScale * fitScale;
-          dock.style.setProperty('--blissos-dock-scale', aquaDockScale.toFixed(3));
-        } else if(isAquaDock){
-          aquaDockScale = getAquaDockScaleForSize(dockSize);
-          dock.style.setProperty('--blissos-dock-scale', aquaDockScale.toFixed(3));
-        } else {
-          dock.style.removeProperty('--blissos-dock-scale');
         }
         if(!isAquaDock && mobileDock){
           const innerHeight = dockItemHeight + 4;

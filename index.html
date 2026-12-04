@@ -14102,6 +14102,15 @@
       body[data-theme="blissos"][data-blissos-style="aqua"] .title-controls:not(:hover):not(:focus-within) .wctl::after{
         content:"";
       }
+      @media (hover:none) and (pointer:coarse) and (max-width:520px){
+        #win_seeker .title-controls .wctl{
+          box-sizing:border-box !important;
+          flex:0 0 12px !important;
+          width:12px !important;
+          min-width:12px !important;
+          height:12px !important;
+        }
+      }
 </style>
   </head>
   <body>
@@ -14326,6 +14335,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261204-dock-github-default"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261204-dock-size-render"></script>
   </body>
 </html>
