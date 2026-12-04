@@ -21936,8 +21936,8 @@ function renderBlissOSDock(){
         let dockItemWidth = 40;
         let dockItemHeight = 40;
         if(isAquaDock){
-          dockIconSize = 48;
-          dockIconBox = 56;
+          dockIconSize = 50;
+          dockIconBox = 58;
           dockItemWidth = 58;
           dockItemHeight = 54;
         } else {
