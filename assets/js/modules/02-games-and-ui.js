@@ -7894,19 +7894,15 @@ function detectDefaultOSForFirstVisit(){
   if(uaData && typeof uaData.platform === 'string'){
     const platform = uaData.platform.toLowerCase();
     if(platform.includes('windows')) return 'bliss98';
-    if(platform.includes('mac')) return 'blissos';
+    if(platform.includes('mac')) return 'blissaqua';
     if(platform.includes('android')) return 'bliss98';
-    if(platform.includes('ios')) return 'blissos';
+    if(platform.includes('ios')) return 'blissaqua';
   }
   const ua = (navigator.userAgent || '').toLowerCase();
-  const touchPoints = navigator.maxTouchPoints || 0;
-  if(/iphone|ipad|ipod/.test(ua)) return 'blissos';
+  if(/iphone|ipad|ipod/.test(ua)) return 'blissaqua';
   if(ua.includes('android')) return 'bliss98';
   if(ua.includes('windows nt')) return 'bliss98';
-  if(ua.includes('macintosh')){
-    if(touchPoints > 1) return 'blissos';
-    return 'blissos';
-  }
+  if(ua.includes('macintosh')) return 'blissaqua';
   return null;
 }
 
