@@ -4302,6 +4302,45 @@ function bindDockDrag(btn, item, midEl, innerEl){
   });
 }
 
+const GENIE_CURVE_STEPS = 20;
+
+function sampleGenieLine(start, end, steps = GENIE_CURVE_STEPS){
+  return Array.from({ length:steps + 1 }, (_, index)=>{
+    const t = index / steps;
+    return {
+      x:start.x + (end.x - start.x) * t,
+      y:start.y + (end.y - start.y) * t,
+    };
+  });
+}
+
+function sampleGenieBezier(p0, p1, p2, p3, steps = GENIE_CURVE_STEPS){
+  return Array.from({ length:steps + 1 }, (_, index)=>{
+    const t = index / steps;
+    const inverse = 1 - t;
+    const inverse2 = inverse * inverse;
+    const t2 = t * t;
+    return {
+      x:(inverse2 * inverse * p0.x) + (3 * inverse2 * t * p1.x) + (3 * inverse * t2 * p2.x) + (t2 * t * p3.x),
+      y:(inverse2 * inverse * p0.y) + (3 * inverse2 * t * p1.y) + (3 * inverse * t2 * p2.y) + (t2 * t * p3.y),
+    };
+  });
+}
+
+function genieShapeToPolygon(shape){
+  const topLeft = { x:shape.topLeft, y:0 };
+  const topRight = { x:shape.topRight, y:0 };
+  const bottomRight = { x:shape.bottomRight, y:1 };
+  const bottomLeft = { x:shape.bottomLeft, y:1 };
+  const points = [
+    ...sampleGenieLine(topLeft, topRight),
+    ...sampleGenieBezier(topRight, shape.rightControl1, shape.rightControl2, bottomRight).slice(1),
+    ...sampleGenieLine(bottomRight, bottomLeft).slice(1),
+    ...sampleGenieBezier(bottomLeft, shape.leftControl1, shape.leftControl2, topLeft).slice(1),
+  ];
+  return `polygon(${points.map(point=>`${(point.x * 100).toFixed(2)}% ${(point.y * 100).toFixed(2)}%`).join(',')})`;
+}
+
 function animateGenie(ghost, fromRect, toRect, opts = {}){
   const toCx = toRect.left + toRect.width / 2;
   const toCy = toRect.top + toRect.height / 2;
@@ -4309,19 +4348,34 @@ function animateGenie(ghost, fromRect, toRect, opts = {}){
   const fromCy = fromRect.top + fromRect.height / 2;
   const dx = toCx - fromCx;
   const dy = toCy - fromCy;
-  const duration = opts.duration || 680;
+  const duration = opts.duration || 900;
   const easing = opts.easing || 'cubic-bezier(0.18, 0.72, 0.18, 1)';
   const reverse = opts.direction === 'reverse';
 
-  // Keep the upper part broad while the lower edge gathers toward the Dock,
-  // then collapse the whole silhouette into the target. Matching polygon
-  // points let WAAPI interpolate the shape smoothly between these stages.
+  // Bézier-sampled curves keep the same WAAPI polygon workflow while making
+  // the taper read as a continuous, liquid shape rather than angular edges.
   const shapes = [
-    'polygon(0% 0%,100% 0%,100% 28%,100% 56%,100% 82%,100% 100%,0% 82%,0% 56%,0% 28%)',
-    'polygon(0% 0%,100% 0%,94% 28%,82% 56%,61% 82%,50% 100%,39% 82%,18% 56%,6% 28%)',
-    'polygon(8% 0%,92% 0%,84% 24%,70% 49%,57% 76%,50% 100%,43% 76%,30% 49%,16% 24%)',
-    'polygon(47% 0%,53% 0%,54% 24%,53% 49%,52% 76%,50% 100%,48% 76%,47% 49%,46% 24%)',
-  ];
+    {
+      topLeft:0, topRight:1, bottomRight:1, bottomLeft:0,
+      rightControl1:{ x:1, y:0.32 }, rightControl2:{ x:1, y:0.68 },
+      leftControl1:{ x:0, y:0.68 }, leftControl2:{ x:0, y:0.32 },
+    },
+    {
+      topLeft:0, topRight:1, bottomRight:0.60, bottomLeft:0.40,
+      rightControl1:{ x:0.98, y:0.28 }, rightControl2:{ x:0.84, y:0.72 },
+      leftControl1:{ x:0.16, y:0.72 }, leftControl2:{ x:0.02, y:0.28 },
+    },
+    {
+      topLeft:0.08, topRight:0.92, bottomRight:0.56, bottomLeft:0.44,
+      rightControl1:{ x:0.86, y:0.24 }, rightControl2:{ x:0.68, y:0.72 },
+      leftControl1:{ x:0.32, y:0.72 }, leftControl2:{ x:0.14, y:0.24 },
+    },
+    {
+      topLeft:0.47, topRight:0.53, bottomRight:0.54, bottomLeft:0.46,
+      rightControl1:{ x:0.53, y:0.25 }, rightControl2:{ x:0.53, y:0.72 },
+      leftControl1:{ x:0.47, y:0.72 }, leftControl2:{ x:0.47, y:0.25 },
+    },
+  ].map(genieShapeToPolygon);
   const scales = [1, 0.84, 0.55, 0.12];
   const offsets = [0, 0.18, 0.56, 1];
   const keyframes = shapes.map((clipPath, index) => {
@@ -4334,7 +4388,7 @@ function animateGenie(ghost, fromRect, toRect, opts = {}){
       offset: p,
     };
   });
-  if(reverse) keyframes.reverse().forEach((frame, index) => { frame.offset = index / (keyframes.length - 1); });
+  if(reverse) keyframes.reverse().forEach(frame => { frame.offset = 1 - frame.offset; });
   return ghost.animate(keyframes, { duration, easing, fill: 'forwards' });
 }
 
@@ -4458,7 +4512,7 @@ function restoreFromDock(appId){
   ghost.style.transformOrigin = 'center center';
   document.body.appendChild(ghost);
   el.style.opacity = '0';
-  const anim = animateGenie(ghost, toRect, dockTargetRect, { direction:'reverse', duration:620 });
+  const anim = animateGenie(ghost, toRect, dockTargetRect, { direction:'reverse', duration:900 });
   state.dockAnimations.set(appId, { anim, ghost });
   anim.onfinish = () => {
     ghost.remove();
@@ -4552,8 +4606,15 @@ function renderBlissOSAppMenu(){
   if(btn){
     const rect = btn.getBoundingClientRect();
     menu.style.top = rect.bottom + 'px';
-    menu.style.right = (window.innerWidth - rect.right) + 'px';
-    menu.style.left = 'auto';
+    if(document.body && document.body.dataset.theme === 'blissos' && document.body.dataset.blissosStyle === 'aqua'){
+      const menuWidth = Math.min(222, Math.max(0, window.innerWidth - 16));
+      const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
+      menu.style.left = Math.max(8, Math.min(rect.left, maxLeft)) + 'px';
+      menu.style.right = 'auto';
+    }else{
+      menu.style.right = (window.innerWidth - rect.right) + 'px';
+      menu.style.left = 'auto';
+    }
   }
 }
 
@@ -4562,7 +4623,13 @@ function renderBlissOSAppMenu(){
         const clock = $('#clock');
         if(clock) clock.textContent = displayTime;
         const blissClock = $('#blissosClock');
-        if(blissClock) blissClock.textContent = displayTime;
+        if(blissClock){
+          const aquaWeekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+          const isAquaMenu = document.body && document.body.dataset.theme === 'blissos' && document.body.dataset.blissosStyle === 'aqua';
+          blissClock.textContent = isAquaMenu
+            ? `${aquaWeekdays[new Date().getDay()]} ${displayTime}`
+            : displayTime;
+        }
         if(isTaskbarCalendarOpen()){
           renderTaskbarCalendar();
           positionTaskbarCalendar();
