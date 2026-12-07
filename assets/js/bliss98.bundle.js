@@ -25647,7 +25647,7 @@ function getAquaLaunchpadPageCapacity(){
   const columns = getAquaLaunchpadColumns();
   const mobile = window.innerWidth <= 680;
   const usableHeight = Math.max(260, window.innerHeight - (mobile ? 190 : 170));
-  const rowHeight = mobile ? 120 : 152;
+  const rowHeight = mobile ? 140 : (window.innerWidth <= 1120 ? 174 : 188);
   const rows = Math.max(2, Math.min(4, Math.floor(usableHeight / rowHeight)));
   return columns * rows;
 }
