@@ -900,16 +900,15 @@ function toggleDesktopIconsVisible(){
 }
 
 function snapToGrid(x, y){
-  const stepX = getDesktopIconGridStepX();
-  const stepY = ICON_SIZE.h + ICON_GAP.y;
-  const sx = Math.round(x / stepX) * stepX;
-  const sy = Math.round(y / stepY) * stepY;
+  const metrics = getGridMetrics();
+  const sx = Math.round(x / metrics.stepX) * metrics.stepX;
+  const sy = Math.round(y / metrics.stepY) * metrics.stepY;
   return clampIconPos(sx, sy);
 }
 
 function getGridMetrics(){
   const area = $('#desktopArea').getBoundingClientRect();
-  return getGridMetricsForSize(area.width, area.height);
+  return getDesktopGridMetricsForSize(area.width, area.height);
 }
 
 function getGridMetricsForSize(width, height){
@@ -918,6 +917,14 @@ function getGridMetricsForSize(width, height){
   const cols = Math.max(1, Math.floor((width - 6) / stepX));
   const rows = Math.max(1, Math.floor((height - 6) / stepY));
   return { stepX, stepY, cols, rows };
+}
+
+function getDesktopGridMetricsForSize(width, height){
+  const metrics = getGridMetricsForSize(width, height);
+  if(state.isMobile && shouldAlignDesktopIconsRight() && metrics.cols > 1){
+    metrics.stepX = (width - ICON_SIZE.w) / (metrics.cols - 1);
+  }
+  return metrics;
 }
 
 function getGridMetricsForContainer(containerEl){
@@ -1216,7 +1223,7 @@ function getDefaultIconLayout(){
   const fallbackHeight = Math.max(ICON_SIZE.h + 6, (window.innerHeight || 0) - 36);
   const width = area.width > (ICON_SIZE.w + 6) ? area.width : fallbackWidth;
   const height = area.height > (ICON_SIZE.h + 6) ? area.height : fallbackHeight;
-  const metrics = getGridMetricsForSize(width, height);
+  const metrics = getDesktopGridMetricsForSize(width, height);
   const isMobile = width <= 520;
   const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
   const available = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
@@ -1237,8 +1244,8 @@ function getDefaultIconLayout(){
 
   const alignRight = shouldAlignDesktopIconsRight();
 
-  const rows = Math.max(1, Math.floor((height - 6) / metrics.stepY));
-  const cols = Math.max(1, Math.floor((width - 6) / metrics.stepX));
+  const rows = metrics.rows;
+  const cols = metrics.cols;
   const trashCell = isMobile ? { col: cols - 1, row: rows - 1 } : null;
   const usedCols = Math.min(cols, Math.max(1, Math.ceil((ordered.length + (trashCell ? 1 : 0)) / rows)));
   const rightmostUsedCol = alignRight ? cols - 1 : usedCols - 1;

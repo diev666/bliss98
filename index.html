@@ -12047,7 +12047,6 @@
         color:#e8e8e8;
       }
       /* Contacts: a two-page address book drawn over the user's book.png artwork. */
-      #win_contact .contact-book-mobile-back{display:none;}
       #win_contact{min-width:0!important;min-height:0!important;background:transparent!important;box-shadow:none!important;}
       #win_contact .titlebar{display:none!important;}
       #win_contact .menubar,
@@ -14862,97 +14861,77 @@
       @media(prefers-reduced-motion:reduce){
         #win_ical *,#win_ical *::before,#win_ical *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
       }
-      /* Phone layout for the illustrated Contacts book. */
+
       @media(max-width:520px){
-        #win_contact{min-width:0!important;min-height:0!important;overflow:hidden!important;border-radius:0!important;}
-        #win_contact .frame{width:100%;height:100%;overflow:hidden!important;border-radius:0!important;background:#f7f6f2!important;}
-        #win_contact .content{width:100%;height:100%;box-sizing:border-box;overflow:hidden!important;}
         #win_contact .contact-book{
-          display:flex;flex-direction:column;gap:0;padding:54px 0 0;border-radius:0;
-          background:linear-gradient(180deg,#fffefa,#f1eee7);font-size:14px;
+          display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);column-gap:5%;
+          padding:14% 7% 6%;background:url('./assets/al%20images/book.png') center / 100% 100% no-repeat;
+          font-size:8px;
         }
-        #win_contact .contact-book-window-drag-handle{
-          top:0;height:50px;min-height:50px;background:linear-gradient(#f7f5f0,#eeece6);
-          border-bottom:1px solid rgba(90,84,75,.16);touch-action:none;
-        }
-        #win_contact .contact-book-window-drag-handle::after{
-          content:"";position:absolute;left:50%;top:13px;width:42px;height:5px;border-radius:5px;
-          background:rgba(95,91,84,.28);transform:translateX(-50%);
-        }
-        #win_contact .contact-book-window-controls{top:16px;left:14px;z-index:5;}
+        #win_contact .contact-book-window-drag-handle{height:34px;min-height:34px;background:transparent;border:0;}
+        #win_contact .contact-book-window-drag-handle::after{content:"";position:absolute;left:50%;top:5px;width:28px;height:3px;border-radius:3px;background:rgba(92,79,59,.18);transform:translateX(-50%);pointer-events:none;}
         #win_contact .contact-book-left-page,
-        #win_contact .contact-book-right-page{box-sizing:border-box;width:100%;height:100%;min-height:0;padding:12px 16px 10px;}
-        #win_contact .contact-book-left-page{display:flex;}
-        #win_contact .contact-book-right-page{display:none;padding-top:8px;}
-        #win_contact .contact-book[data-mobile-screen="detail"] .contact-book-left-page{display:none;}
-        #win_contact .contact-book[data-mobile-screen="detail"] .contact-book-right-page{display:flex;}
-        #win_contact .contact-book-left-header{gap:10px;padding:0 0 10px;}
-        #win_contact .contact-book-left-header h1{min-height:0;font-size:21px;font-weight:600;}
-        #win_contact .contact-book-search{height:42px;gap:8px;padding:0 11px;border-radius:12px;}
-        #win_contact .contact-book-search span{font-size:23px;}
-        #win_contact .contact-book-search input{font-size:16px;}
-        #win_contact .contact-book-mobile-groups{display:flex;align-self:flex-start;gap:5px;padding:3px;border:1px solid rgba(118,126,137,.32);border-radius:10px;background:rgba(255,255,255,.66);}
-        #win_contact .contact-book-mobile-groups button{min-height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:#66707a;font:500 13px 'Lucida Grande','Segoe UI',sans-serif;}
-        #win_contact .contact-book-mobile-groups button.is-active{background:#fff;color:#3d6f9e;box-shadow:0 1px 3px rgba(0,0,0,.14);}
-        #win_contact .contact-book-list{flex:1;gap:2px;padding:2px 0;}
-        #win_contact .contact-book-row{min-height:58px;gap:12px;padding:8px 10px;border-radius:10px;}
-        #win_contact .contact-book-row-avatar{flex-basis:38px;width:38px;height:38px;font-size:15px;}
-        #win_contact .contact-book-row-copy{gap:3px;}
-        #win_contact .contact-book-row-copy strong{font-size:15px;}
-        #win_contact .contact-book-row-copy small{font-size:12px;}
-        #win_contact .contact-book-row-star{font-size:17px;}
-        #win_contact .contact-book-list-footer{min-height:54px;gap:10px;padding:8px 0 0;}
+        #win_contact .contact-book-right-page{display:flex;width:auto;height:auto;min-width:0;min-height:0;padding:0 1%;}
+        #win_contact .contact-book-left-header{gap:4px;padding:0 1% 3px;}
+        #win_contact .contact-book-left-header h1{min-height:14px;font-size:11px;line-height:1.1;}
+        #win_contact .contact-book-search{height:20px;gap:4px;padding:0 5px;border-radius:12px;}
+        #win_contact .contact-book-search span{font-size:16px;}
+        #win_contact .contact-book-search input{font-size:9px;}
+        #win_contact .contact-book-list{gap:0;padding:1px 0;}
+        #win_contact .contact-book-row{min-height:20px;gap:3px;padding:2px;border-radius:2px;}
+        #win_contact .contact-book-row-avatar{flex-basis:15px;width:15px;height:15px;font-size:7px;}
+        #win_contact .contact-book-row-copy{gap:0;}
+        #win_contact .contact-book-row-copy strong{font-size:8px;}
+        #win_contact .contact-book-row-copy small{font-size:7px;}
+        #win_contact .contact-book-row-star{font-size:9px;}
+        #win_contact .contact-book-list-footer{min-height:23px;gap:3px;padding:3px 0 0;}
         #win_contact .contact-book-view-switch{display:none;}
-        #win_contact .contact-book-count{font-size:13px;}
-        #win_contact .contact-book-add{width:44px;height:44px;flex-basis:44px;border-radius:12px;font-size:28px;}
-        #win_contact .contact-book-mobile-back{display:flex;flex:0 0 44px;align-items:center;gap:5px;align-self:flex-start;min-width:44px;margin:0 0 6px;padding:0 5px;border:0;background:transparent;color:#3986c4;font:500 16px 'Lucida Grande','Segoe UI',sans-serif;}
-        #win_contact .contact-book-groups{display:none;}
+        #win_contact .contact-book-count{font-size:7px;}
+        #win_contact .contact-book-add{width:21px;height:21px;flex-basis:21px;border-radius:5px;font-size:16px;}
+        #win_contact .contact-book-groups{display:flex;gap:1px;margin:-2px 0 3px;}
+        #win_contact .contact-book-groups button{padding:2px 4px;font-size:7px;}
         #win_contact .contact-book-detail-wrap{min-height:0;}
-        #win_contact .contact-book-detail{padding:4px 2px 12px;}
-        #win_contact .contact-book-detail-header{gap:13px;padding:8px 0 16px;}
-        #win_contact .contact-book-avatar{flex-basis:62px;width:62px;height:62px;font-size:25px;}
-        #win_contact .contact-book-detail-title h2{font-size:22px;}
-        #win_contact .contact-book-detail-title p{margin-top:5px;font-size:14px;}
-        #win_contact .contact-book-favorite{padding:8px;font-size:28px;}
-        #win_contact .contact-book-fields{gap:0;padding:6px 0;}
-        #win_contact .contact-book-field,
-        #win_contact .contact-book-note{display:flex;flex-direction:column;gap:5px;padding:12px 2px;border-bottom:1px solid rgba(155,145,130,.2);}
-        #win_contact .contact-book-field-label{font-size:12px;text-align:left;text-transform:capitalize;}
-        #win_contact .contact-book-field-value{font-size:15px;line-height:1.4;}
-        #win_contact .contact-book-note p{font-size:15px;}
-        #win_contact .contact-book-detail-actions{gap:8px;margin:0;padding:14px 0 4px;}
-        #win_contact .contact-book-button{min-width:94px;min-height:44px;padding:0 14px;border-radius:9px;font-size:14px;}
-        #win_contact .contact-book-delete{width:44px;height:44px;border-radius:9px;font-size:22px;}
-        #win_contact .contact-book-edit-form{min-height:0;height:100%;padding:4px 2px 0;}
-        #win_contact .contact-book-edit-heading{margin:0 0 8px;font-size:19px;}
-        #win_contact .contact-book-edit-grid{grid-template-columns:1fr;gap:9px;padding:0 2px 10px;}
-        #win_contact .contact-book-input{gap:4px;font-size:12px;}
-        #win_contact .contact-book-input input,
-        #win_contact .contact-book-input textarea{min-height:42px;padding:8px 10px;border-radius:7px;font-size:15px;}
-        #win_contact .contact-book-input textarea{min-height:70px;}
+        #win_contact .contact-book-detail{padding:0 1%;}
+        #win_contact .contact-book-detail-header{gap:4px;padding:2px 0 5px;}
+        #win_contact .contact-book-avatar{flex-basis:27px;width:27px;height:27px;font-size:11px;}
+        #win_contact .contact-book-detail-title h2{font-size:11px;}
+        #win_contact .contact-book-detail-title p{margin-top:2px;font-size:7px;}
+        #win_contact .contact-book-favorite{padding:1px 3px;font-size:17px;}
+        #win_contact .contact-book-fields{gap:3px;padding:4px 0;}
+        #win_contact .contact-book-field,#win_contact .contact-book-note{grid-template-columns:minmax(28px,.34fr) minmax(0,1fr);gap:3px;}
+        #win_contact .contact-book-field-label{font-size:7px;}
+        #win_contact .contact-book-field-value{font-size:7.5px;line-height:1.15;}
+        #win_contact .contact-book-note p{font-size:7.5px;line-height:1.2;}
+        #win_contact .contact-book-detail-actions{gap:3px;padding:4px 0 1px;}
+        #win_contact .contact-book-button{min-width:0;min-height:20px;padding:2px 5px;border-radius:4px;font-size:7px;}
+        #win_contact .contact-book-delete{width:20px;height:20px;border-radius:4px;font-size:14px;}
+        #win_contact .contact-book-edit-grid{grid-template-columns:1fr;gap:3px;padding-bottom:4px;}
+        #win_contact .contact-book-input{gap:1px;font-size:7px;}
+        #win_contact .contact-book-input input,#win_contact .contact-book-input textarea{min-height:19px;padding:2px 4px;font-size:8px;}
+        #win_contact .contact-book-input textarea{min-height:30px;}
         #win_contact .contact-book-input-note{grid-column:auto;}
-        #win_contact .contact-book-form-error{font-size:12px;}
-        #win_contact .contact-book-edit-actions{flex:0 0 auto;padding:9px 0 4px;}
+        #win_contact .contact-book-edit-actions{padding:4px 0 1px;}
       }
       @container icalwin (max-width:520px){
         #win_ical{min-width:0!important;min-height:0!important;}
         #win_ical .ical-app{--ical-frame-top:72px;--ical-frame-bottom:18px;border-radius:8px;}
         #win_ical .ical-app::before{opacity:.58;}
-        #win_ical .ical-header{flex:0 0 132px;min-height:132px;}
-        #win_ical .ical-topline{height:38px;}
-        #win_ical .ical-topline h1{font-size:16px;}
-        #win_ical .ical-controls-host{left:13px;top:10px;}
-        #win_ical .ical-window-controls .wctl{flex-basis:16px!important;width:16px!important;min-width:16px!important;height:16px!important;min-height:16px!important;}
-        #win_ical .ical-toolbar{height:91px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:32px 29px 25px;gap:2px 6px;padding:0 10px 4px;}
-        #win_ical .ical-toolbar-leading{grid-column:1;grid-row:1;gap:6px;}
-        #win_ical .ical-leather-button{min-height:31px;padding:0 9px;font-size:12px;}
-        #win_ical .ical-add-button{width:34px;}
-        #win_ical .ical-search{grid-column:2;grid-row:1;width:min(142px,38vw);height:30px;}
-        #win_ical .ical-search input{font-size:13px;}
-        #win_ical .ical-segment{grid-column:1/3;grid-row:2;justify-self:center;}
-        #win_ical .ical-segment button{min-width:58px;height:27px;padding:0 7px;font-size:11px;}
-        #win_ical .ical-navigation{grid-column:1/3;grid-row:3;justify-self:center;}
-        #win_ical .ical-navigation button{height:25px;padding:0 11px;font-size:12px;}
+        #win_ical .ical-header{flex:0 0 96px;min-height:96px;}
+        #win_ical .ical-topline{height:35px;}
+        #win_ical .ical-topline h1{font-size:14px;}
+        #win_ical .ical-controls-host{left:13px;top:9px;}
+        #win_ical .ical-window-controls .wctl{flex-basis:13px!important;width:13px!important;min-width:13px!important;height:13px!important;min-height:13px!important;}
+        #win_ical .ical-toolbar{height:57px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:25px 27px;gap:2px 5px;padding:0 9px 3px;}
+        #win_ical .ical-toolbar-leading{grid-column:1;grid-row:1;gap:4px;}
+        #win_ical .ical-leather-button{min-height:24px;padding:0 7px;font-size:10px;}
+        #win_ical .ical-add-button{width:26px;min-height:24px;font-size:16px;}
+        #win_ical .ical-search{grid-column:2;grid-row:1;width:min(116px,30vw);height:23px;gap:4px;padding:0 6px;}
+        #win_ical .ical-search span{font-size:16px;}
+        #win_ical .ical-search input{font-size:10px;}
+        #win_ical .ical-segment{grid-column:1;grid-row:2;justify-self:start;padding:2px;}
+        #win_ical .ical-segment button{min-width:40px;height:22px;padding:0 4px;font-size:9px;}
+        #win_ical .ical-navigation{grid-column:2;grid-row:2;justify-self:end;}
+        #win_ical .ical-navigation button{height:22px;padding:0 7px;font-size:9px;}
         #win_ical .ical-stage{margin:3px 7px 10px;padding:8px 9px 8px;border-radius:12px;}
         #win_ical .ical-day-view{display:flex;flex-direction:column;height:100%;min-height:0;padding:0;}
         #win_ical .ical-day-sidebar{display:flex;flex:1;min-height:0;max-height:none;overflow:auto;padding:0 3px 10px;}
@@ -15256,6 +15235,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261207-mobile-layout-1"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261207-mobile-layout-2"></script>
   </body>
 </html>

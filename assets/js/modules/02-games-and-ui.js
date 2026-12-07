@@ -6847,10 +6847,8 @@ function arrangeIcons(parentId = null, containerEl = null){
   const desktopRect = desktopAreaEl ? desktopAreaEl.getBoundingClientRect() : { width:window.innerWidth, height:window.innerHeight };
   const availableWidth = desktopRect.width;
   const availableHeight = desktopRect.height;
-  const metrics = getGridMetricsForSize(availableWidth, availableHeight);
-  const desktopMaxX = state.isMobile && shouldAlignDesktopIconsRight()
-    ? Math.max(0, Math.floor(desktopRect.width - ICON_SIZE.w))
-    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const metrics = getDesktopGridMetricsForSize(availableWidth, availableHeight);
+  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const iconPosCache = loadIconPositions();
   const occupied = new Map();
   const placedIds = new Set();
