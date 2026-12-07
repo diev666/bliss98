@@ -1648,7 +1648,9 @@ function relayoutWindowsToViewport(){
     }
 
     if(appId === 'contact' || appId === 'ical'){
-      const rect = constrainFixedAspectWindowRect(appId, w, bounds.area, bounds.margin);
+      const rect = state.isMobile && appId === 'ical'
+        ? getMobileMaximizedRect()
+        : constrainFixedAspectWindowRect(appId, w, bounds.area, bounds.margin);
       w.left = rect.left;
       w.top = rect.top;
       w.width = rect.width;
@@ -2605,6 +2607,7 @@ function toggleFitWindow(appId) {
       }
 
       function makeResizable(winEl, appId){
+        if(appId === 'ical' && state.isMobile) return;
         const handle = winEl.querySelector('.resize');
         const artworkWindow = appId === 'contact' || appId === 'ical';
         const dragHandleSelector = appId === 'contact'
@@ -2644,6 +2647,7 @@ function toggleFitWindow(appId) {
         }
 
         function beginResize(e, resizeDir){
+          if(appId === 'ical' && state.isMobile) return;
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           e.preventDefault();
 
@@ -2812,6 +2816,7 @@ function toggleFitWindow(appId) {
         // Mouse hover cursor change near edges
         winEl.addEventListener('mousemove', (e)=>{
           if(resizing) return;
+          if(appId === 'ical' && state.isMobile){ winEl.style.cursor = ''; return; }
           // don't override cursor on controls/titlebar
           const cursorTarget = getEventTargetEl(e);
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;

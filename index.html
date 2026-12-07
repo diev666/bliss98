@@ -14515,10 +14515,10 @@
         --aqua-launchpad-folder-surface:rgba(36,41,49,.88);
         position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden;isolation:isolate;
         color:#fff;font-family:"Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;
-        background-color:rgba(10,14,22,.62);
-        background-image:radial-gradient(circle at 50% 45%,rgba(28,36,52,.42) 0%,rgba(10,14,22,.78) 100%);
+        background-color:rgba(10,14,22,.3);
+        background-image:radial-gradient(circle at 50% 45%,rgba(28,36,52,.16) 0%,rgba(10,14,22,.38) 100%);
         background-size:cover;
-        -webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15);
+        -webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12);
         opacity:0;pointer-events:none;overscroll-behavior:contain;transition:opacity 260ms ease;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad.is-open{opacity:1;pointer-events:auto;}
@@ -14547,8 +14547,8 @@
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:active .aqua-launchpad-icon svg{filter:brightness(.8) saturate(.8);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:active .aqua-launchpad-folder-preview{transform:scale(.96);filter:brightness(.7);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.lp-drop-target .aqua-launchpad-icon{transform:scale(1.1);filter:drop-shadow(0 0 14px rgba(208,229,255,.88));}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon{flex:0 0 68px;width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform 140ms ease,filter 140ms ease;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{display:block;width:68px;height:68px;max-width:100%;max-height:100%;object-fit:contain;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon{flex:0 0 96px;width:96px;height:96px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform 140ms ease,filter 140ms ease;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{display:block;width:96px;height:96px;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto!important;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-label{display:block;width:100%;max-width:100%;overflow:hidden;color:#fff;font-size:12px;font-weight:500;line-height:1.25;text-align:center;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{box-sizing:border-box;width:68px;height:68px;padding:7px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:3px;overflow:hidden;border:1.5px solid rgba(255,255,255,.48);border-radius:15px;background-color:rgba(36,41,49,.82);background-image:var(--aqua-launchpad-texture),linear-gradient(145deg,rgba(66,73,84,.58),rgba(22,26,33,.92));background-size:180px auto,auto;background-blend-mode:soft-light,normal;box-shadow:0 7px 16px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.2);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview-item{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;}
@@ -14576,16 +14576,16 @@
       body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-launchpad-dock-button .dock-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-launchpad-dock-button .dock-reflection img{width:50px;height:50px;object-fit:contain;-webkit-user-drag:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-empty{margin:0;padding:0;color:rgba(255,255,255,.86);text-shadow:0 1px 3px #000;}
       @keyframes aquaLaunchpadDrawerExpand{from{max-height:0;padding-top:0;padding-bottom:0;border-top-color:transparent;}to{max-height:900px;padding-top:8px;padding-bottom:0;border-top-color:rgba(255,255,255,.28);}}
-      @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad{background-color:rgba(10,14,22,.94);}}
-      @media (max-width:1120px) and (min-width:681px){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{padding:40px 4vw 140px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:12px;row-gap:22px;}}
+      @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad{background-color:rgba(10,14,22,.72);}}
+      @media (max-width:1120px) and (min-width:681px){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{padding:40px 4vw 140px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:12px;row-gap:22px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:118px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:80px;height:80px;flex-basis:80px;}}
       @media (max-width:680px){
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{padding:34px 4vw calc(var(--mobile-desktop-bottom-inset,96px) + 48px);gap:18px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:6px;row-gap:18px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:84px;gap:6px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:54px;height:54px;flex-basis:54px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:96px;gap:6px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:64px;height:64px;flex-basis:64px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-label{font-size:10px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{width:54px;height:54px;padding:5px;gap:2px;border-radius:12px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{width:64px;height:64px;padding:5px;gap:2px;border-radius:12px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{gap:8px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{flex-basis:76px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-pages{bottom:calc(var(--mobile-desktop-bottom-inset,96px) + 8px);}
@@ -14926,36 +14926,45 @@
         #win_ical .ical-leather-button{min-height:24px;padding:0 7px;font-size:10px;}
         #win_ical .ical-add-button{width:26px;min-height:24px;font-size:16px;}
         #win_ical .ical-search{grid-column:2;grid-row:1;width:min(116px,30vw);height:23px;gap:4px;padding:0 6px;}
-        #win_ical .ical-search span{font-size:16px;}
-        #win_ical .ical-search input{font-size:10px;}
+        #win_ical .ical-search span{flex:0 0 14px;width:14px;display:grid;place-items:center;font-size:16px;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;}
+        #win_ical .ical-search input[type="search"]{min-width:0;padding:0;-webkit-appearance:none;appearance:none;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;font-size:10px;}
+        #win_ical .ical-search input[type="search"]::-webkit-search-decoration,
+        #win_ical .ical-search input[type="search"]::-webkit-search-cancel-button,
+        #win_ical .ical-search input[type="search"]::-webkit-search-results-button,
+        #win_ical .ical-search input[type="search"]::-webkit-search-results-decoration{display:none;-webkit-appearance:none;}
         #win_ical .ical-segment{grid-column:1;grid-row:2;justify-self:start;padding:2px;}
         #win_ical .ical-segment button{min-width:40px;height:22px;padding:0 4px;font-size:9px;}
         #win_ical .ical-navigation{grid-column:2;grid-row:2;justify-self:end;}
         #win_ical .ical-navigation button{height:22px;padding:0 7px;font-size:9px;}
-        #win_ical .ical-stage{margin:3px 7px 10px;padding:8px 9px 8px;border-radius:12px;}
-        #win_ical .ical-day-view{display:flex;flex-direction:column;height:100%;min-height:0;padding:0;}
+        #win_ical .ical-stage{margin:15px 7px 10px;padding:8px 9px 8px;border-radius:12px;}
+        #win_ical .ical-day-view{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:0;padding:12px 0 0;}
         #win_ical .ical-day-sidebar{display:flex;flex:1;min-height:0;max-height:none;overflow:auto;padding:0 3px 10px;}
         #win_ical .ical-date-card{height:auto;min-height:54px;align-items:center;gap:10px;padding:3px 2px 9px;border-bottom:1px solid rgba(110,110,110,.2);}
-        #win_ical .ical-date-card b{font-size:40px;letter-spacing:-2px;}
-        #win_ical .ical-date-card span{font-size:15px;}
+        #win_ical .ical-date-card b{font-size:36px;letter-spacing:-2px;}
+        #win_ical .ical-date-card span{font-size:13px;}
         #win_ical .ical-mini-month{display:none;}
         #win_ical .ical-agenda{flex:1;min-height:100px;overflow:visible;border:0;}
-        #win_ical .ical-agenda h3{display:block;margin:12px 0 7px;color:#727272;font-size:14px;}
-        #win_ical .ical-agenda-row{min-height:52px;gap:11px;padding:9px 5px;border-bottom:1px solid rgba(110,110,110,.16);}
+        #win_ical .ical-agenda h3{display:block;margin:10px 0 6px;color:#727272;font-size:13px;}
+        #win_ical .ical-agenda-row{min-height:46px;gap:9px;padding:7px 5px;border-bottom:1px solid rgba(110,110,110,.16);}
         #win_ical .ical-agenda-row i{width:10px;height:10px;flex-basis:10px;}
         #win_ical .ical-agenda-row span{align-items:center;gap:8px;}
-        #win_ical .ical-agenda-row b{font-size:14px;}
-        #win_ical .ical-agenda-row small{font-size:12px;}
-        #win_ical .ical-empty{padding:18px 8px;color:#8b8b8b;font-size:14px;}
+        #win_ical .ical-agenda-row b{font-size:13px;}
+        #win_ical .ical-agenda-row small{font-size:11px;}
+        #win_ical .ical-empty{padding:14px 8px;color:#8b8b8b;font-size:13px;}
         #win_ical .ical-day-main{display:none;}
         #win_ical .ical-reminders{display:block;flex:0 0 auto;margin-top:12px;padding-top:8px;border-top:1px solid rgba(110,110,110,.2);}
         #win_ical .ical-reminders>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;color:#777;font-size:13px;}
         #win_ical .ical-reminders>header button{width:34px;height:34px;border:1px solid #aaa;border-radius:8px;background:#fff;}
         #win_ical .ical-reminder{min-height:38px;font-size:13px;}
-        #win_ical .ical-month-view{padding-top:5px;}
+        #win_ical .ical-time-view{box-sizing:border-box;padding-top:12px;}
+        #win_ical .ical-time-dayheads>div{height:28px;}
+        #win_ical .ical-time-dayheads b{font-size:13px;}
+        #win_ical .ical-month-view{padding-top:12px;}
+        #win_ical .ical-month-weekdays>div{padding:2px;font-size:8px;}
         #win_ical .ical-month-cells{grid-template-rows:repeat(6,minmax(40px,1fr));}
         #win_ical .ical-month-cell{padding:17px 1px 2px;}
-        #win_ical .ical-year-view{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:6px 2px 2px;}
+        #win_ical .ical-year-view{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 2px 2px;}
+        #win_ical .ical-year-title{font-size:10px;}
       }
 </style>
     <script>
@@ -15235,6 +15244,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261207-mobile-layout-2"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261207-ical-launchpad-1"></script>
   </body>
 </html>

@@ -21285,7 +21285,9 @@ function relayoutWindowsToViewport(){
     }
 
     if(appId === 'contact' || appId === 'ical'){
-      const rect = constrainFixedAspectWindowRect(appId, w, bounds.area, bounds.margin);
+      const rect = state.isMobile && appId === 'ical'
+        ? getMobileMaximizedRect()
+        : constrainFixedAspectWindowRect(appId, w, bounds.area, bounds.margin);
       w.left = rect.left;
       w.top = rect.top;
       w.width = rect.width;
@@ -22242,6 +22244,7 @@ function toggleFitWindow(appId) {
       }
 
       function makeResizable(winEl, appId){
+        if(appId === 'ical' && state.isMobile) return;
         const handle = winEl.querySelector('.resize');
         const artworkWindow = appId === 'contact' || appId === 'ical';
         const dragHandleSelector = appId === 'contact'
@@ -22281,6 +22284,7 @@ function toggleFitWindow(appId) {
         }
 
         function beginResize(e, resizeDir){
+          if(appId === 'ical' && state.isMobile) return;
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           e.preventDefault();
 
@@ -22449,6 +22453,7 @@ function toggleFitWindow(appId) {
         // Mouse hover cursor change near edges
         winEl.addEventListener('mousemove', (e)=>{
           if(resizing) return;
+          if(appId === 'ical' && state.isMobile){ winEl.style.cursor = ''; return; }
           // don't override cursor on controls/titlebar
           const cursorTarget = getEventTargetEl(e);
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
@@ -25499,7 +25504,7 @@ function getAquaLaunchpadCatalog(){
   );
 }
 
-function getAquaLaunchpadEntryIcon(entry, size=82){
+function getAquaLaunchpadEntryIcon(entry, size=96){
   if(!entry) return iconSVG('game', state.settings.theme);
   const label = escapeHTML(entry.label || entry.id);
   const html = entry.kind === 'app'
@@ -25642,7 +25647,7 @@ function getAquaLaunchpadPageCapacity(){
   const columns = getAquaLaunchpadColumns();
   const mobile = window.innerWidth <= 680;
   const usableHeight = Math.max(260, window.innerHeight - (mobile ? 190 : 170));
-  const rowHeight = mobile ? 112 : 124;
+  const rowHeight = mobile ? 120 : 152;
   const rows = Math.max(2, Math.min(4, Math.floor(usableHeight / rowHeight)));
   return columns * rows;
 }

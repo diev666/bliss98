@@ -82,7 +82,7 @@ function getAquaLaunchpadCatalog(){
   );
 }
 
-function getAquaLaunchpadEntryIcon(entry, size=82){
+function getAquaLaunchpadEntryIcon(entry, size=96){
   if(!entry) return iconSVG('game', state.settings.theme);
   const label = escapeHTML(entry.label || entry.id);
   const html = entry.kind === 'app'
@@ -225,7 +225,7 @@ function getAquaLaunchpadPageCapacity(){
   const columns = getAquaLaunchpadColumns();
   const mobile = window.innerWidth <= 680;
   const usableHeight = Math.max(260, window.innerHeight - (mobile ? 190 : 170));
-  const rowHeight = mobile ? 112 : 124;
+  const rowHeight = mobile ? 120 : 152;
   const rows = Math.max(2, Math.min(4, Math.floor(usableHeight / rowHeight)));
   return columns * rows;
 }
