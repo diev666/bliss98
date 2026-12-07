@@ -786,7 +786,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
       function clampIconPos(x, y){
         const area = $('#desktopArea').getBoundingClientRect();
-        const maxX = Math.max(0, Math.floor(area.width - ICON_SIZE.w - 6));
+        const maxX = Math.max(0, Math.floor(area.width - ICON_SIZE.w - (state.isMobile ? 0 : 6)));
         const maxY = Math.max(0, Math.floor(area.height - ICON_SIZE.h - 6));
         return {
           x: clamp(Math.floor(x), 0, maxX),
@@ -1230,10 +1230,12 @@ function getDefaultIconLayout(){
   );
 
   const layout = {};
-  const maxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const maxX = isMobile && shouldAlignDesktopIconsRight()
+    ? Math.max(0, Math.floor(width - ICON_SIZE.w))
+    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const maxY = Math.max(0, Math.floor(height - ICON_SIZE.h - 6));
 
-  const alignRight = !isMobile && shouldAlignDesktopIconsRight();
+  const alignRight = shouldAlignDesktopIconsRight();
 
   const rows = Math.max(1, Math.floor((height - 6) / metrics.stepY));
   const cols = Math.max(1, Math.floor((width - 6) / metrics.stepX));
@@ -1258,7 +1260,9 @@ function getDefaultIconLayout(){
     cellIndex += 1;
   });
 
-  const trashX = snapToGridClamped(maxX, maxY, metrics).x;
+  const trashX = isMobile
+    ? (shouldAlignDesktopIconsRight() ? maxX : 0)
+    : snapToGridClamped(maxX, maxY, metrics).x;
   const trashY = snapToGridClamped(maxX, maxY, metrics).y;
   layout.trash = { x: trashX, y: trashY };
 

@@ -7,6 +7,7 @@ const contactBookUi = {
   search:'',
   editingId:null,
   draft:null,
+  mobileScreen:'list',
 };
 
 function contactBookText(pt, en){
@@ -279,7 +280,7 @@ function renderContactBookContent(){
   }
   const title = contactBookUi.view === 'favorites' ? contactBookText('Favoritos', 'Favorites') : contactBookText('Todos os Contatos', 'All Contacts');
   return `
-    <div class="contact-book" data-contact-book data-view="${contactBookUi.layout}" data-group="${contactBookUi.view}">
+    <div class="contact-book" data-contact-book data-view="${contactBookUi.layout}" data-group="${contactBookUi.view}" data-mobile-screen="${contactBookUi.mobileScreen}" data-mobile-editing="${contactBookUi.editingId ? 'true' : 'false'}">
       <div class="contact-book-window-controls title-controls" aria-label="${contactBookText('Controles da janela', 'Window controls')}">
         <button class="wctl bevel" type="button" title="${contactBookText('Fechar', 'Close')}" aria-label="${contactBookText('Fechar', 'Close')}" data-action="close">×</button>
         <button class="wctl bevel" type="button" title="${contactBookText('Minimizar', 'Minimize')}" aria-label="${contactBookText('Minimizar', 'Minimize')}" data-action="min">_</button>
@@ -290,6 +291,10 @@ function renderContactBookContent(){
         <header class="contact-book-left-header">
           <h1 data-contact-list-title>${title}</h1>
           <div class="contact-book-search"><span aria-hidden="true">⌕</span><input type="search" data-contact-search value="${escapeHTML(contactBookUi.search)}" placeholder="${contactBookText('Buscar', 'Search')}" aria-label="${contactBookText('Buscar contatos', 'Search contacts')}" /></div>
+          <nav class="contact-book-mobile-groups" aria-label="${contactBookText('Grupos', 'Groups')}">
+            <button type="button" data-contact-view="all" class="${contactBookUi.view === 'all' ? 'is-active' : ''}">${contactBookText('Todos', 'All')}</button>
+            <button type="button" data-contact-view="favorites" class="${contactBookUi.view === 'favorites' ? 'is-active' : ''}">★ ${contactBookText('Favoritos', 'Favorites')}</button>
+          </nav>
         </header>
         <div class="contact-book-list" role="listbox" aria-label="${contactBookText('Contatos', 'Contacts')}">${renderContactBookRows(book)}<div class="contact-book-no-results" data-contact-no-results hidden>${contactBookText('Nenhum resultado.', 'No results found.')}</div></div>
         <footer class="contact-book-list-footer">
@@ -302,6 +307,7 @@ function renderContactBookContent(){
         </footer>
       </section>
       <section class="contact-book-right-page" aria-label="${contactBookText('Ficha do contato', 'Contact card')}">
+        <button class="contact-book-mobile-back" type="button" data-contact-action="mobile-back">‹ <span>${contactBookUi.editingId ? contactBookText('Voltar', 'Back') : contactBookText('Contatos', 'Contacts')}</span></button>
         <nav class="contact-book-groups" aria-label="${contactBookText('Grupos', 'Groups')}">
           <button type="button" data-contact-view="all" class="${contactBookUi.view === 'all' ? 'is-active' : ''}">${contactBookText('Todos', 'All')}</button>
           <button type="button" data-contact-view="favorites" class="${contactBookUi.view === 'favorites' ? 'is-active' : ''}">★ ${contactBookText('Favoritos', 'Favorites')}</button>
@@ -343,6 +349,7 @@ function resetContactBookToDIEV(winEl){
   contactBookUi.search = '';
   contactBookUi.editingId = null;
   contactBookUi.draft = null;
+  contactBookUi.mobileScreen = 'list';
   book.selectedId = contactBookUi.selectedId;
   saveContactBookData(book);
   if(winEl) renderContactBookInto(winEl);
@@ -367,6 +374,7 @@ function bindContactBookWindow(winEl){
       contactBookUi.selectedId = row.dataset.contactId;
       contactBookUi.editingId = null;
       contactBookUi.draft = null;
+      contactBookUi.mobileScreen = 'detail';
       book.selectedId = contactBookUi.selectedId;
       saveContactBookData(book);
       renderContactBookInto(winEl);
@@ -389,21 +397,32 @@ function bindContactBookWindow(winEl){
     const action = actionButton.dataset.contactAction;
     const book = loadContactBookData();
     const selected = book.contacts.find(contact => contact.id === contactBookUi.selectedId) || null;
-    if(action === 'new'){
+    if(action === 'mobile-back'){
+      if(contactBookUi.editingId){
+        contactBookUi.editingId = null;
+        contactBookUi.draft = null;
+      } else {
+        contactBookUi.mobileScreen = 'list';
+      }
+      renderContactBookInto(winEl);
+    } else if(action === 'new'){
       contactBookUi.view = 'all';
       contactBookUi.search = '';
       contactBookUi.editingId = 'new';
+      contactBookUi.mobileScreen = 'detail';
       contactBookUi.draft = normalizeContactRecord({ id:`contact-${Date.now().toString(36)}`, phoneLabel:'main', emailLabel:'work' }, 0);
       renderContactBookInto(winEl);
       requestAnimationFrame(()=>winEl.querySelector('[name="firstName"]')?.focus());
     } else if(action === 'edit' && selected){
       contactBookUi.editingId = selected.id;
       contactBookUi.draft = { ...selected };
+      contactBookUi.mobileScreen = 'detail';
       renderContactBookInto(winEl);
       requestAnimationFrame(()=>winEl.querySelector('[name="firstName"]')?.focus());
     } else if(action === 'cancel'){
       contactBookUi.editingId = null;
       contactBookUi.draft = null;
+      contactBookUi.mobileScreen = 'detail';
       renderContactBookInto(winEl);
     } else if(action === 'favorite' && selected){
       selected.favorite = !selected.favorite;
@@ -418,6 +437,7 @@ function bindContactBookWindow(winEl){
       contactBookUi.search = '';
       contactBookUi.editingId = null;
       contactBookUi.draft = null;
+      contactBookUi.mobileScreen = 'list';
       book.selectedId = contactBookUi.selectedId;
       saveContactBookData(book);
       renderContactBookInto(winEl);
@@ -452,6 +472,7 @@ function bindContactBookWindow(winEl){
     contactBookUi.selectedId = contact.id;
     contactBookUi.editingId = null;
     contactBookUi.draft = null;
+    contactBookUi.mobileScreen = 'detail';
     saveContactBookData(book);
     renderContactBookInto(winEl);
   });

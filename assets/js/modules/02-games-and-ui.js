@@ -6848,7 +6848,9 @@ function arrangeIcons(parentId = null, containerEl = null){
   const availableWidth = desktopRect.width;
   const availableHeight = desktopRect.height;
   const metrics = getGridMetricsForSize(availableWidth, availableHeight);
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const desktopMaxX = state.isMobile && shouldAlignDesktopIconsRight()
+    ? Math.max(0, Math.floor(desktopRect.width - ICON_SIZE.w))
+    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const iconPosCache = loadIconPositions();
   const occupied = new Map();
   const placedIds = new Set();
@@ -6870,7 +6872,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     .filter(item => item.parentId == null && isDesktopVisibleItem(item))
     .sort((a, b)=>getFsItemLabel(a).localeCompare(getFsItemLabel(b), locale, { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id));
   const usableRows = Math.max(1, metrics.rows);
-  const alignRight = shouldAlignDesktopIconsRight() && !state.isMobile;
+  const alignRight = shouldAlignDesktopIconsRight();
   const maxCols = metrics.cols;
   const usedCols = Math.min(maxCols, Math.max(1, Math.ceil(rootItems.length / usableRows)));
   const rightmostUsedCol = alignRight ? maxCols - 1 : usedCols - 1;

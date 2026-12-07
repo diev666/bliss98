@@ -790,7 +790,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
       function clampIconPos(x, y){
         const area = $('#desktopArea').getBoundingClientRect();
-        const maxX = Math.max(0, Math.floor(area.width - ICON_SIZE.w - 6));
+        const maxX = Math.max(0, Math.floor(area.width - ICON_SIZE.w - (state.isMobile ? 0 : 6)));
         const maxY = Math.max(0, Math.floor(area.height - ICON_SIZE.h - 6));
         return {
           x: clamp(Math.floor(x), 0, maxX),
@@ -1234,10 +1234,12 @@ function getDefaultIconLayout(){
   );
 
   const layout = {};
-  const maxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const maxX = isMobile && shouldAlignDesktopIconsRight()
+    ? Math.max(0, Math.floor(width - ICON_SIZE.w))
+    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const maxY = Math.max(0, Math.floor(height - ICON_SIZE.h - 6));
 
-  const alignRight = !isMobile && shouldAlignDesktopIconsRight();
+  const alignRight = shouldAlignDesktopIconsRight();
 
   const rows = Math.max(1, Math.floor((height - 6) / metrics.stepY));
   const cols = Math.max(1, Math.floor((width - 6) / metrics.stepX));
@@ -1262,7 +1264,9 @@ function getDefaultIconLayout(){
     cellIndex += 1;
   });
 
-  const trashX = snapToGridClamped(maxX, maxY, metrics).x;
+  const trashX = isMobile
+    ? (shouldAlignDesktopIconsRight() ? maxX : 0)
+    : snapToGridClamped(maxX, maxY, metrics).x;
   const trashY = snapToGridClamped(maxX, maxY, metrics).y;
   layout.trash = { x: trashX, y: trashY };
 
@@ -8363,7 +8367,9 @@ function arrangeIcons(parentId = null, containerEl = null){
   const availableWidth = desktopRect.width;
   const availableHeight = desktopRect.height;
   const metrics = getGridMetricsForSize(availableWidth, availableHeight);
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const desktopMaxX = state.isMobile && shouldAlignDesktopIconsRight()
+    ? Math.max(0, Math.floor(desktopRect.width - ICON_SIZE.w))
+    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const iconPosCache = loadIconPositions();
   const occupied = new Map();
   const placedIds = new Set();
@@ -8385,7 +8391,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     .filter(item => item.parentId == null && isDesktopVisibleItem(item))
     .sort((a, b)=>getFsItemLabel(a).localeCompare(getFsItemLabel(b), locale, { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id));
   const usableRows = Math.max(1, metrics.rows);
-  const alignRight = shouldAlignDesktopIconsRight() && !state.isMobile;
+  const alignRight = shouldAlignDesktopIconsRight();
   const maxCols = metrics.cols;
   const usedCols = Math.min(maxCols, Math.max(1, Math.ceil(rootItems.length / usableRows)));
   const rightmostUsedCol = alignRight ? maxCols - 1 : usedCols - 1;
@@ -17683,6 +17689,7 @@ const contactBookUi = {
   search:'',
   editingId:null,
   draft:null,
+  mobileScreen:'list',
 };
 
 function contactBookText(pt, en){
@@ -17955,7 +17962,7 @@ function renderContactBookContent(){
   }
   const title = contactBookUi.view === 'favorites' ? contactBookText('Favoritos', 'Favorites') : contactBookText('Todos os Contatos', 'All Contacts');
   return `
-    <div class="contact-book" data-contact-book data-view="${contactBookUi.layout}" data-group="${contactBookUi.view}">
+    <div class="contact-book" data-contact-book data-view="${contactBookUi.layout}" data-group="${contactBookUi.view}" data-mobile-screen="${contactBookUi.mobileScreen}" data-mobile-editing="${contactBookUi.editingId ? 'true' : 'false'}">
       <div class="contact-book-window-controls title-controls" aria-label="${contactBookText('Controles da janela', 'Window controls')}">
         <button class="wctl bevel" type="button" title="${contactBookText('Fechar', 'Close')}" aria-label="${contactBookText('Fechar', 'Close')}" data-action="close">×</button>
         <button class="wctl bevel" type="button" title="${contactBookText('Minimizar', 'Minimize')}" aria-label="${contactBookText('Minimizar', 'Minimize')}" data-action="min">_</button>
@@ -17966,6 +17973,10 @@ function renderContactBookContent(){
         <header class="contact-book-left-header">
           <h1 data-contact-list-title>${title}</h1>
           <div class="contact-book-search"><span aria-hidden="true">⌕</span><input type="search" data-contact-search value="${escapeHTML(contactBookUi.search)}" placeholder="${contactBookText('Buscar', 'Search')}" aria-label="${contactBookText('Buscar contatos', 'Search contacts')}" /></div>
+          <nav class="contact-book-mobile-groups" aria-label="${contactBookText('Grupos', 'Groups')}">
+            <button type="button" data-contact-view="all" class="${contactBookUi.view === 'all' ? 'is-active' : ''}">${contactBookText('Todos', 'All')}</button>
+            <button type="button" data-contact-view="favorites" class="${contactBookUi.view === 'favorites' ? 'is-active' : ''}">★ ${contactBookText('Favoritos', 'Favorites')}</button>
+          </nav>
         </header>
         <div class="contact-book-list" role="listbox" aria-label="${contactBookText('Contatos', 'Contacts')}">${renderContactBookRows(book)}<div class="contact-book-no-results" data-contact-no-results hidden>${contactBookText('Nenhum resultado.', 'No results found.')}</div></div>
         <footer class="contact-book-list-footer">
@@ -17978,6 +17989,7 @@ function renderContactBookContent(){
         </footer>
       </section>
       <section class="contact-book-right-page" aria-label="${contactBookText('Ficha do contato', 'Contact card')}">
+        <button class="contact-book-mobile-back" type="button" data-contact-action="mobile-back">‹ <span>${contactBookUi.editingId ? contactBookText('Voltar', 'Back') : contactBookText('Contatos', 'Contacts')}</span></button>
         <nav class="contact-book-groups" aria-label="${contactBookText('Grupos', 'Groups')}">
           <button type="button" data-contact-view="all" class="${contactBookUi.view === 'all' ? 'is-active' : ''}">${contactBookText('Todos', 'All')}</button>
           <button type="button" data-contact-view="favorites" class="${contactBookUi.view === 'favorites' ? 'is-active' : ''}">★ ${contactBookText('Favoritos', 'Favorites')}</button>
@@ -18019,6 +18031,7 @@ function resetContactBookToDIEV(winEl){
   contactBookUi.search = '';
   contactBookUi.editingId = null;
   contactBookUi.draft = null;
+  contactBookUi.mobileScreen = 'list';
   book.selectedId = contactBookUi.selectedId;
   saveContactBookData(book);
   if(winEl) renderContactBookInto(winEl);
@@ -18043,6 +18056,7 @@ function bindContactBookWindow(winEl){
       contactBookUi.selectedId = row.dataset.contactId;
       contactBookUi.editingId = null;
       contactBookUi.draft = null;
+      contactBookUi.mobileScreen = 'detail';
       book.selectedId = contactBookUi.selectedId;
       saveContactBookData(book);
       renderContactBookInto(winEl);
@@ -18065,21 +18079,32 @@ function bindContactBookWindow(winEl){
     const action = actionButton.dataset.contactAction;
     const book = loadContactBookData();
     const selected = book.contacts.find(contact => contact.id === contactBookUi.selectedId) || null;
-    if(action === 'new'){
+    if(action === 'mobile-back'){
+      if(contactBookUi.editingId){
+        contactBookUi.editingId = null;
+        contactBookUi.draft = null;
+      } else {
+        contactBookUi.mobileScreen = 'list';
+      }
+      renderContactBookInto(winEl);
+    } else if(action === 'new'){
       contactBookUi.view = 'all';
       contactBookUi.search = '';
       contactBookUi.editingId = 'new';
+      contactBookUi.mobileScreen = 'detail';
       contactBookUi.draft = normalizeContactRecord({ id:`contact-${Date.now().toString(36)}`, phoneLabel:'main', emailLabel:'work' }, 0);
       renderContactBookInto(winEl);
       requestAnimationFrame(()=>winEl.querySelector('[name="firstName"]')?.focus());
     } else if(action === 'edit' && selected){
       contactBookUi.editingId = selected.id;
       contactBookUi.draft = { ...selected };
+      contactBookUi.mobileScreen = 'detail';
       renderContactBookInto(winEl);
       requestAnimationFrame(()=>winEl.querySelector('[name="firstName"]')?.focus());
     } else if(action === 'cancel'){
       contactBookUi.editingId = null;
       contactBookUi.draft = null;
+      contactBookUi.mobileScreen = 'detail';
       renderContactBookInto(winEl);
     } else if(action === 'favorite' && selected){
       selected.favorite = !selected.favorite;
@@ -18094,6 +18119,7 @@ function bindContactBookWindow(winEl){
       contactBookUi.search = '';
       contactBookUi.editingId = null;
       contactBookUi.draft = null;
+      contactBookUi.mobileScreen = 'list';
       book.selectedId = contactBookUi.selectedId;
       saveContactBookData(book);
       renderContactBookInto(winEl);
@@ -18128,6 +18154,7 @@ function bindContactBookWindow(winEl){
     contactBookUi.selectedId = contact.id;
     contactBookUi.editingId = null;
     contactBookUi.draft = null;
+    contactBookUi.mobileScreen = 'detail';
     saveContactBookData(book);
     renderContactBookInto(winEl);
   });
@@ -18528,7 +18555,7 @@ function initICalWindow(win){
   const toolbar=root.querySelector('.ical-toolbar'),search=root.querySelector('.ical-search');
   if(toolbar&&!root.querySelector('.ical-navigation')){const nav=document.createElement('div');nav.className='ical-navigation';nav.innerHTML='<button data-ical-action="prev" aria-label="'+icalT('previous')+'">‹</button><button data-ical-action="today">'+icalT('today')+'</button><button data-ical-action="next" aria-label="'+icalT('next')+'">›</button>';toolbar.insertBefore(nav,search);}
   if(!root.querySelector('[data-ical-toast]')){const toast=document.createElement('div');toast.className='ical-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.dataset.icalToast='';root.appendChild(toast);}
-  root.tabIndex=0;const data=icalLoad();icalRuntime={win,root,data,view:data.preferences.view,date:data.preferences.date,searchReturnView:'',pointer:null,timer:null};
+  root.tabIndex=0;const data=icalLoad();root.classList.toggle('is-mobile-agenda',!!state.isMobile);icalRuntime={win,root,data,view:state.isMobile?'day':data.preferences.view,date:data.preferences.date,searchReturnView:'',pointer:null,timer:null};
   root.addEventListener('click',icalClick);root.addEventListener('dblclick',icalDblClick);root.addEventListener('submit',icalSubmit);root.addEventListener('input',icalSearch);root.addEventListener('change',icalChangeInput);root.addEventListener('contextmenu',icalContext);root.addEventListener('pointerdown',icalPointerDown);
   document.addEventListener('pointermove',icalPointerMove,{passive:false});document.addEventListener('pointerup',icalPointerUp);document.addEventListener('pointercancel',icalPointerUp);win.addEventListener('keydown',icalKeydown);
   const runtime=icalRuntime;runtime.timer=setInterval(()=>{if(!win.isConnected)return;const now=win.querySelector('.ical-now-line');if(now){const d=new Date();now.style.top=((d.getHours()*60+d.getMinutes())/1440*2400)+'px';}icalCheckAlerts();},30000);
@@ -19716,7 +19743,7 @@ function renderIcons(){
   const areaRect = areaEl ? areaEl.getBoundingClientRect() : { width: 0, height: 0 };
   const previousLayoutWidth = Number(grid.dataset.layoutViewportWidth);
   const previousLayoutMaxX = Number.isFinite(previousLayoutWidth) && previousLayoutWidth > 0
-    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - 6))
+    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - (state.isMobile ? 0 : 6)))
     : NaN;
   const canLayoutDesktop =
     areaRect.width > (ICON_SIZE.w + 6) &&
@@ -19727,7 +19754,9 @@ function renderIcons(){
       Math.max(ICON_SIZE.w + 6, window.innerWidth || 0),
       Math.max(ICON_SIZE.h + 6, (window.innerHeight || 0) - 36)
     );
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const desktopMaxX = state.isMobile && shouldAlignDesktopIconsRight()
+    ? Math.max(0, Math.floor(areaRect.width - ICON_SIZE.w))
+    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const occupied = new Map();
   const iconPosCache = loadIconPositions();
   const defaultLayout = getDefaultIconLayout();
@@ -20976,6 +21005,7 @@ function getMobileMaximizedRect(){
 
 function getContactBookFitRect(){
   const area = $('#desktopArea').getBoundingClientRect();
+  if(state.isMobile) return getMobileMaximizedRect();
   const available = state.isMobile
     ? getMobileMaximizedRect()
     : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
@@ -20992,6 +21022,7 @@ function getContactBookFitRect(){
 
 function getICalFitRect(){
   const area = $('#desktopArea').getBoundingClientRect();
+  if(state.isMobile) return getMobileMaximizedRect();
   const available = state.isMobile
     ? getMobileMaximizedRect()
     : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
@@ -21641,7 +21672,11 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         } else {
           rect = normalizeWindowRect(rect, area, 16);
         }
-        if(appId === 'contact' || appId === 'ical'){
+        if(state.isMobile && (appId === 'contact' || appId === 'ical')){
+          // Mobile apps use the available portrait viewport instead of the
+          // desktop artwork's landscape aspect ratio.
+          rect = getMobileMaximizedRect();
+        } else if(appId === 'contact' || appId === 'ical'){
           // Keep illustrated windows at their artwork ratio, including restored rectangles.
           rect = constrainFixedAspectWindowRect(appId, rect, area, 16);
         }
@@ -22304,7 +22339,7 @@ function toggleFitWindow(appId) {
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
 
-          if(appId === 'contact' || appId === 'ical'){
+          if((appId === 'contact' || appId === 'ical') && !state.isMobile){
             const aspect = getFixedAspectForWindow(appId);
             const maxW = Math.max(1, Math.min(area.width, area.height * aspect));
             const minW = Math.min(getFixedAspectMinWidth(appId), maxW);

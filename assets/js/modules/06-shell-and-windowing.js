@@ -90,7 +90,7 @@ function renderIcons(){
   const areaRect = areaEl ? areaEl.getBoundingClientRect() : { width: 0, height: 0 };
   const previousLayoutWidth = Number(grid.dataset.layoutViewportWidth);
   const previousLayoutMaxX = Number.isFinite(previousLayoutWidth) && previousLayoutWidth > 0
-    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - 6))
+    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - (state.isMobile ? 0 : 6)))
     : NaN;
   const canLayoutDesktop =
     areaRect.width > (ICON_SIZE.w + 6) &&
@@ -101,7 +101,9 @@ function renderIcons(){
       Math.max(ICON_SIZE.w + 6, window.innerWidth || 0),
       Math.max(ICON_SIZE.h + 6, (window.innerHeight || 0) - 36)
     );
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
+  const desktopMaxX = state.isMobile && shouldAlignDesktopIconsRight()
+    ? Math.max(0, Math.floor(areaRect.width - ICON_SIZE.w))
+    : Math.max(0, (metrics.cols - 1) * metrics.stepX);
   const occupied = new Map();
   const iconPosCache = loadIconPositions();
   const defaultLayout = getDefaultIconLayout();
@@ -1350,6 +1352,7 @@ function getMobileMaximizedRect(){
 
 function getContactBookFitRect(){
   const area = $('#desktopArea').getBoundingClientRect();
+  if(state.isMobile) return getMobileMaximizedRect();
   const available = state.isMobile
     ? getMobileMaximizedRect()
     : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
@@ -1366,6 +1369,7 @@ function getContactBookFitRect(){
 
 function getICalFitRect(){
   const area = $('#desktopArea').getBoundingClientRect();
+  if(state.isMobile) return getMobileMaximizedRect();
   const available = state.isMobile
     ? getMobileMaximizedRect()
     : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
@@ -2015,7 +2019,11 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         } else {
           rect = normalizeWindowRect(rect, area, 16);
         }
-        if(appId === 'contact' || appId === 'ical'){
+        if(state.isMobile && (appId === 'contact' || appId === 'ical')){
+          // Mobile apps use the available portrait viewport instead of the
+          // desktop artwork's landscape aspect ratio.
+          rect = getMobileMaximizedRect();
+        } else if(appId === 'contact' || appId === 'ical'){
           // Keep illustrated windows at their artwork ratio, including restored rectangles.
           rect = constrainFixedAspectWindowRect(appId, rect, area, 16);
         }
@@ -2678,7 +2686,7 @@ function toggleFitWindow(appId) {
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
 
-          if(appId === 'contact' || appId === 'ical'){
+          if((appId === 'contact' || appId === 'ical') && !state.isMobile){
             const aspect = getFixedAspectForWindow(appId);
             const maxW = Math.max(1, Math.min(area.width, area.height * aspect));
             const minW = Math.min(getFixedAspectMinWidth(appId), maxW);
