@@ -3,6 +3,8 @@
   "02-games-and-ui.js",
   "03-i18n-and-theme.js",
   "04-app-content.js",
+  "09-contacts.js",
+  "10-ical.js",
   "05-media-player.js",
   "06-shell-and-windowing.js",
   "08-launchpad-aqua.js",

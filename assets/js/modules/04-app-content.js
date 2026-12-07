@@ -10,6 +10,7 @@
         { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false },
         { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/icons/Videos.png' },
         { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/icons/About.png' },
+        { id:'ical', titleKey:'app.ical', icon:'ical', iconFile:'./assets/al%20images/iCal%20icon.png', onlyTheme:'blissaqua' },
         { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png' },
         { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/icons/DIEV.png' },
         { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/icons/Settings.png' },
@@ -1370,6 +1371,7 @@ Eu sou o buffalo branco extinto`
             <img class="pixel" src="./assets/gifs/smilehue.gif" alt="smile hue gif" style="display:block; width:min(100%, 280px); height:auto;" loading="lazy" />
           </div>
         `,
+        ical: () => renderICalApp(),
         diev: () => `
           <p class="tiny" data-i18n="diev.instagramTitle">${t('diev.instagramTitle')}</p>
           <div class="clothes-grid" id="dievInstagramGrid"></div>

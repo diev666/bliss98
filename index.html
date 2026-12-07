@@ -2561,6 +2561,12 @@
         z-index:4;
         filter:drop-shadow(0 2px 1px rgba(0,0,0,0.24));
       }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item .dock-icon,
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item .dock-icon img,
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item .dock-icon svg{
+        user-select:none;
+        -webkit-user-drag:none;
+      }
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item .dock-reflection{
         display:flex !important;
         position:absolute;
@@ -2684,6 +2690,40 @@
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item.dock-launching .dock-icon{
         animation:leopardDockBounce 1.15s cubic-bezier(.22,.82,.24,1);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item.dock-pressed .dock-icon{
+        filter:brightness(0.52) drop-shadow(0 2px 1px rgba(0,0,0,0.24)) !important;
+        transition:none !important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item.aqua-dock-drag-ghost{
+        min-width:0 !important;
+        min-height:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        box-shadow:none !important;
+        filter:none !important;
+        opacity:1 !important;
+        overflow:visible !important;
+        pointer-events:none !important;
+        transform:translate(-50%,-50%) !important;
+        transition:none !important;
+        user-select:none;
+        -webkit-user-drag:none;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-dock-drag-ghost img,
+      body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-dock-drag-ghost svg{
+        display:block !important;
+        width:100% !important;
+        height:100% !important;
+        max-width:100% !important;
+        max-height:100% !important;
+        object-fit:contain !important;
+        filter:brightness(0.58) drop-shadow(0 3px 5px rgba(0,0,0,0.44)) !important;
+        pointer-events:none !important;
+        user-select:none;
+        -webkit-user-drag:none;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .ctx-menu,
       body[data-theme="blissos"][data-blissos-style="aqua"] .menu-drop,
@@ -12006,6 +12046,404 @@
         line-height:1.2;
         color:#e8e8e8;
       }
+      /* Contacts: a two-page address book drawn over the user's book.png artwork. */
+      #win_contact{min-width:0!important;min-height:0!important;background:transparent!important;box-shadow:none!important;}
+      #win_contact .titlebar{display:none!important;}
+      #win_contact .menubar,
+      #win_contact .menu-drop,
+      #win_contact .statusbar{display:none!important;}
+      #win_contact .frame{
+        overflow:visible!important;
+        border:0!important;
+        border-radius:0!important;
+        background:transparent!important;
+        box-shadow:none!important;
+      }
+      #win_contact .content{
+        min-height:0;
+        padding:0;
+        overflow:hidden;
+        background:transparent!important;
+      }
+      #win_contact .contact-book{
+        box-sizing:border-box;
+        position:relative;
+        display:grid;
+        grid-template-columns:minmax(0, .96fr) minmax(0, 1.04fr);
+        column-gap:8.2%;
+        width:100%;
+        height:100%;
+        min-height:0;
+        padding:4.8% 8.1% 5.2% 7.2%;
+        overflow:hidden;
+        background:url('./assets/al%20images/book.png') center / 100% 100% no-repeat;
+        color:#242424;
+        font:12px/1.3 'Lucida Grande', 'Segoe UI', sans-serif;
+      }
+      #win_contact .contact-book-window-controls{
+        position:absolute;
+        top:3.7%;
+        left:6.3%;
+        z-index:5;
+        display:flex;
+        align-items:center;
+        gap:4px;
+        width:max-content;
+        height:14px;
+        padding:0;
+      }
+      #win_contact .contact-book-window-controls .wctl{
+        box-sizing:border-box;
+        flex:0 0 12px;
+        width:12px;
+        min-width:12px;
+        height:12px;
+        min-height:12px;
+        margin:0;
+        padding:0;
+        border-radius:50%;
+        font-size:0;
+        line-height:0;
+        color:transparent;
+        appearance:none;
+        cursor:pointer;
+      }
+      /* Bliss 98 keeps its compact, square titlebar buttons on the book. */
+      body[data-theme="bliss98"] #win_contact .contact-book-window-controls{
+        top:3.7%;
+        left:auto;
+        right:6.3%;
+        width:max-content;
+        height:18px;
+        justify-content:flex-end;
+        gap:2px;
+      }
+      body[data-theme="bliss98"] #win_contact .contact-book-window-controls .wctl{
+        position:relative!important;
+        top:auto!important;
+        left:auto!important;
+        right:auto!important;
+        box-sizing:border-box;
+        flex:0 0 18px;
+        width:18px;
+        min-width:18px;
+        height:18px;
+        min-height:18px;
+        border-top:2px solid var(--shadow-white);
+        border-left:2px solid var(--shadow-white);
+        border-right:2px solid var(--shadow-dark);
+        border-bottom:2px solid var(--shadow-dark);
+        border-radius:0;
+        background:var(--task);
+        box-shadow:inset 1px 1px 0 var(--shadow-mid),inset -1px -1px 0 var(--shadow-light);
+        color:var(--btn-text);
+        font:700 11px/1 Tahoma,Arial,sans-serif;
+        text-indent:0;
+        overflow:hidden;
+      }
+      body[data-theme="bliss98"] #win_contact .contact-book-window-controls .wctl[data-action="min"]{order:1;}
+      body[data-theme="bliss98"] #win_contact .contact-book-window-controls .wctl[data-action="max"]{order:2;}
+      body[data-theme="bliss98"] #win_contact .contact-book-window-controls .wctl[data-action="close"]{order:3;}
+      /* Classic BlissOS places close on the left and minimize/maximize on the right. */
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_contact .contact-book-window-controls{
+        top:3.7%;
+        left:6.3%;
+        right:6.3%;
+        width:auto;
+        height:18px;
+      }
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_contact .contact-book-window-controls .wctl{
+        position:absolute!important;
+        top:0!important;
+        box-sizing:border-box;
+        width:18px;
+        min-width:18px;
+        height:18px;
+        min-height:18px;
+        border:1px solid var(--blissos-border);
+        border-radius:2px;
+        background:var(--blissos-surface-2);
+        box-shadow:inset 1px 1px 0 var(--blissos-border-hi),inset -1px -1px 0 var(--blissos-border-lo);
+        color:var(--blissos-text);
+        font:700 13px/1 var(--font-ui);
+        text-indent:0;
+        overflow:hidden;
+      }
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_contact .contact-book-window-controls .wctl[data-action="close"]{left:0!important;right:auto!important;}
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_contact .contact-book-window-controls .wctl[data-action="min"]{left:auto!important;right:20px!important;}
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_contact .contact-book-window-controls .wctl[data-action="max"]{left:auto!important;right:0!important;}
+      #win_contact .contact-book-window-drag-handle{
+        position:absolute;
+        top:0;
+        left:0;
+        right:0;
+        z-index:3;
+        height:4.5%;
+        min-height:16px;
+        cursor:move;
+        touch-action:none;
+        user-select:none;
+      }
+      #win_contact .contact-book-left-page,
+      #win_contact .contact-book-right-page{
+        display:flex;
+        flex-direction:column;
+        min-width:0;
+        min-height:0;
+      }
+      #win_contact .contact-book-left-page{padding:0 1.6% 0 2.4%;}
+      #win_contact .contact-book-right-page{padding:2.8% 1.5% 0 2.2%;}
+      #win_contact .contact-book-left-header{
+        display:flex;
+        flex:0 0 auto;
+        flex-direction:column;
+        align-items:stretch;
+        gap:8px;
+        padding:0 2% 6px;
+      }
+      #win_contact .contact-book-left-header h1{
+        margin:0;
+        min-height:24px;
+        color:#55585d;
+        font-size:18px;
+        font-weight:500;
+        line-height:1.2;
+        text-align:center;
+        text-shadow:0 1px 0 rgba(255,255,255,.9);
+      }
+      #win_contact .contact-book-search{
+        display:flex;
+        align-items:center;
+        height:28px;
+        gap:6px;
+        padding:0 9px;
+        border:1px solid rgba(125,132,143,.54);
+        border-radius:999px;
+        background:linear-gradient(#fff,#f4f5f7);
+        box-shadow:inset 0 1px 2px rgba(0,0,0,.12), 0 1px 0 rgba(255,255,255,.7);
+      }
+      #win_contact .contact-book-search span{color:#8693a2;font-size:21px;line-height:1;transform:rotate(-18deg);}
+      #win_contact .contact-book-search input{
+        width:100%;
+        min-width:0;
+        padding:0;
+        border:0;
+        outline:0;
+        background:transparent;
+        color:#2d3440;
+        font:12px 'Lucida Grande','Segoe UI',sans-serif;
+      }
+      #win_contact .contact-book-list{
+        flex:1 1 auto;
+        min-height:0;
+        overflow:auto;
+        border-top:1px solid rgba(153,145,132,.34);
+        border-bottom:1px solid rgba(153,145,132,.34);
+        scrollbar-width:thin;
+        scrollbar-color:rgba(118,126,138,.42) transparent;
+      }
+      #win_contact .contact-book-row{
+        box-sizing:border-box;
+        display:flex;
+        align-items:center;
+        width:100%;
+        min-height:34px;
+        gap:8px;
+        padding:4px 7px;
+        border:0;
+        border-bottom:1px solid rgba(156,149,139,.28);
+        border-radius:0;
+        background:rgba(255,255,255,.08);
+        color:#262626;
+        cursor:default;
+        text-align:left;
+        box-shadow:none;
+      }
+      #win_contact .contact-book-row:hover{background:rgba(190,213,244,.42);}
+      #win_contact .contact-book-row.is-selected{
+        background:linear-gradient(180deg,rgba(139,187,239,.83),rgba(74,145,220,.9));
+        color:#102b48;
+        text-shadow:0 1px rgba(255,255,255,.55);
+      }
+      #win_contact .contact-book-row-avatar{
+        display:grid;
+        place-items:center;
+        flex:0 0 23px;
+        width:23px;
+        height:23px;
+        border:1px solid rgba(90,103,119,.28);
+        border-radius:50%;
+        background:linear-gradient(#fff,#e0e4e9);
+        color:#748293;
+        font-size:9px;
+        font-weight:700;
+      }
+      #win_contact .contact-book-row-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:1px;}
+      #win_contact .contact-book-row-copy strong{overflow:hidden;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap;}
+      #win_contact .contact-book-row-copy small{overflow:hidden;color:#73777d;font-size:10px;text-overflow:ellipsis;white-space:nowrap;}
+      #win_contact .contact-book-row.is-selected .contact-book-row-copy small{color:#264668;}
+      #win_contact .contact-book-row-star{color:#a87824;font-size:13px;}
+      #win_contact .contact-book-empty-list,
+      #win_contact .contact-book-no-results{
+        padding:16px 8px;
+        color:#777b82;
+        font-size:11px;
+        text-align:center;
+      }
+      #win_contact .contact-book-list-footer{
+        display:flex;
+        flex:0 0 auto;
+        align-items:center;
+        gap:8px;
+        min-height:30px;
+        padding:5px 1px 0;
+      }
+      #win_contact .contact-book-view-switch{display:flex;overflow:hidden;border:1px solid rgba(118,126,137,.52);border-radius:5px;background:linear-gradient(#fff,#e5e8ec);}
+      #win_contact .contact-book-view-switch button{
+        width:28px;
+        height:23px;
+        padding:0;
+        border:0;
+        border-right:1px solid rgba(118,126,137,.3);
+        border-radius:0;
+        background:transparent;
+        color:#596575;
+        font-size:15px;
+      }
+      #win_contact .contact-book-view-switch button:last-child{border-right:0;}
+      #win_contact .contact-book-view-switch button.is-active{background:linear-gradient(#8fc7f2,#4d9ddd);color:#fff;text-shadow:0 1px rgba(0,0,0,.22);}
+      #win_contact .contact-book-count{flex:1;color:#7d7d7d;font-size:10px;text-align:center;}
+      #win_contact .contact-book-add{
+        display:grid;
+        place-items:center;
+        width:34px;
+        height:27px;
+        padding:0;
+        border:1px solid rgba(122,129,139,.55);
+        border-radius:6px;
+        background:linear-gradient(#fff,#e6e8eb);
+        box-shadow:0 1px 2px rgba(0,0,0,.14);
+        color:#4d5662;
+        font-size:22px;
+        line-height:1;
+      }
+      #win_contact .contact-book-groups{
+        display:flex;
+        align-self:flex-end;
+        gap:4px;
+        margin:-10px 0 8px;
+        padding:2px;
+        border:1px solid rgba(153,145,132,.28);
+        border-radius:6px;
+        background:rgba(255,255,255,.28);
+      }
+      #win_contact .contact-book-groups button{
+        padding:3px 7px;
+        border:0;
+        border-radius:4px;
+        background:transparent;
+        color:#75716b;
+        font-size:10px;
+      }
+      #win_contact .contact-book-groups button.is-active{background:rgba(255,255,255,.78);color:#444;box-shadow:0 1px 2px rgba(0,0,0,.12);}
+      #win_contact .contact-book-detail-wrap{flex:1;min-height:0;overflow:auto;scrollbar-width:none;}
+      #win_contact .contact-book-detail-wrap::-webkit-scrollbar{display:none;width:0;height:0;}
+      #win_contact .contact-book-detail{box-sizing:border-box;display:flex;flex-direction:column;min-height:100%;padding:1% 4% 0;}
+      #win_contact .contact-book-detail-header{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid rgba(155,145,130,.28);}
+      #win_contact .contact-book-avatar{
+        display:grid;
+        place-items:center;
+        flex:0 0 58px;
+        width:58px;
+        height:58px;
+        border:1px solid rgba(114,119,127,.35);
+        border-radius:5px;
+        background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(221,224,228,.86));
+        box-shadow:0 1px 3px rgba(0,0,0,.13);
+        color:#8d9299;
+        font-size:22px;
+        font-weight:500;
+      }
+      #win_contact .contact-book-detail-title{flex:1;min-width:0;}
+      #win_contact .contact-book-detail-title h2{margin:0;color:#202329;font-size:20px;line-height:1.15;overflow-wrap:anywhere;}
+      #win_contact .contact-book-detail-title p{margin:4px 0 0;color:#85878b;font-size:12px;}
+      #win_contact .contact-book-favorite{padding:3px 7px;border:0;background:transparent;color:#8f969e;font-size:22px;}
+      #win_contact .contact-book-favorite.is-favorite{color:#d29b29;}
+      #win_contact .contact-book-fields{display:flex;flex-direction:column;gap:10px;padding:15px 0;}
+      #win_contact .contact-book-field{display:grid;grid-template-columns:minmax(72px, .34fr) minmax(0, 1fr);gap:10px;align-items:start;}
+      #win_contact .contact-book-field-label{color:#a1a1a1;text-align:right;}
+      #win_contact .contact-book-field-value{min-width:0;color:#30333a;overflow-wrap:anywhere;}
+      #win_contact .contact-book-field-value a{color:#416eae;text-decoration:underline;text-underline-offset:1px;}
+      #win_contact .contact-book-address .contact-book-field-value{line-height:1.45;}
+      #win_contact .contact-book-note{display:grid;grid-template-columns:minmax(72px, .34fr) minmax(0, 1fr);gap:10px;padding-top:10px;border-top:1px solid rgba(155,145,130,.28);}
+      #win_contact .contact-book-note p{margin:0;line-height:1.5;overflow-wrap:anywhere;}
+      #win_contact .contact-book-detail-actions{display:flex;align-items:center;gap:8px;margin-top:auto;margin-bottom:6px;padding:9px 0 1px;}
+      #win_contact .contact-book-button{
+        min-width:58px;
+        padding:4px 12px;
+        border:1px solid rgba(117,124,134,.5);
+        border-radius:6px;
+        background:linear-gradient(#fff,#e5e7eb);
+        box-shadow:inset 0 1px rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);
+        color:#3c4652;
+        font-size:11px;
+      }
+      #win_contact .contact-book-button:hover,#win_contact .contact-book-add:hover{filter:brightness(1.04);}
+      #win_contact .contact-book-button.is-primary{border-color:#6d9ec9;background:linear-gradient(#f9fdff,#c8e5fa);}
+      #win_contact .contact-book-delete{margin-left:auto;width:27px;height:25px;padding:0;border:1px solid rgba(128,111,99,.3);border-radius:5px;background:rgba(255,255,255,.38);color:#9c7467;font-size:18px;line-height:1;}
+      #win_contact .contact-book-empty-detail{display:flex;flex-direction:column;gap:8px;padding:22px;color:#6f6f6f;text-align:center;}
+      #win_contact .contact-book-edit-form{display:flex;flex-direction:column;min-height:100%;}
+      #win_contact .contact-book-edit-heading{margin:0 0 8px;color:#55585d;font-size:15px;font-weight:600;}
+      #win_contact .contact-book-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;overflow:auto;padding:1px 2px 8px;}
+      #win_contact .contact-book-input{display:flex;flex-direction:column;min-width:0;gap:2px;color:#888;font-size:9px;text-transform:capitalize;}
+      #win_contact .contact-book-input input,#win_contact .contact-book-input textarea{
+        box-sizing:border-box;
+        width:100%;
+        min-width:0;
+        min-height:25px;
+        padding:4px 6px;
+        border:1px solid rgba(145,141,134,.42);
+        border-radius:4px;
+        background:rgba(255,255,255,.84);
+        box-shadow:inset 0 1px 2px rgba(0,0,0,.08);
+        color:#282b30;
+        font:11px 'Lucida Grande','Segoe UI',sans-serif;
+      }
+      #win_contact .contact-book-input textarea{resize:vertical;min-height:48px;}
+      #win_contact .contact-book-input-note{grid-column:1/-1;}
+      #win_contact .contact-book-form-error{padding:5px 0;color:#9b2929;font-size:10px;}
+      #win_contact .contact-book[data-view="cards"] .contact-book-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px;padding:7px 4px;}
+      #win_contact .contact-book[data-view="cards"] .contact-book-row{min-height:68px;flex-direction:column;justify-content:center;gap:3px;border:1px solid rgba(156,149,139,.28);border-radius:5px;text-align:center;}
+      #win_contact .contact-book[data-view="cards"] .contact-book-row-copy small{display:none;}
+      @media (max-width: 640px){
+        #win_contact .contact-book{grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);column-gap:7%;padding:7% 8% 6% 7%;font-size:10px;}
+        #win_contact .contact-book-left-page{padding-left:1%;padding-right:0;}
+        #win_contact .contact-book-right-page{padding-left:0;padding-right:0;}
+        #win_contact .contact-book-left-header{gap:5px;padding:0 1% 4px;}
+        #win_contact .contact-book-left-header h1{font-size:14px;}
+        #win_contact .contact-book-search{height:25px;padding:0 6px;}
+        #win_contact .contact-book-search input{font-size:10px;}
+        #win_contact .contact-book-row{min-height:30px;gap:4px;padding:3px;}
+        #win_contact .contact-book-row-avatar{flex-basis:19px;width:19px;height:19px;font-size:8px;}
+        #win_contact .contact-book-row-copy strong{font-size:10px;}
+        #win_contact .contact-book-row-copy small{font-size:8px;}
+        #win_contact .contact-book-groups{gap:1px;margin:-6px 0 5px;}
+        #win_contact .contact-book-groups button{padding:2px 4px;font-size:8px;}
+        #win_contact .contact-book-detail{padding-right:1%;padding-left:1%;}
+        #win_contact .contact-book-detail-header{gap:6px;padding-bottom:8px;}
+        #win_contact .contact-book-avatar{flex-basis:38px;width:38px;height:38px;font-size:16px;}
+        #win_contact .contact-book-detail-title h2{font-size:14px;}
+        #win_contact .contact-book-detail-title p{font-size:9px;}
+        #win_contact .contact-book-fields{gap:7px;padding:9px 0;}
+        #win_contact .contact-book-field,#win_contact .contact-book-note{grid-template-columns:minmax(42px,.34fr) minmax(0,1fr);gap:5px;}
+        #win_contact .contact-book-field-label{font-size:9px;}
+        #win_contact .contact-book-field-value{font-size:9px;}
+        #win_contact .contact-book-detail-actions{gap:4px;padding-top:6px;}
+        #win_contact .contact-book-button{min-width:0;padding:4px 7px;font-size:9px;}
+        #win_contact .contact-book-delete{width:23px;height:22px;}
+        #win_contact .contact-book-edit-grid{grid-template-columns:1fr;gap:4px;}
+        #win_contact .contact-book-input-note{grid-column:auto;}
+      }
       @media (max-width: 640px){
         .about-panel{
           padding:8px 8px 10px;
@@ -13772,8 +14210,8 @@
       }
 
       /* Keep every light Aqua window surface and footer visually continuous. */
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate) .content,
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate) .statusbar,
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate):not(#win_contact) .content,
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate):not(#win_contact) .statusbar,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-aqua-home,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-shell-aqua,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-shell-aqua .settings-panels,
@@ -14179,6 +14617,246 @@
         #win_mediaplayer [data-mp-action="repeat"],
         #win_mediaplayer .mp-toolbar-right .mp-tool-btn-mini{transition:none;}
       }
+      /* iCal Lion is intentionally scoped to the Bliss Aqua calendar window. */
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical{min-width:0!important;min-height:0!important;overflow:visible;background:transparent!important;border:0!important;border-radius:12px 12px 30px 30px!important;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame{
+        overflow:hidden!important;border:0!important;border-radius:12px 12px 30px 30px!important;background:transparent!important;
+        box-shadow:0 18px 42px rgba(0,0,0,.44)!important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .titlebar,
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .menubar,
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .menu-drop,
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .statusbar{display:none!important;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .content{
+        display:block!important;position:relative;flex:1 1 0;min-width:0;min-height:0;width:100%;height:auto;box-sizing:border-box;
+        margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;
+        background:transparent!important;color:#252a30!important;
+      }
+      #win_ical .ical-app{
+        --ical-leather:#b77e36;--ical-frame-top:112px;--ical-frame-side:24px;--ical-frame-bottom:34px;position:relative;isolation:isolate;container-type:inline-size;container-name:icalwin;display:flex;flex-direction:column;
+        width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;border-radius:12px 12px 30px 30px;color:#24262a;
+        font-family:Geneva,"Lucida Grande",Arial,sans-serif;font-size:12px;
+      }
+      #win_ical .ical-app:focus{outline:none;}
+      #win_ical .ical-app::before{
+        content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+        border:var(--ical-frame-top) solid transparent;
+        border-image-source:url("./assets/al%20images/iCal.png");
+        border-image-slice:225 48 66 48 fill;
+        border-image-width:var(--ical-frame-top) var(--ical-frame-side) var(--ical-frame-bottom) var(--ical-frame-side);
+        border-image-repeat:round stretch;
+        -webkit-mask:url("./assets/al%20images/iCal.png") center / 100% 100% no-repeat;
+        mask:url("./assets/al%20images/iCal.png") center / 100% 100% no-repeat;
+      }
+      #win_ical .ical-header{position:relative;z-index:2;flex:0 0 106px;min-height:88px;color:#35220f;text-shadow:0 1px rgba(255,239,205,.42);}
+      #win_ical .ical-topline{height:42px;position:relative;display:flex;align-items:center;justify-content:center;}
+      #win_ical .ical-window-drag-handle{position:absolute;z-index:0;inset:0 0 auto;height:34px;cursor:move;touch-action:none;}
+      #win_ical .ical-topline h1{position:relative;z-index:1;margin:0;font-size:18px;font-weight:700;letter-spacing:.2px;color:#603b16;text-shadow:0 1px 1px rgba(255,240,208,.7);}
+      #win_ical .ical-topline [data-ical-date-caption]{position:absolute;right:15px;top:14px;z-index:1;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#654a2c;font-size:11px;}
+      #win_ical .ical-controls-host{position:absolute;z-index:3;left:15px;top:11px;width:62px;height:18px;}
+      #win_ical .ical-window-controls{position:absolute!important;left:0!important;top:0!important;right:auto!important;display:flex!important;gap:4px!important;width:auto!important;height:14px!important;}
+      #win_ical .ical-window-controls .wctl{box-sizing:border-box;position:relative!important;inset:auto!important;flex:0 0 14px!important;width:14px!important;min-width:14px!important;height:14px!important;min-height:14px!important;margin:0;padding:0;}
+      #win_ical .ical-toolbar{
+        height:58px;display:grid;grid-template-columns:minmax(145px,1fr) auto auto minmax(145px,1fr);
+        align-items:center;gap:12px;padding:0 16px 3px;
+      }
+      #win_ical .ical-toolbar-leading{display:flex;align-items:center;gap:8px;justify-self:start;}
+      #win_ical .ical-leather-button{
+        min-height:31px;padding:0 12px;border:1px solid rgba(93,57,18,.75);border-radius:5px;
+        color:#fff3d4;font:600 12px Geneva,"Lucida Grande",Arial,sans-serif;
+        text-shadow:0 -1px 1px rgba(55,31,7,.8),0 1px rgba(255,255,255,.2);
+        background:
+          linear-gradient(180deg,rgba(255,220,151,.28),transparent 48%,rgba(77,42,10,.2)),
+          repeating-linear-gradient(0deg,rgba(66,37,13,.06) 0 1px,transparent 1px 3px),
+          linear-gradient(#c99553,#9f672b);
+        box-shadow:inset 0 1px rgba(255,236,191,.7),inset 0 -1px rgba(64,39,15,.52),0 1px 2px rgba(48,30,12,.4);
+        cursor:pointer;
+      }
+      #win_ical .ical-leather-button:hover{filter:brightness(1.08);}
+      #win_ical .ical-leather-button:active{background:linear-gradient(#80501f,#b27a39);box-shadow:inset 0 2px 4px rgba(45,24,6,.55);}
+      #win_ical .ical-add-button{width:34px;padding:0;font-size:20px;line-height:1;}
+      #win_ical .ical-segment{display:flex;align-items:stretch;justify-self:center;padding:3px;border:1px solid #775126;border-radius:6px;background:linear-gradient(#a87031,#d0a361 16%,#996226);box-shadow:inset 0 1px 2px rgba(49,26,6,.5),0 1px rgba(255,232,188,.45);}
+      #win_ical .ical-segment button{min-width:66px;height:27px;border:0;border-right:1px solid rgba(86,52,17,.52);padding:0 12px;background:transparent;color:#fff0d0;font:600 12px Geneva,"Lucida Grande",Arial,sans-serif;text-shadow:0 1px rgba(60,35,10,.6);cursor:pointer;}
+      #win_ical .ical-segment button:last-child{border-right:0;}
+      #win_ical .ical-segment button.is-active{border-radius:4px;background:linear-gradient(#fffef9,#f1e5d0 55%,#dfceb0);color:#63431d;text-shadow:0 1px #fff;box-shadow:0 1px 3px rgba(47,31,13,.6),inset 0 1px white;}
+      #win_ical .ical-search{justify-self:end;width:min(100%,220px);height:28px;display:flex;align-items:center;gap:6px;padding:0 9px;border:1px solid #b5b8bb;border-radius:16px;background:linear-gradient(#fff,#f4f6f8);box-shadow:inset 0 1px 2px rgba(0,0,0,.12),0 1px rgba(255,255,255,.55);color:#78818a;}
+      #win_ical .ical-search span{font-size:20px;line-height:1;}
+      #win_ical .ical-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#26313d;font:12px Geneva,"Lucida Grande",Arial,sans-serif;}
+      #win_ical .ical-navigation{justify-self:center;display:flex;align-items:center;overflow:hidden;border:1px solid rgba(96,64,28,.75);border-radius:5px;background:linear-gradient(#d8b982,#a7793c);box-shadow:inset 0 1px rgba(255,255,255,.5),0 1px 2px rgba(50,30,8,.32);}
+      #win_ical .ical-navigation button{height:26px;padding:0 8px;border:0;border-right:1px solid rgba(91,60,24,.38);background:transparent;color:#fff3d7;text-shadow:0 1px rgba(45,27,7,.45);font:600 11px Geneva,Arial,sans-serif;cursor:pointer;}
+      #win_ical .ical-navigation button:last-child{border-right:0;}
+      #win_ical .ical-navigation button:hover{background:rgba(255,255,255,.17);}
+      #win_ical .ical-stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow:auto;margin:10px 24px 28px;padding:10px 8px 5px;}
+      #win_ical .ical-day-view{box-sizing:border-box;height:100%;min-height:0;padding-top:17px;display:grid;grid-template-columns:minmax(205px,27%) minmax(0,1fr);gap:14px;}
+      #win_ical .ical-day-sidebar{min-height:0;display:flex;flex-direction:column;overflow:auto;padding:3px 5px 5px 6px;}
+      #win_ical .ical-date-card{display:flex;align-items:baseline;gap:10px;height:90px;padding:0 3px;color:#a7a7a7;}
+      #win_ical .ical-date-card b{font-size:82px;font-weight:300;line-height:1;letter-spacing:-6px;}
+      #win_ical .ical-date-card span{font-size:17px;}
+      #win_ical .ical-mini-month{max-width:235px;margin:0 auto 9px;width:100%;color:#777;}
+      #win_ical .ical-mini-month>strong{display:block;text-align:center;font-size:12px;font-weight:600;margin-bottom:5px;}
+      #win_ical .ical-mini-month>div{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;}
+      #win_ical .ical-mini-month span{font-size:9px;color:#9a9a9a;padding:3px 0;}
+      #win_ical .ical-mini-month button,#win_ical .ical-year-days button{min-width:0;border:0;border-radius:50%;background:transparent;color:#777;font:10px Geneva,Arial,sans-serif;padding:3px 0;cursor:pointer;}
+      #win_ical .ical-mini-month button.is-other,#win_ical .ical-year-days button.is-other{color:#c7c7c7;}
+      #win_ical .ical-mini-month button.is-selected,#win_ical .ical-year-days button.is-today{background:linear-gradient(#72b8f0,#2474c2);color:white;text-shadow:0 1px rgba(0,0,0,.25);}
+      #win_ical .ical-mini-month button.is-today:not(.is-selected){box-shadow:inset 0 0 0 1px #5797d0;color:#3981be;}
+      #win_ical .ical-agenda{min-height:60px;flex:1 1 auto;overflow:auto;border-top:1px solid rgba(110,110,110,.2);}
+      #win_ical .ical-agenda h3{margin:7px 0 4px;color:#777;font-size:11px;font-weight:600;}
+      #win_ical .ical-agenda-row{width:100%;display:flex;align-items:center;gap:7px;padding:5px 3px;border:0;border-bottom:1px solid rgba(128,128,128,.16);background:transparent;text-align:left;color:#333;cursor:pointer;}
+      #win_ical .ical-agenda-row i,.ical-search-result i{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--ical-event);}
+      #win_ical .ical-agenda-row span{min-width:0;flex:1;display:flex;justify-content:space-between;gap:6px;}
+      #win_ical .ical-agenda-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;}
+      #win_ical .ical-agenda-row small{white-space:nowrap;color:#999;font-size:10px;}
+      #win_ical .ical-empty{padding:9px;color:#a4a4a4;font-size:11px;}
+      #win_ical .ical-reminders{max-height:155px;flex:0 1 auto;overflow:auto;border-top:1px solid rgba(110,110,110,.2);padding-top:4px;}
+      #win_ical .ical-reminders header{display:flex;justify-content:space-between;align-items:center;color:#7c7c7c;font-size:12px;}
+      #win_ical .ical-reminders header button{border:0;background:transparent;color:#777;font-size:18px;cursor:pointer;}
+      #win_ical .ical-reminder{display:flex;align-items:center;gap:5px;padding:3px 0;font-size:11px;color:#494949;}
+      #win_ical .ical-reminder input{accent-color:#4a98d8;}
+      #win_ical .ical-reminder span{flex:1;cursor:pointer;}
+      #win_ical .ical-reminder.is-done span{text-decoration:line-through;color:#aaa;}
+      #win_ical .ical-reminder button{border:0;background:transparent;color:#999;cursor:pointer;}
+      #win_ical .ical-day-main{min-height:0;display:flex;flex-direction:column;}
+      #win_ical .ical-view-caption{text-align:center;height:24px;color:#777;font-size:12px;}
+      #win_ical .ical-time-view{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+      #win_ical .ical-time-head{display:grid;grid-template-columns:48px minmax(0,1fr);padding-right:10px;}
+      #win_ical .ical-time-dayheads{display:grid;grid-template-columns:repeat(7,minmax(40px,1fr));}
+      #win_ical .ical-time-view.is-day .ical-time-dayheads{grid-template-columns:1fr;}
+      #win_ical .ical-time-dayheads>div{height:33px;display:flex;align-items:center;justify-content:center;gap:6px;color:#999;border-bottom:1px solid #d7d7d7;}
+      #win_ical .ical-time-dayheads b{font-size:15px;font-weight:500;}
+      #win_ical .ical-time-view.is-day .ical-column-head{display:none;}
+      #win_ical .ical-time-body{flex:1;min-height:0;display:grid;grid-template-columns:48px minmax(0,1fr);overflow:auto;padding-right:10px;}
+      #win_ical .ical-hour-rail{padding-top:1px;color:#aaa;text-align:right;font-size:10px;}
+      #win_ical .ical-hour-rail>div{height:100px;padding:0 7px 0 0;transform:translateY(-6px);}
+      #win_ical .ical-time-columns{display:grid;grid-template-columns:repeat(7,minmax(45px,1fr));min-width:0;}
+      #win_ical .ical-time-view.is-day .ical-time-columns{grid-template-columns:1fr;}
+      #win_ical .ical-day-column{min-width:0;border-left:1px solid rgba(130,130,130,.2);}
+      #win_ical .ical-column-head{height:33px;text-align:center;}
+      #win_ical .ical-column-head button{display:flex;gap:5px;align-items:center;justify-content:center;border:0;background:transparent;color:#858585;cursor:pointer;}
+      #win_ical .ical-column-head b{font-size:14px;}
+      #win_ical .ical-day-column.is-today .ical-column-head b{color:#3989ca;}
+      #win_ical .ical-allday{height:22px;border-top:1px solid #ddd;border-bottom:1px solid #bbb;background:rgba(225,225,225,.28);}
+      #win_ical .ical-hours{position:relative;height:2400px;min-height:2400px;}
+      #win_ical .ical-hour-lines{position:absolute;inset:0;display:grid;grid-template-rows:repeat(24,100px);}
+      #win_ical .ical-time-slot{position:relative;border-top:1px solid rgba(133,133,133,.26);cursor:crosshair;}
+      #win_ical .ical-time-slot::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dotted rgba(133,133,133,.16);pointer-events:none;}
+      #win_ical .ical-allday{display:flex;gap:3px;align-items:center;overflow:hidden;}
+      #win_ical .ical-timed-events{position:absolute;inset:0;pointer-events:none;}
+      #win_ical .ical-timed{position:absolute;left:3px;right:3px;z-index:1;pointer-events:auto;overflow:hidden;}
+      #win_ical .ical-event{position:relative;z-index:1;width:100%;min-height:17px;display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:2px 5px;border:1px solid color-mix(in srgb,var(--ical-event),#444 20%);border-radius:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--ical-event),white 32%),var(--ical-event));box-shadow:inset 0 1px rgba(255,255,255,.55),0 1px 2px rgba(0,0,0,.13);color:#35404a;text-align:left;font:11px Geneva,Arial,sans-serif;overflow:hidden;cursor:grab;touch-action:none;}
+      #win_ical .ical-event:active{cursor:grabbing;}
+      #win_ical .ical-event.is-selected{outline:2px solid rgba(44,118,180,.82);outline-offset:1px;}
+      #win_ical .ical-event span{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+      #win_ical .ical-event small{white-space:nowrap;font-size:9px;color:#5b6266;}
+      #win_ical .ical-event i{position:absolute;left:0;right:0;bottom:0;height:5px;cursor:ns-resize;}
+      #win_ical .ical-event.is-all-day{margin:1px 0;}
+      #win_ical .ical-timed .ical-event{height:100%;}
+      #win_ical .ical-event.is-dragging{opacity:.48;}
+      #win_ical .ical-now-line{position:absolute;z-index:3;left:0;right:0;height:1px;background:#cf5050;pointer-events:none;}
+      #win_ical .ical-now-line::before{content:"";position:absolute;left:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#cf5050;}
+      #win_ical .ical-month-view{box-sizing:border-box;height:100%;min-height:0;padding-top:12px;display:flex;flex-direction:column;}
+      #win_ical .ical-month-weekdays,#win_ical .ical-month-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
+      #win_ical .ical-month-weekdays>div{padding:3px;text-align:center;color:#999;font-size:9px;}
+      #win_ical .ical-month-cells{flex:1;grid-template-rows:repeat(6,minmax(52px,1fr));border-left:1px solid rgba(120,120,120,.23);border-top:1px solid rgba(120,120,120,.23);}
+      #win_ical .ical-month-cell{position:relative;min-width:0;overflow:hidden;padding:19px 3px 2px;border-right:1px solid rgba(120,120,120,.23);border-bottom:1px solid rgba(120,120,120,.23);background:rgba(255,255,255,.16);}
+      #win_ical .ical-month-cell.is-other{background:rgba(200,200,200,.1);}
+      #win_ical .ical-day-number{position:absolute;right:4px;top:2px;border:0;background:transparent;color:#777;font:10px Geneva,Arial,sans-serif;cursor:pointer;}
+      #win_ical .ical-month-cell.is-today .ical-day-number{color:#187fc5;font-weight:bold;}
+      #win_ical .ical-cell-events{display:flex;flex-direction:column;gap:1px;overflow:hidden;}
+      #win_ical .ical-cell-events .ical-event{min-height:15px;padding:1px 4px;font-size:10px;}
+      #win_ical .ical-cell-events .ical-event small{display:none;}
+      #win_ical .ical-cell-events .ical-event i{display:none;}
+      #win_ical .ical-more{align-self:flex-start;border:0;background:transparent;color:#5389b3;font-size:10px;cursor:pointer;}
+      #win_ical .ical-year-view{display:grid;grid-template-columns:repeat(4,minmax(135px,1fr));gap:11px;padding:30px 4px 4px;align-content:start;}
+      #win_ical .ical-year-month{min-width:0;}
+      #win_ical .ical-year-title{width:100%;padding:3px;border:0;border-bottom:1px solid #c8c8c8;background:linear-gradient(#fafafa,#dedede);color:#777;font-size:11px;font-weight:600;text-align:center;cursor:pointer;}
+      #win_ical .ical-year-month.is-current-month .ical-year-title{color:#4388c5;}
+      #win_ical .ical-year-weekdays,#win_ical .ical-year-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;}
+      #win_ical .ical-year-weekdays span{padding:2px 0;color:#aaa;font-size:7px;}
+      #win_ical .ical-year-days button{font-size:8px;padding:1px 0;}
+      #win_ical .ical-year-days button.heat-1{background:#fff4bf;}
+      #win_ical .ical-year-days button.heat-2{background:#f7dc86;}
+      #win_ical .ical-year-days button.heat-3{background:#ecaa50;color:#65431b;}
+      #win_ical .ical-year-days button.is-today{background:linear-gradient(#72b8f0,#2474c2);color:white;}
+      #win_ical .ical-year-days button:focus:not(.is-today){outline:1px solid rgba(68,139,195,.72);outline-offset:1px;background:transparent!important;color:#777!important;}
+      #win_ical .ical-search-results{max-width:760px;margin:18px auto;padding:10px;}
+      #win_ical .ical-search-results h2{font-size:16px;color:#777;font-weight:500;}
+      #win_ical .ical-search-result{width:100%;display:flex;align-items:center;gap:8px;padding:8px;border:0;border-bottom:1px solid rgba(120,120,120,.2);background:transparent;text-align:left;cursor:pointer;}
+      #win_ical .ical-search-result span{display:flex;flex-direction:column;gap:3px;}
+      #win_ical .ical-search-result small{color:#888;}
+      #win_ical .ical-overlay-host{position:absolute;z-index:10;inset:0;pointer-events:none;}
+      #win_ical .ical-modal-backdrop,#win_ical .ical-context-backdrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(30,35,42,.28);pointer-events:auto;}
+      #win_ical .ical-modal{width:min(470px,calc(100% - 30px));max-height:calc(100% - 34px);overflow:auto;border:1px solid #9b7545;border-radius:7px;background:linear-gradient(145deg,#fffdf8,#e9e3da);box-shadow:0 10px 28px rgba(0,0,0,.38),inset 0 1px white;color:#343434;}
+      #win_ical .ical-event-form{display:flex;flex-direction:column;gap:8px;padding:12px;}
+      #win_ical .ical-event-form>header{display:flex;justify-content:space-between;align-items:center;padding:0 0 7px;border-bottom:1px solid #c9b48f;color:#694b29;font-size:15px;}
+      #win_ical .ical-event-form>header button{border:0;background:transparent;font-size:19px;color:#8b7255;cursor:pointer;}
+      #win_ical .ical-event-form label{display:flex;flex:1;flex-direction:column;gap:3px;color:#777;font-size:11px;}
+      #win_ical .ical-event-form input:not([type=checkbox]),#win_ical .ical-event-form select,#win_ical .ical-event-form textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #b9bdc0;border-radius:4px;padding:6px;background:linear-gradient(#fff,#f5f6f7);color:#282c30;font:12px Geneva,Arial,sans-serif;}
+      #win_ical .ical-form-row{display:flex;gap:8px;}
+      #win_ical .ical-check{flex-direction:row!important;align-items:center;}
+      #win_ical .ical-check input{accent-color:#438ed0;}
+      #win_ical .ical-event-form footer{display:flex;align-items:center;gap:7px;margin-top:4px;}
+      #win_ical .ical-event-form footer span{flex:1;}
+      #win_ical .ical-event-form footer button{min-height:27px;padding:0 10px;border:1px solid #b4b8bc;border-radius:5px;background:linear-gradient(#fff,#e4e7eb);color:#35404a;cursor:pointer;}
+      #win_ical .ical-event-form footer button.is-primary{border-color:#4389bf;background:linear-gradient(#85c5f0,#408ecb);color:white;text-shadow:0 1px rgba(0,0,0,.22);}
+      #win_ical .ical-calendar-popover{position:absolute;top:91px;left:16px;width:min(300px,calc(100% - 32px));padding:10px;border:1px solid #986a35;border-radius:6px;background:linear-gradient(#fffdfa,#e9dfd0);box-shadow:0 8px 20px rgba(0,0,0,.35);pointer-events:auto;}
+      #win_ical .ical-calendar-popover>header{display:flex;justify-content:space-between;align-items:center;color:#72512c;font-weight:bold;margin-bottom:7px;}
+      #win_ical .ical-calendar-popover button{cursor:pointer;}
+      #win_ical .ical-calendar-row{display:grid;grid-template-columns:20px 28px 1fr 24px;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(130,100,60,.16);}
+      #win_ical .ical-calendar-row button{border:0;background:transparent;text-align:left;color:#4b4b4b;}
+      #win_ical .ical-calendar-row input[type=color]{width:26px;height:22px;padding:0;border:0;background:transparent;}
+      #win_ical .ical-new-calendar{margin:8px 0;padding:4px;border:0;background:transparent;color:#427daa;}
+      #win_ical .ical-calendar-popover>label{display:flex;flex-direction:column;gap:4px;color:#777;}
+      #win_ical .ical-context-backdrop{display:block;background:transparent;}
+      #win_ical .ical-toast{position:absolute;z-index:14;left:50%;bottom:28px;max-width:min(82%,420px);padding:9px 14px;border:1px solid rgba(78,83,90,.55);border-radius:7px;background:linear-gradient(rgba(255,255,255,.94),rgba(224,229,235,.94));box-shadow:0 4px 16px rgba(0,0,0,.27);color:#303944;opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity .18s ease,transform .18s ease;}
+      #win_ical .ical-toast.is-visible{opacity:1;transform:translate(-50%,0);}
+      #win_ical .ical-context-menu{position:fixed;display:flex;flex-direction:column;min-width:150px;padding:4px;border:1px solid #aeb3b8;border-radius:5px;background:linear-gradient(#fff,#e8ebef);box-shadow:0 4px 14px rgba(0,0,0,.25);}
+      #win_ical .ical-context-menu button{padding:6px 10px;border:0;background:transparent;text-align:left;color:#343b44;cursor:pointer;}
+      #win_ical .ical-context-menu button:hover{background:#438fd2;color:white;}
+      @media(max-width:760px){body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical{min-width:0!important;min-height:0!important;}}
+      @container icalwin (max-width:760px){
+        body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical{min-width:0!important;min-height:0!important;}
+        #win_ical .ical-header{flex-basis:134px;}
+        #win_ical .ical-topline{height:38px;}
+        #win_ical .ical-topline h1{font-size:15px;}
+        #win_ical .ical-topline [data-ical-date-caption]{display:none;}
+        #win_ical .ical-toolbar{height:96px;grid-template-columns:1fr 1fr;grid-template-rows:31px 31px 27px;gap:2px 6px;padding:0 11px 5px;}
+        #win_ical .ical-toolbar-leading{gap:4px;}
+        #win_ical .ical-leather-button{min-height:27px;padding:0 8px;font-size:11px;}
+        #win_ical .ical-add-button{width:30px;}
+        #win_ical .ical-segment{grid-column:1/3;grid-row:2;justify-self:center;}
+        #win_ical .ical-segment button{min-width:55px;height:24px;padding:0 7px;font-size:10px;}
+        #win_ical .ical-navigation{grid-column:1/3;grid-row:3;justify-self:center;}
+        #win_ical .ical-navigation button{height:23px;padding:0 7px;font-size:10px;}
+        #win_ical .ical-search{grid-column:2;grid-row:1;width:min(100%,170px);height:25px;}
+        #win_ical .ical-stage{margin:8px 14px 22px;padding:8px 5px 5px;}
+        #win_ical .ical-day-view{padding-top:11px;grid-template-columns:1fr;grid-template-rows:auto minmax(180px,1fr);gap:5px;}
+        #win_ical .ical-day-sidebar{display:grid;grid-template-columns:90px minmax(120px,1fr);grid-template-rows:auto auto;gap:4px;max-height:42%;overflow:auto;}
+        #win_ical .ical-date-card{height:65px;display:block;}
+        #win_ical .ical-date-card b{font-size:58px;}
+        #win_ical .ical-date-card span{display:block;font-size:10px;}
+        #win_ical .ical-mini-month{grid-column:2;grid-row:1/3;margin:0;max-width:none;}
+        #win_ical .ical-mini-month button{padding:1px 0;font-size:9px;}
+        #win_ical .ical-agenda{grid-column:1;grid-row:2;}
+        #win_ical .ical-agenda h3{display:none;}
+        #win_ical .ical-reminders{display:none;}
+        #win_ical .ical-month-view{padding-top:9px;}
+        #win_ical .ical-year-view{grid-template-columns:repeat(2,minmax(100px,1fr));gap:7px;padding:20px 2px 2px;}
+        #win_ical .ical-month-cells{grid-template-rows:repeat(6,minmax(42px,1fr));}
+        #win_ical .ical-month-cell{padding-left:1px;padding-right:1px;}
+        #win_ical .ical-cell-events .ical-event{padding:1px;font-size:8px;}
+      }
+      @container icalwin (max-width:430px){
+        #win_ical .ical-toolbar{grid-template-columns:auto 1fr;}
+        #win_ical .ical-search{width:130px;}
+        #win_ical .ical-segment button{min-width:47px;padding:0 5px;}
+        #win_ical .ical-month-cells{grid-template-rows:repeat(6,minmax(34px,1fr));}
+        #win_ical .ical-month-cell{padding-top:17px;}
+        #win_ical .ical-month-cell .ical-event{height:13px;min-height:13px;}
+      }
+      @media(prefers-reduced-motion:reduce){
+        #win_ical *,#win_ical *::before,#win_ical *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
+      }
 </style>
   </head>
   <body>
@@ -14403,6 +15081,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261206-trash-controls-opening-1"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261207-contacts-artists-4"></script>
   </body>
 </html>

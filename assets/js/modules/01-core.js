@@ -695,7 +695,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
         const saved = loadIconPositions();
         const layout = getDefaultIconLayout();
-        const allDesktop = APPS.filter(a => a.showOnDesktop !== false).map(a => a.id)
+        const allDesktop = APPS.filter(a => a.showOnDesktop !== false && isAppAvailableInCurrentTheme(a)).map(a => a.id)
           .concat(VIRTUAL_ICONS.map(v => v.id));
         const idx = Math.max(0, allDesktop.indexOf(appId));
         const def = layout[appId] || legacyDefaultIconPos(idx);
@@ -752,7 +752,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           state.fs.items[id] = next;
         };
 
-        APPS.filter(app => app.showOnDesktop !== false).forEach(app => {
+        APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => {
           syncAppItem(app.id, 'app', app.titleKey);
         });
         VIRTUAL_ICONS.forEach(v => syncAppItem(v.id, 'virtual', v.titleKey));
@@ -1098,6 +1098,9 @@ function getThemedIconHtml(item, label, size=32){
   const theme = state.settings.theme || 'bliss98';
   const iconFile = typeof item.iconFile === 'function' ? item.iconFile() : item.iconFile;
   let iconKey = iconFile || item.icon || 'file';
+  if(item && item.id === 'ical' && isAquaIconThemeActive(theme)){
+    return getICalDynamicIconHtml(label, size);
+  }
   if(item && item.id === 'settings' && (theme === 'blissos' || theme === 'blissaqua')){
     iconKey = isAquaIconThemeActive(theme)
       ? './assets/aqua/settings.png'
@@ -1215,8 +1218,8 @@ function getDefaultIconLayout(){
   const height = area.height > (ICON_SIZE.h + 6) ? area.height : fallbackHeight;
   const metrics = getGridMetricsForSize(width, height);
   const isMobile = width <= 520;
-  const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','contact','poetry','music','clothes'];
-  const available = APPS.filter(app => app.showOnDesktop !== false && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
+  const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
+  const available = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
   const virtualAvailable = VIRTUAL_ICONS.filter(icon =>
     icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
   ).map(icon => icon.id);

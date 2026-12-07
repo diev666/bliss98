@@ -6814,7 +6814,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     const iconPosCache = loadIconPositions();
     let iconPosDirty = false;
 
-    const orderedIds = APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+    const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
       .concat(VIRTUAL_ICONS.map(v => v.id));
     const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
     const children = getRenderableFsChildren(parentId).sort((a, b) => {
@@ -6863,7 +6863,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     placedIds.add(id);
   };
 
-  APPS.filter(app => app.showOnDesktop !== false).forEach(app => ensureFsItemForApp(app.id, { save:false }));
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
   VIRTUAL_ICONS.forEach(icon => ensureFsItemForApp(icon.id, { save:false }));
   const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const rootItems = Object.values(state.fs.items || {})
@@ -7091,7 +7091,7 @@ function resetDesktopLayoutPreservingContent(){
   saveFolders();
 
   const coreIds = new Set(
-    APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+    APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
       .concat(VIRTUAL_ICONS.map(v => v.id))
   );
   state.trash = new Set(Array.from(state.trash || []).filter(id => !coreIds.has(id)));
@@ -7099,7 +7099,7 @@ function resetDesktopLayoutPreservingContent(){
 
   const layout = getDefaultIconLayout();
   const iconPosCache = {};
-  APPS.filter(app => app.showOnDesktop !== false).forEach((app, idx) => {
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach((app, idx) => {
     const pos = layout[app.id] || legacyDefaultIconPos(idx);
     upsertFsItem({
       id: app.id,
@@ -8306,6 +8306,8 @@ function applyOsProfile(theme){
 
 function applyOsTheme(){
   const current = getCurrentOsThemeChoice();
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
+  if(current !== 'blissaqua' && state.windows && state.windows.has('ical') && typeof closeApp === 'function') closeApp('ical');
   const theme = current === 'bliss98' ? 'bliss98' : 'blissos';
   state.settings.theme = theme;
   state.settings.blissosAqua = current === 'blissaqua';
@@ -8712,6 +8714,12 @@ function applyArtState(winEl){
   win.classList.toggle('art-zoom-200', state.art.zoom === 200);
 }
 
+function isAppAvailableInCurrentTheme(appOrId){
+  const app = typeof appOrId === 'string' ? APPS.find(item => item.id === appOrId) : appOrId;
+  if(!app) return false;
+  return !app.onlyTheme || getCurrentOsThemeChoice() === app.onlyTheme;
+}
+
 function getAppById(id){
   return APPS.find(a => a.id === id) || null;
 }
@@ -8865,7 +8873,7 @@ function isDesktopVisibleItem(item){
   if(item.id !== 'vice-city' && (state.folders.games || []).includes(item.id)) return false;
   if(item.type === 'app'){
     const app = getAppById(item.appId || item.id);
-    return !!app && app.showOnDesktop !== false;
+    return !!app && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app);
   }
   if(item.type === 'virtual'){
     return !!getVirtualIconById(item.appId || item.id);
@@ -10140,7 +10148,7 @@ function getSeekerDesktopItems(){
 
 function getSeekerApplicationsItems(){
   const apps = APPS
-    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate')
+    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
   return apps.sort((a, b) => a.label.localeCompare(b.label));
@@ -10157,7 +10165,7 @@ function getSeekerDocumentsItems(){
 
 function getSeekerComputerHdItems(){
   const apps = APPS
-    .filter(app => app && app.id !== 'trash' && app.id !== 'dope-skate')
+    .filter(app => app && app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
   const fsItems = Object.values(state.fs.items || {})
@@ -10203,7 +10211,7 @@ function getSeekerTrashItems(){
 function getSeekerFolderItems(folderId){
   const folder = getFsItem(folderId);
   if(!folder || folder.type !== 'folder' || state.trash.has(folder.id)) return [];
-  const orderedIds = APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+  const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
     .concat(VIRTUAL_ICONS.map(v => v.id));
   const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
   const items = getRenderableFsChildren(folderId)

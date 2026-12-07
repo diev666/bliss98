@@ -44,7 +44,8 @@
           'app.games': 'Games',
           'app.videos': 'Videos',
           'app.about': 'About',
-          'app.contact': 'Contact',
+          'app.ical': 'iCal',
+          'app.contact': 'Contacts',
           'app.diev': 'DIEV',
           'app.settings': 'Settings',
           'app.poetry': 'Poetry',
@@ -745,7 +746,8 @@
           'app.games': 'Jogos',
           'app.videos': 'Vídeos',
           'app.about': 'Sobre',
-          'app.contact': 'Contato',
+          'app.ical': 'iCal',
+          'app.contact': 'Contatos',
           'app.diev': 'DIEV',
           'app.settings': 'Configurações',
           'app.poetry': 'Poesias',
@@ -1463,6 +1465,7 @@
         state.lang = (lang === 'pt') ? 'pt' : 'en';
         safeStorage.setItem('bliss98_lang', state.lang);
         applyI18n();
+        if(typeof refreshICalDynamicIconInstances === 'function') refreshICalDynamicIconInstances();
         if(state.games.view === 'list' && state.windows.has('games')) renderGamesWindow();
       }
       
@@ -2128,7 +2131,7 @@
         }
 
         if(action === 'global:newWindow'){
-          const options = APPS.filter(a => a.showInStart !== false).map(a => ({ value: a.id, label: t(a.titleKey) }));
+          const options = APPS.filter(a => a.showInStart !== false && isAppAvailableInCurrentTheme(a)).map(a => ({ value: a.id, label: t(a.titleKey) }));
           showSelectDialog({
             titleKey: 'dialog.newWindow.title',
             descKey: 'dialog.newWindow.desc',

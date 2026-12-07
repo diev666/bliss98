@@ -699,7 +699,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
         const saved = loadIconPositions();
         const layout = getDefaultIconLayout();
-        const allDesktop = APPS.filter(a => a.showOnDesktop !== false).map(a => a.id)
+        const allDesktop = APPS.filter(a => a.showOnDesktop !== false && isAppAvailableInCurrentTheme(a)).map(a => a.id)
           .concat(VIRTUAL_ICONS.map(v => v.id));
         const idx = Math.max(0, allDesktop.indexOf(appId));
         const def = layout[appId] || legacyDefaultIconPos(idx);
@@ -756,7 +756,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           state.fs.items[id] = next;
         };
 
-        APPS.filter(app => app.showOnDesktop !== false).forEach(app => {
+        APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => {
           syncAppItem(app.id, 'app', app.titleKey);
         });
         VIRTUAL_ICONS.forEach(v => syncAppItem(v.id, 'virtual', v.titleKey));
@@ -1102,6 +1102,9 @@ function getThemedIconHtml(item, label, size=32){
   const theme = state.settings.theme || 'bliss98';
   const iconFile = typeof item.iconFile === 'function' ? item.iconFile() : item.iconFile;
   let iconKey = iconFile || item.icon || 'file';
+  if(item && item.id === 'ical' && isAquaIconThemeActive(theme)){
+    return getICalDynamicIconHtml(label, size);
+  }
   if(item && item.id === 'settings' && (theme === 'blissos' || theme === 'blissaqua')){
     iconKey = isAquaIconThemeActive(theme)
       ? './assets/aqua/settings.png'
@@ -1219,8 +1222,8 @@ function getDefaultIconLayout(){
   const height = area.height > (ICON_SIZE.h + 6) ? area.height : fallbackHeight;
   const metrics = getGridMetricsForSize(width, height);
   const isMobile = width <= 520;
-  const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','contact','poetry','music','clothes'];
-  const available = APPS.filter(app => app.showOnDesktop !== false && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
+  const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
+  const available = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
   const virtualAvailable = VIRTUAL_ICONS.filter(icon =>
     icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
   ).map(icon => icon.id);
@@ -8326,7 +8329,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     const iconPosCache = loadIconPositions();
     let iconPosDirty = false;
 
-    const orderedIds = APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+    const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
       .concat(VIRTUAL_ICONS.map(v => v.id));
     const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
     const children = getRenderableFsChildren(parentId).sort((a, b) => {
@@ -8375,7 +8378,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     placedIds.add(id);
   };
 
-  APPS.filter(app => app.showOnDesktop !== false).forEach(app => ensureFsItemForApp(app.id, { save:false }));
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
   VIRTUAL_ICONS.forEach(icon => ensureFsItemForApp(icon.id, { save:false }));
   const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const rootItems = Object.values(state.fs.items || {})
@@ -8603,7 +8606,7 @@ function resetDesktopLayoutPreservingContent(){
   saveFolders();
 
   const coreIds = new Set(
-    APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+    APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
       .concat(VIRTUAL_ICONS.map(v => v.id))
   );
   state.trash = new Set(Array.from(state.trash || []).filter(id => !coreIds.has(id)));
@@ -8611,7 +8614,7 @@ function resetDesktopLayoutPreservingContent(){
 
   const layout = getDefaultIconLayout();
   const iconPosCache = {};
-  APPS.filter(app => app.showOnDesktop !== false).forEach((app, idx) => {
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach((app, idx) => {
     const pos = layout[app.id] || legacyDefaultIconPos(idx);
     upsertFsItem({
       id: app.id,
@@ -9818,6 +9821,8 @@ function applyOsProfile(theme){
 
 function applyOsTheme(){
   const current = getCurrentOsThemeChoice();
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
+  if(current !== 'blissaqua' && state.windows && state.windows.has('ical') && typeof closeApp === 'function') closeApp('ical');
   const theme = current === 'bliss98' ? 'bliss98' : 'blissos';
   state.settings.theme = theme;
   state.settings.blissosAqua = current === 'blissaqua';
@@ -10224,6 +10229,12 @@ function applyArtState(winEl){
   win.classList.toggle('art-zoom-200', state.art.zoom === 200);
 }
 
+function isAppAvailableInCurrentTheme(appOrId){
+  const app = typeof appOrId === 'string' ? APPS.find(item => item.id === appOrId) : appOrId;
+  if(!app) return false;
+  return !app.onlyTheme || getCurrentOsThemeChoice() === app.onlyTheme;
+}
+
 function getAppById(id){
   return APPS.find(a => a.id === id) || null;
 }
@@ -10377,7 +10388,7 @@ function isDesktopVisibleItem(item){
   if(item.id !== 'vice-city' && (state.folders.games || []).includes(item.id)) return false;
   if(item.type === 'app'){
     const app = getAppById(item.appId || item.id);
-    return !!app && app.showOnDesktop !== false;
+    return !!app && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app);
   }
   if(item.type === 'virtual'){
     return !!getVirtualIconById(item.appId || item.id);
@@ -11652,7 +11663,7 @@ function getSeekerDesktopItems(){
 
 function getSeekerApplicationsItems(){
   const apps = APPS
-    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate')
+    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
   return apps.sort((a, b) => a.label.localeCompare(b.label));
@@ -11669,7 +11680,7 @@ function getSeekerDocumentsItems(){
 
 function getSeekerComputerHdItems(){
   const apps = APPS
-    .filter(app => app && app.id !== 'trash' && app.id !== 'dope-skate')
+    .filter(app => app && app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
   const fsItems = Object.values(state.fs.items || {})
@@ -11715,7 +11726,7 @@ function getSeekerTrashItems(){
 function getSeekerFolderItems(folderId){
   const folder = getFsItem(folderId);
   if(!folder || folder.type !== 'folder' || state.trash.has(folder.id)) return [];
-  const orderedIds = APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+  const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
     .concat(VIRTUAL_ICONS.map(v => v.id));
   const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
   const items = getRenderableFsChildren(folderId)
@@ -12893,7 +12904,8 @@ function installLongPress(el, getTarget){
           'app.games': 'Games',
           'app.videos': 'Videos',
           'app.about': 'About',
-          'app.contact': 'Contact',
+          'app.ical': 'iCal',
+          'app.contact': 'Contacts',
           'app.diev': 'DIEV',
           'app.settings': 'Settings',
           'app.poetry': 'Poetry',
@@ -13594,7 +13606,8 @@ function installLongPress(el, getTarget){
           'app.games': 'Jogos',
           'app.videos': 'Vídeos',
           'app.about': 'Sobre',
-          'app.contact': 'Contato',
+          'app.ical': 'iCal',
+          'app.contact': 'Contatos',
           'app.diev': 'DIEV',
           'app.settings': 'Configurações',
           'app.poetry': 'Poesias',
@@ -14312,6 +14325,7 @@ function installLongPress(el, getTarget){
         state.lang = (lang === 'pt') ? 'pt' : 'en';
         safeStorage.setItem('bliss98_lang', state.lang);
         applyI18n();
+        if(typeof refreshICalDynamicIconInstances === 'function') refreshICalDynamicIconInstances();
         if(state.games.view === 'list' && state.windows.has('games')) renderGamesWindow();
       }
       
@@ -14977,7 +14991,7 @@ function installLongPress(el, getTarget){
         }
 
         if(action === 'global:newWindow'){
-          const options = APPS.filter(a => a.showInStart !== false).map(a => ({ value: a.id, label: t(a.titleKey) }));
+          const options = APPS.filter(a => a.showInStart !== false && isAppAvailableInCurrentTheme(a)).map(a => ({ value: a.id, label: t(a.titleKey) }));
           showSelectDialog({
             titleKey: 'dialog.newWindow.title',
             descKey: 'dialog.newWindow.desc',
@@ -15700,6 +15714,7 @@ function installLongPress(el, getTarget){
         { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false },
         { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/icons/Videos.png' },
         { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/icons/About.png' },
+        { id:'ical', titleKey:'app.ical', icon:'ical', iconFile:'./assets/al%20images/iCal%20icon.png', onlyTheme:'blissaqua' },
         { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png' },
         { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/icons/DIEV.png' },
         { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/icons/Settings.png' },
@@ -17060,6 +17075,7 @@ Eu sou o buffalo branco extinto`
             <img class="pixel" src="./assets/gifs/smilehue.gif" alt="smile hue gif" style="display:block; width:min(100%, 280px); height:auto;" loading="lazy" />
           </div>
         `,
+        ical: () => renderICalApp(),
         diev: () => `
           <p class="tiny" data-i18n="diev.instagramTitle">${t('diev.instagramTitle')}</p>
           <div class="clothes-grid" id="dievInstagramGrid"></div>
@@ -17656,6 +17672,870 @@ function getDisplayTime(){
   return `${h}:${mm} ${suffix}`;
 }
       function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+/* ===== Module: 09-contacts.js ===== */
+const CONTACT_BOOK_STORAGE_KEY = 'bliss98_contacts_book_v1';
+const CONTACT_BOOK_DATA_VERSION = 2;
+const contactBookUi = {
+  selectedId:null,
+  view:'all',
+  layout:'list',
+  search:'',
+  editingId:null,
+  draft:null,
+};
+
+function contactBookText(pt, en){
+  return state.lang === 'pt' ? pt : en;
+}
+
+function createArtistContactRecords(){
+  return [
+    {
+      id:'diev', firstName:'DIEV', organization:'', phoneLabel:'main', phone:'', email:'die.versonbusiness@gmail.com', emailLabel:'business',
+      website:'', instagram:'https://www.instagram.com/die.verson/', x:'https://x.com/DIE_VERSON',
+      street:'', city:'', region:'', postal:'', country:'', note:'Music, Designer, Video', favorite:true,
+    },
+    {
+      id:'artist-yasmin', firstName:'Yasmin', organization:'', phoneLabel:'main', phone:'', email:'', emailLabel:'work',
+      website:'', instagram:'https://www.instagram.com/yasminsaccol/', x:'',
+      street:'', city:'', region:'', postal:'', country:'', note:'Fashion, Video', favorite:false,
+    },
+    {
+      id:'artist-rafa', firstName:'Rafa', organization:'', phoneLabel:'main', phone:'', email:'', emailLabel:'work',
+      website:'', instagram:'https://www.instagram.com/rafacamponogara/', x:'',
+      street:'', city:'', region:'', postal:'', country:'', note:'Tattoo', favorite:false,
+    },
+    {
+      id:'artist-raffz', firstName:'Raffz', organization:'', phoneLabel:'main', phone:'', email:'', emailLabel:'work',
+      website:'', instagram:'https://www.instagram.com/raffzzz_mafu/', x:'',
+      street:'', city:'', region:'', postal:'', country:'', note:'Fashion', favorite:false,
+    },
+    {
+      id:'artist-sujeirapermanente', firstName:'Sujeirapermanente', organization:'', phoneLabel:'main', phone:'', email:'', emailLabel:'work',
+      website:'', instagram:'https://www.instagram.com/sujeirapermanente?stkn=MTdraWh3aHhpN2FxeQ==', x:'',
+      street:'', city:'', region:'', postal:'', country:'', note:'Music, Painter, Drawings', favorite:false,
+    },
+  ];
+}
+
+function createDefaultContactBook(){
+  return {
+    selectedId:'diev',
+    contacts:[
+      {
+        id:'apple-inc', organization:'Apple Inc.', phoneLabel:'main', phone:'1-800-MY-APPLE',
+        email:'', emailLabel:'work', website:'https://www.apple.com', instagram:'', x:'',
+        street:'1 Infinite Loop', city:'Cupertino', region:'CA', postal:'95014', country:'United States', note:'', favorite:false,
+      },
+      {
+        id:'bliss', organization:'BLISS', phoneLabel:'main', phone:'', email:'', emailLabel:'work',
+        website:'', instagram:'https://www.instagram.com/blissworldweb/', x:'',
+        street:'', city:'', region:'', postal:'', country:'', note:'', favorite:false,
+      },
+    ].concat(createArtistContactRecords()),
+  };
+}
+
+function normalizeContactRecord(raw, index){
+  if(!raw || typeof raw !== 'object') return null;
+  const fields = ['firstName','lastName','organization','jobTitle','phoneLabel','phone','emailLabel','email','website','instagram','x','street','city','region','postal','country','note'];
+  const contact = { id:String(raw.id || `contact-${index + 1}`), favorite:!!raw.favorite };
+  fields.forEach(key => contact[key] = String(raw[key] == null ? '' : raw[key]).slice(0, 3000));
+  return contact;
+}
+
+function loadContactBookData(){
+  try{
+    const raw = safeStorage.getItem(CONTACT_BOOK_STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.contacts)){
+        const version = Number(parsed.version) || 1;
+        const book = {
+          selectedId:String(parsed.selectedId || ''),
+          contacts:parsed.contacts.map(normalizeContactRecord).filter(Boolean),
+        };
+        let changed = false;
+        createArtistContactRecords().forEach(seed=>{
+          const existing = book.contacts.find(contact => contact.id === seed.id);
+          if(!existing){
+            book.contacts.push(normalizeContactRecord(seed, book.contacts.length));
+            changed = true;
+          } else if(version < CONTACT_BOOK_DATA_VERSION){
+            existing.note = seed.note;
+            if(!existing.instagram) existing.instagram = seed.instagram;
+            changed = true;
+          }
+        });
+        if(version < CONTACT_BOOK_DATA_VERSION){
+          book.contacts.forEach(contact=>{
+            const isDiev = contact.id === 'diev';
+            if(contact.favorite !== isDiev) changed = true;
+            contact.favorite = isDiev;
+          });
+          book.selectedId = book.contacts.some(contact => contact.id === 'diev') ? 'diev' : (book.contacts[0]?.id || '');
+          changed = true;
+        }
+        if(changed) saveContactBookData(book);
+        return book;
+      }
+    }
+  }catch(_){ }
+  return createDefaultContactBook();
+}
+
+function saveContactBookData(book){
+  try{
+    safeStorage.setItem(CONTACT_BOOK_STORAGE_KEY, JSON.stringify({
+      version:CONTACT_BOOK_DATA_VERSION,
+      selectedId:book.selectedId || '',
+      contacts:Array.isArray(book.contacts) ? book.contacts : [],
+    }));
+  }catch(_){ }
+}
+
+function getContactBookName(contact){
+  if(!contact) return contactBookText('Novo Contato', 'New Contact');
+  const name = [contact.firstName, contact.lastName].filter(Boolean).join(' ').trim();
+  return name || contact.organization || contactBookText('Novo Contato', 'New Contact');
+}
+
+function getContactBookSearchText(contact){
+  return Object.values(contact || {}).filter(value => typeof value === 'string').join(' ').toLocaleLowerCase();
+}
+
+function getContactBookInitials(contact){
+  const label = getContactBookName(contact);
+  return label.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase() || '?';
+}
+
+function getContactBookUrl(value){
+  const input = String(value || '').trim();
+  if(!input) return '';
+  try{
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(input) ? input : `https://${input}`);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  }catch(_){ return ''; }
+}
+
+function sortContactBookContacts(contacts){
+  return contacts.slice().sort((a, b)=>
+    getContactBookName(a).localeCompare(getContactBookName(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id)
+  );
+}
+
+function renderContactBookRows(book){
+  const sorted = sortContactBookContacts(book.contacts);
+  const filtered = sorted.filter(contact => contactBookUi.view !== 'favorites' || contact.favorite);
+  if(!filtered.length){
+    return `<div class="contact-book-empty-list">${contactBookUi.view === 'favorites' ? contactBookText('Nenhum favorito ainda.', 'No favorites yet.') : contactBookText('Nenhum contato.', 'No contacts yet.')}</div>`;
+  }
+  return filtered.map(contact=>{
+    const selected = contact.id === contactBookUi.selectedId;
+    const company = !!contact.organization && contact.organization !== getContactBookName(contact);
+    return `
+      <button class="contact-book-row${selected ? ' is-selected' : ''}" type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" data-contact-id="${escapeHTML(contact.id)}" data-search="${escapeHTML(getContactBookSearchText(contact))}">
+        <span class="contact-book-row-avatar" aria-hidden="true">${escapeHTML(getContactBookInitials(contact))}</span>
+        <span class="contact-book-row-copy"><strong>${escapeHTML(getContactBookName(contact))}</strong>${company ? `<small>${escapeHTML(contact.organization)}</small>` : ''}</span>
+        ${contact.favorite ? '<span class="contact-book-row-star" aria-label="Favorite">★</span>' : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+function renderContactBookLinkRow(label, value, kind){
+  if(!value) return '';
+  let href = '';
+  if(kind === 'email') href = `mailto:${encodeURIComponent(value)}`;
+  else if(kind === 'phone') href = `tel:${value.replace(/[^0-9+]/g, '')}`;
+  else href = getContactBookUrl(value);
+  const rendered = href
+    ? `<a href="${escapeHTML(href)}" ${kind === 'url' ? 'target="_blank" rel="noopener noreferrer"' : ''}>${escapeHTML(value)}</a>`
+    : `<span>${escapeHTML(value)}</span>`;
+  return `<div class="contact-book-field"><span class="contact-book-field-label">${escapeHTML(label)}</span><div class="contact-book-field-value">${rendered}</div></div>`;
+}
+
+function renderContactBookAddress(contact){
+  const lines = [contact.street, [contact.city, contact.region, contact.postal].filter(Boolean).join(' '), contact.country].filter(Boolean);
+  if(!lines.length) return '';
+  return `<div class="contact-book-field contact-book-address"><span class="contact-book-field-label">${contactBookText('endereço', 'work')}</span><div class="contact-book-field-value">${lines.map(escapeHTML).join('<br>')}</div></div>`;
+}
+
+function renderContactBookDetail(contact){
+  if(!contact){
+    return `<div class="contact-book-empty-detail"><strong>${contactBookText('Seu livro de contatos', 'Your Contacts')}</strong><span>${contactBookText('Crie um contato para começar.', 'Create a contact to get started.')}</span></div>`;
+  }
+  const name = getContactBookName(contact);
+  const subtitle = contact.organization && contact.organization !== name ? contact.organization : contact.jobTitle;
+  return `
+    <div class="contact-book-detail" data-contact-selected="${escapeHTML(contact.id)}">
+      <header class="contact-book-detail-header">
+        <div class="contact-book-avatar" aria-hidden="true">${escapeHTML(getContactBookInitials(contact))}</div>
+        <div class="contact-book-detail-title"><h2>${escapeHTML(name)}</h2>${subtitle ? `<p>${escapeHTML(subtitle)}</p>` : ''}</div>
+        <button class="contact-book-favorite${contact.favorite ? ' is-favorite' : ''}" type="button" data-contact-action="favorite" title="${contactBookText('Alternar favorito', 'Toggle favorite')}" aria-label="${contactBookText('Alternar favorito', 'Toggle favorite')}" aria-pressed="${contact.favorite ? 'true' : 'false'}">${contact.favorite ? '★' : '☆'}</button>
+      </header>
+      <div class="contact-book-fields">
+        ${renderContactBookLinkRow(contact.phoneLabel || 'main', contact.phone, 'phone')}
+        ${renderContactBookLinkRow(contact.emailLabel || 'email', contact.email, 'email')}
+        ${renderContactBookLinkRow('homepage', contact.website, 'url')}
+        ${renderContactBookLinkRow('Instagram', contact.instagram, 'url')}
+        ${renderContactBookLinkRow('X', contact.x, 'url')}
+        ${renderContactBookAddress(contact)}
+        ${contact.note ? `<div class="contact-book-note"><span class="contact-book-field-label">${contactBookText('nota', 'note')}</span><p>${escapeHTML(contact.note).replace(/\n/g, '<br>')}</p></div>` : ''}
+      </div>
+      <footer class="contact-book-detail-actions">
+        <button class="contact-book-button" type="button" data-contact-action="edit">${contactBookText('Editar', 'Edit')}</button>
+        <button class="contact-book-button" type="button" data-contact-action="share">${contactBookText('Compartilhar', 'Share')}</button>
+        <button class="contact-book-delete" type="button" data-contact-action="delete" title="${contactBookText('Apagar contato', 'Delete contact')}" aria-label="${contactBookText('Apagar contato', 'Delete contact')}">×</button>
+      </footer>
+    </div>
+  `;
+}
+
+function contactBookInput(name, label, value, options = {}){
+  const multiline = options.multiline === true;
+  const type = options.type || 'text';
+  const placeholder = options.placeholder || '';
+  const input = multiline
+    ? `<textarea name="${name}" rows="${options.rows || 2}" placeholder="${escapeHTML(placeholder)}">${escapeHTML(value || '')}</textarea>`
+    : `<input name="${name}" type="${type}" value="${escapeHTML(value || '')}" placeholder="${escapeHTML(placeholder)}" autocomplete="${options.autocomplete || 'off'}" />`;
+  return `<label class="contact-book-input contact-book-input-${name}"><span>${escapeHTML(label)}</span>${input}</label>`;
+}
+
+function renderContactBookEditor(contact, isNew){
+  const value = contact || {};
+  return `
+    <form class="contact-book-edit-form" data-contact-form>
+      <div class="contact-book-edit-heading">${contactBookText(isNew ? 'Novo Contato' : 'Editar Contato', isNew ? 'New Contact' : 'Edit Contact')}</div>
+      <div class="contact-book-edit-grid">
+        ${contactBookInput('firstName', contactBookText('nome', 'first'), value.firstName)}
+        ${contactBookInput('lastName', contactBookText('sobrenome', 'last'), value.lastName)}
+        ${contactBookInput('organization', contactBookText('empresa', 'company'), value.organization)}
+        ${contactBookInput('jobTitle', contactBookText('cargo', 'title'), value.jobTitle)}
+        ${contactBookInput('phoneLabel', contactBookText('rótulo do telefone', 'phone label'), value.phoneLabel || 'main')}
+        ${contactBookInput('phone', contactBookText('telefone', 'phone'), value.phone, { type:'tel', autocomplete:'tel' })}
+        ${contactBookInput('emailLabel', contactBookText('rótulo do e-mail', 'email label'), value.emailLabel || 'work')}
+        ${contactBookInput('email', contactBookText('e-mail', 'email'), value.email, { type:'email', autocomplete:'email' })}
+        ${contactBookInput('website', 'homepage', value.website, { autocomplete:'url', placeholder:'https://' })}
+        ${contactBookInput('instagram', 'Instagram', value.instagram, { autocomplete:'url', placeholder:'https://' })}
+        ${contactBookInput('x', 'X', value.x, { autocomplete:'url', placeholder:'https://' })}
+        ${contactBookInput('street', contactBookText('rua', 'street'), value.street)}
+        ${contactBookInput('city', contactBookText('cidade', 'city'), value.city)}
+        ${contactBookInput('region', contactBookText('estado', 'state'), value.region)}
+        ${contactBookInput('postal', contactBookText('CEP', 'postal code'), value.postal)}
+        ${contactBookInput('country', contactBookText('país', 'country'), value.country)}
+        ${contactBookInput('note', contactBookText('nota', 'note'), value.note, { multiline:true, rows:3 })}
+      </div>
+      <div class="contact-book-form-error" data-contact-form-error role="status" hidden></div>
+      <footer class="contact-book-detail-actions contact-book-edit-actions">
+        <button class="contact-book-button is-primary" type="submit">${contactBookText('Salvar', 'Save')}</button>
+        <button class="contact-book-button" type="button" data-contact-action="cancel">${contactBookText('Cancelar', 'Cancel')}</button>
+        ${!isNew ? `<button class="contact-book-delete" type="button" data-contact-action="delete" title="${contactBookText('Apagar contato', 'Delete contact')}" aria-label="${contactBookText('Apagar contato', 'Delete contact')}">×</button>` : ''}
+      </footer>
+    </form>
+  `;
+}
+
+function renderContactBookContent(){
+  const book = loadContactBookData();
+  const sorted = sortContactBookContacts(book.contacts);
+  if(!contactBookUi.selectedId || !book.contacts.some(contact => contact.id === contactBookUi.selectedId)){
+    contactBookUi.selectedId = book.selectedId && book.contacts.some(contact => contact.id === book.selectedId)
+      ? book.selectedId
+      : (sorted[0]?.id || null);
+  }
+  const selected = book.contacts.find(contact => contact.id === contactBookUi.selectedId) || null;
+  let detail = renderContactBookDetail(selected);
+  if(contactBookUi.editingId){
+    const draft = contactBookUi.editingId === 'new'
+      ? contactBookUi.draft
+      : book.contacts.find(contact => contact.id === contactBookUi.editingId);
+    detail = renderContactBookEditor(draft, contactBookUi.editingId === 'new');
+  }
+  const title = contactBookUi.view === 'favorites' ? contactBookText('Favoritos', 'Favorites') : contactBookText('Todos os Contatos', 'All Contacts');
+  return `
+    <div class="contact-book" data-contact-book data-view="${contactBookUi.layout}" data-group="${contactBookUi.view}">
+      <div class="contact-book-window-controls title-controls" aria-label="${contactBookText('Controles da janela', 'Window controls')}">
+        <button class="wctl bevel" type="button" title="${contactBookText('Fechar', 'Close')}" aria-label="${contactBookText('Fechar', 'Close')}" data-action="close">×</button>
+        <button class="wctl bevel" type="button" title="${contactBookText('Minimizar', 'Minimize')}" aria-label="${contactBookText('Minimizar', 'Minimize')}" data-action="min">_</button>
+        <button class="wctl bevel" type="button" title="${contactBookText('Maximizar', 'Maximize')}" aria-label="${contactBookText('Maximizar', 'Maximize')}" data-action="max">&#x25A1;</button>
+      </div>
+      <div class="contact-book-window-drag-handle" data-drag="1" aria-hidden="true"></div>
+      <section class="contact-book-left-page" aria-label="${contactBookText('Lista de contatos', 'Contacts list')}">
+        <header class="contact-book-left-header">
+          <h1 data-contact-list-title>${title}</h1>
+          <div class="contact-book-search"><span aria-hidden="true">⌕</span><input type="search" data-contact-search value="${escapeHTML(contactBookUi.search)}" placeholder="${contactBookText('Buscar', 'Search')}" aria-label="${contactBookText('Buscar contatos', 'Search contacts')}" /></div>
+        </header>
+        <div class="contact-book-list" role="listbox" aria-label="${contactBookText('Contatos', 'Contacts')}">${renderContactBookRows(book)}<div class="contact-book-no-results" data-contact-no-results hidden>${contactBookText('Nenhum resultado.', 'No results found.')}</div></div>
+        <footer class="contact-book-list-footer">
+          <div class="contact-book-view-switch" role="group" aria-label="${contactBookText('Visualização', 'View')}" >
+            <button type="button" data-contact-layout="list" class="${contactBookUi.layout === 'list' ? 'is-active' : ''}" aria-pressed="${contactBookUi.layout === 'list'}" title="${contactBookText('Lista', 'List view')}">☷</button>
+            <button type="button" data-contact-layout="cards" class="${contactBookUi.layout === 'cards' ? 'is-active' : ''}" aria-pressed="${contactBookUi.layout === 'cards'}" title="${contactBookText('Cartões', 'Card view')}">▣</button>
+          </div>
+          <span class="contact-book-count" data-contact-count>${book.contacts.length} ${contactBookText('contatos', 'contacts')}</span>
+          <button class="contact-book-add" type="button" data-contact-action="new" title="${contactBookText('Novo contato', 'New contact')}" aria-label="${contactBookText('Novo contato', 'New contact')}">+</button>
+        </footer>
+      </section>
+      <section class="contact-book-right-page" aria-label="${contactBookText('Ficha do contato', 'Contact card')}">
+        <nav class="contact-book-groups" aria-label="${contactBookText('Grupos', 'Groups')}">
+          <button type="button" data-contact-view="all" class="${contactBookUi.view === 'all' ? 'is-active' : ''}">${contactBookText('Todos', 'All')}</button>
+          <button type="button" data-contact-view="favorites" class="${contactBookUi.view === 'favorites' ? 'is-active' : ''}">★ ${contactBookText('Favoritos', 'Favorites')}</button>
+        </nav>
+        <div class="contact-book-detail-wrap" data-contact-detail>${detail}</div>
+      </section>
+    </div>
+  `;
+}
+
+function renderContactBookInto(winEl){
+  const content = winEl && winEl.querySelector('.content');
+  if(!content) return;
+  content.innerHTML = renderContactBookContent();
+  updateContactBookFilter(content.querySelector('[data-contact-book]'));
+}
+
+function updateContactBookFilter(root){
+  if(!root) return;
+  const query = contactBookUi.search.trim().toLocaleLowerCase();
+  let visible = 0;
+  root.querySelectorAll('.contact-book-row').forEach(row=>{
+    const show = (!query || (row.dataset.search || '').includes(query));
+    row.hidden = !show;
+    if(show) visible += 1;
+  });
+  const noResults = root.querySelector('[data-contact-no-results]');
+  if(noResults) noResults.hidden = visible !== 0 || !query;
+  const count = root.querySelector('[data-contact-count]');
+  if(count) count.textContent = `${visible} ${contactBookText('contatos', 'contacts')}`;
+}
+
+function resetContactBookToDIEV(winEl){
+  const book = loadContactBookData();
+  contactBookUi.selectedId = book.contacts.some(contact => contact.id === 'diev')
+    ? 'diev'
+    : (sortContactBookContacts(book.contacts)[0]?.id || null);
+  contactBookUi.view = 'all';
+  contactBookUi.search = '';
+  contactBookUi.editingId = null;
+  contactBookUi.draft = null;
+  book.selectedId = contactBookUi.selectedId;
+  saveContactBookData(book);
+  if(winEl) renderContactBookInto(winEl);
+}
+
+function bindContactBookWindow(winEl){
+  const content = winEl && winEl.querySelector('.content');
+  if(!content || content.dataset.contactBookBound === '1') return;
+  content.dataset.contactBookBound = '1';
+  resetContactBookToDIEV(winEl);
+  content.addEventListener('input', event=>{
+    const search = event.target.closest('[data-contact-search]');
+    if(search){
+      contactBookUi.search = search.value;
+      updateContactBookFilter(content);
+    }
+  });
+  content.addEventListener('click', event=>{
+    const row = event.target.closest('.contact-book-row[data-contact-id]');
+    if(row){
+      const book = loadContactBookData();
+      contactBookUi.selectedId = row.dataset.contactId;
+      contactBookUi.editingId = null;
+      contactBookUi.draft = null;
+      book.selectedId = contactBookUi.selectedId;
+      saveContactBookData(book);
+      renderContactBookInto(winEl);
+      return;
+    }
+    const layout = event.target.closest('[data-contact-layout]');
+    if(layout){
+      contactBookUi.layout = layout.dataset.contactLayout === 'cards' ? 'cards' : 'list';
+      renderContactBookInto(winEl);
+      return;
+    }
+    const view = event.target.closest('[data-contact-view]');
+    if(view){
+      contactBookUi.view = view.dataset.contactView === 'favorites' ? 'favorites' : 'all';
+      renderContactBookInto(winEl);
+      return;
+    }
+    const actionButton = event.target.closest('[data-contact-action]');
+    if(!actionButton) return;
+    const action = actionButton.dataset.contactAction;
+    const book = loadContactBookData();
+    const selected = book.contacts.find(contact => contact.id === contactBookUi.selectedId) || null;
+    if(action === 'new'){
+      contactBookUi.view = 'all';
+      contactBookUi.search = '';
+      contactBookUi.editingId = 'new';
+      contactBookUi.draft = normalizeContactRecord({ id:`contact-${Date.now().toString(36)}`, phoneLabel:'main', emailLabel:'work' }, 0);
+      renderContactBookInto(winEl);
+      requestAnimationFrame(()=>winEl.querySelector('[name="firstName"]')?.focus());
+    } else if(action === 'edit' && selected){
+      contactBookUi.editingId = selected.id;
+      contactBookUi.draft = { ...selected };
+      renderContactBookInto(winEl);
+      requestAnimationFrame(()=>winEl.querySelector('[name="firstName"]')?.focus());
+    } else if(action === 'cancel'){
+      contactBookUi.editingId = null;
+      contactBookUi.draft = null;
+      renderContactBookInto(winEl);
+    } else if(action === 'favorite' && selected){
+      selected.favorite = !selected.favorite;
+      book.selectedId = selected.id;
+      saveContactBookData(book);
+      renderContactBookInto(winEl);
+    } else if(action === 'delete' && selected){
+      const confirmed = window.confirm(contactBookText(`Apagar ${getContactBookName(selected)}?`, `Delete ${getContactBookName(selected)}?`));
+      if(!confirmed) return;
+      book.contacts = book.contacts.filter(contact => contact.id !== selected.id);
+      contactBookUi.selectedId = sortContactBookContacts(book.contacts)[0]?.id || null;
+      contactBookUi.search = '';
+      contactBookUi.editingId = null;
+      contactBookUi.draft = null;
+      book.selectedId = contactBookUi.selectedId;
+      saveContactBookData(book);
+      renderContactBookInto(winEl);
+    } else if(action === 'share' && selected){
+      exportContactBookVCard(selected);
+    }
+  });
+  content.addEventListener('submit', event=>{
+    const form = event.target.closest('[data-contact-form]');
+    if(!form) return;
+    event.preventDefault();
+    const formData = new FormData(form);
+    const fields = {};
+    formData.forEach((value, key)=> fields[key] = String(value).trim());
+    const draft = contactBookUi.draft || {};
+    const nameExists = fields.firstName || fields.lastName || fields.organization;
+    const error = form.querySelector('[data-contact-form-error]');
+    if(!nameExists){
+      if(error){
+        error.hidden = false;
+        error.textContent = contactBookText('Informe um nome ou uma empresa para salvar.', 'Enter a name or company before saving.');
+      }
+      form.querySelector('[name="firstName"]')?.focus();
+      return;
+    }
+    const contact = normalizeContactRecord({ ...draft, ...fields, id:draft.id || `contact-${Date.now().toString(36)}` }, 0);
+    const book = loadContactBookData();
+    const existingIndex = book.contacts.findIndex(item => item.id === contactBookUi.editingId);
+    if(existingIndex >= 0) book.contacts[existingIndex] = contact;
+    else book.contacts.push(contact);
+    book.selectedId = contact.id;
+    contactBookUi.selectedId = contact.id;
+    contactBookUi.editingId = null;
+    contactBookUi.draft = null;
+    saveContactBookData(book);
+    renderContactBookInto(winEl);
+  });
+}
+
+function exportContactBookVCard(contact){
+  const clean = value => String(value || '').replace(/[\r\n,;]/g, ' ').trim();
+  const displayName = getContactBookName(contact);
+  const lines = [
+    'BEGIN:VCARD', 'VERSION:3.0', `FN:${clean(displayName)}`,
+    `N:${clean(contact.lastName)};${clean(contact.firstName)};;;`,
+  ];
+  if(contact.organization) lines.push(`ORG:${clean(contact.organization)}`);
+  if(contact.jobTitle) lines.push(`TITLE:${clean(contact.jobTitle)}`);
+  if(contact.phone) lines.push(`TEL;TYPE=${clean(contact.phoneLabel || 'main')}:${clean(contact.phone)}`);
+  if(contact.email) lines.push(`EMAIL;TYPE=${clean(contact.emailLabel || 'work')}:${clean(contact.email)}`);
+  ['website','instagram','x'].forEach(key=>{
+    const url = getContactBookUrl(contact[key]);
+    if(url) lines.push(`URL:${url}`);
+  });
+  if(contact.street || contact.city || contact.country){
+    lines.push(`ADR;TYPE=work:;;${clean(contact.street)};${clean(contact.city)};${clean(contact.region)};${clean(contact.postal)};${clean(contact.country)}`);
+  }
+  if(contact.note) lines.push(`NOTE:${clean(contact.note)}`);
+  lines.push('END:VCARD');
+  const blob = new Blob([lines.join('\r\n')], { type:'text/vcard;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${displayName.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'contact'}.vcf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+CONTENT.contact = renderContactBookContent;
+
+/* ===== Module: 10-ical.js ===== */
+/* Mac OS X Lion iCal recreation, isolated to Bliss Aqua. */
+let icalRuntime = null;
+let icalIconDateState = null;
+let icalIconDateTimer = 0;
+let icalIconDateObserverReady = false;
+const ICAL_STORAGE_KEY = 'bliss98_ical_v1';
+const ICAL_COLORS = ['#83b7da','#94c47c','#d38b83','#d8b46c','#ad8bc0','#6bb7ae','#d28cae','#8e9aa9'];
+const ICAL_ICON_MONTHS = {
+  en:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],
+  pt:['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ']
+};
+const ICAL_WORDS = {
+  en:{calendars:'Calendars',add:'Add',day:'Day',week:'Week',month:'Month',year:'Year',today:'Today',previous:'Previous',next:'Next',search:'Search',allDay:'all-day events',reminders:'Reminders',newEvent:'New Event',title:'Title',date:'Date',start:'Start',end:'End',calendar:'Calendar',location:'Location',notes:'Notes',url:'URL',alert:'Alert',none:'None',atTime:'At time of event',fiveMin:'5 minutes before',fifteenMin:'15 minutes before',oneHour:'1 hour before',allDayEvent:'All-day',repeat:'Repeat',never:'Never',daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',every:'Every',until:'Until',save:'Save',cancel:'Cancel',delete:'Delete',edit:'Edit',duplicate:'Duplicate',home:'Home',work:'Work',noEvents:'No events scheduled',newCalendar:'New Calendar',defaultCalendar:'Default calendar',manageCalendars:'Manage calendars',newReminder:'New Reminder',emptySearch:'No matching events',scope:'Apply to',occurrence:'This occurrence',future:'This and future',series:'Entire series',deleteCalendar:'Delete this calendar?',moveEvents:'Its events will be moved to another calendar.',weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],confirmDelete:'Delete this event?',eventError:'Choose an end time after the start time.',calendarName:'Calendar name',reminderTitle:'Reminder'},
+  pt:{calendars:'Calendários',add:'Adicionar',day:'Dia',week:'Semana',month:'Mês',year:'Ano',today:'Hoje',previous:'Anterior',next:'Próximo',search:'Buscar',allDay:'eventos de dia inteiro',reminders:'Lembretes',newEvent:'Novo evento',title:'Título',date:'Data',start:'Início',end:'Fim',calendar:'Calendário',location:'Local',notes:'Notas',url:'URL',alert:'Alerta',none:'Nenhum',atTime:'No horário do evento',fiveMin:'5 minutos antes',fifteenMin:'15 minutos antes',oneHour:'1 hora antes',allDayEvent:'Dia inteiro',repeat:'Repetir',never:'Nunca',daily:'Diariamente',weekly:'Semanalmente',monthly:'Mensalmente',yearly:'Anualmente',every:'A cada',until:'Até',save:'Salvar',cancel:'Cancelar',delete:'Excluir',edit:'Editar',duplicate:'Duplicar',home:'Casa',work:'Trabalho',noEvents:'Nenhum evento agendado',newCalendar:'Novo calendário',defaultCalendar:'Calendário padrão',manageCalendars:'Gerenciar calendários',newReminder:'Novo lembrete',emptySearch:'Nenhum evento encontrado',scope:'Aplicar a',occurrence:'Esta ocorrência',future:'Esta e as próximas',series:'Série inteira',deleteCalendar:'Excluir este calendário?',moveEvents:'Os eventos serão movidos para outro calendário.',weekdays:['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],months:['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],confirmDelete:'Excluir este evento?',eventError:'Escolha um horário final posterior ao início.',calendarName:'Nome do calendário',reminderTitle:'Lembrete'}
+};
+function icalT(key){const l=String(state.lang||'en').toLowerCase().startsWith('pt')?'pt':'en';return ICAL_WORDS[l][key]||ICAL_WORDS.en[key]||key;}
+function icalLocale(){return String(state.lang||'en').toLowerCase().startsWith('pt')?'pt-BR':'en-US';}
+function icalEsc(v){return escapeHTML(String(v==null?'':v));}
+function readICalIconDate(){
+  const now=new Date(),language=String(state.lang||'en').toLowerCase().startsWith('pt')?'pt':'en';
+  return {key:now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate(),language,month:ICAL_ICON_MONTHS[language][now.getMonth()],day:String(now.getDate())};
+}
+function updateICalDynamicIconNodes(date){
+  document.querySelectorAll('[data-ical-dynamic-icon]').forEach(svg=>{
+    const month=svg.querySelector('[data-ical-icon-month]'),day=svg.querySelector('[data-ical-icon-day]');
+    if(month)month.textContent=date.month;
+    if(day)day.textContent=date.day;
+    svg.setAttribute('aria-label',(svg.dataset.icalIconLabel||'iCal')+' '+date.month+' '+date.day);
+  });
+}
+function scheduleICalIconMidnightRefresh(){
+  clearTimeout(icalIconDateTimer);
+  const now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1);
+  icalIconDateTimer=setTimeout(refreshICalDynamicIconInstances,Math.max(1000,next.getTime()-now.getTime()));
+}
+function refreshICalDynamicIconInstances(){
+  const next=readICalIconDate();
+  if(!icalIconDateState||next.key!==icalIconDateState.key||next.language!==icalIconDateState.language){
+    icalIconDateState=next;
+    updateICalDynamicIconNodes(next);
+  }
+  if(!icalIconDateObserverReady){
+    icalIconDateObserverReady=true;
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshICalDynamicIconInstances();});
+    window.addEventListener('focus',refreshICalDynamicIconInstances);
+    window.addEventListener('pageshow',refreshICalDynamicIconInstances);
+  }
+  scheduleICalIconMidnightRefresh();
+}
+function getICalDynamicIconHtml(label,size=32){
+  if(!icalIconDateState)refreshICalDynamicIconInstances();
+  const date=icalIconDateState||readICalIconDate(),rawLabel=String(label||'iCal'),safeLabel=icalEsc(rawLabel),aria=icalEsc(rawLabel+' '+date.month+' '+date.day),iconSize=Math.max(1,Number(size)||32);
+  return '<svg class="pixel ical-dynamic-icon" data-app-id="ical" data-ical-dynamic-icon data-ical-icon-label="'+safeLabel+'" width="'+iconSize+'" height="'+iconSize+'" viewBox="0 0 512 512" role="img" aria-label="'+aria+'" draggable="false" focusable="false" style="display:block;pointer-events:none;overflow:visible;image-rendering:auto"><image href="./assets/al%20images/iCal%20icon.png" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/><text data-ical-icon-month x="137" y="210" transform="matrix(1,-0.16,0,1,0,0)" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="67" font-weight="300" letter-spacing="1.5" fill="#fffaf4" pointer-events="none">'+date.month+'</text><text data-ical-icon-day x="256" y="408" transform="matrix(1,-0.16,0,1,0,0)" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="215" font-weight="700" letter-spacing="-8" fill="#292929" pointer-events="none">'+date.day+'</text></svg>';
+}
+function icalKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+function icalDate(k){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(k||''));if(!m)return new Date();const d=new Date(0);d.setFullYear(+m[1],+m[2]-1,+m[3]);d.setHours(12,0,0,0);return d;}
+function icalValidDateKey(k){if(!/^\d{4}-\d\d-\d\d$/.test(String(k||'')))return false;return icalKey(icalDate(k))===k;}
+function icalValidTime(t){const m=/^(\d\d):(\d\d)$/.exec(String(t||''));return !!m&&+m[1]<24&&+m[2]<60;}
+function icalToday(){return icalKey(new Date());}
+function icalAddDays(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);x.setDate(x.getDate()+n);return x;}
+function icalAddMonths(d,n){const x=new Date(d.getFullYear(),d.getMonth(),1,12);x.setMonth(x.getMonth()+n);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0,12).getDate()));return x;}
+function icalDiff(a,b){return Math.round((icalDate(b)-icalDate(a))/86400000);}
+function icalStartWeek(d){const first=icalLocale()==='pt-BR'?1:0;return icalAddDays(d,-((d.getDay()-first+7)%7));}
+function icalFmtDate(k,opt){return new Intl.DateTimeFormat(icalLocale(),opt||{weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(icalDate(k));}
+function icalFmtTime(t){const p=String(t||'00:00').split(':').map(Number);return new Intl.DateTimeFormat(icalLocale(),{hour:'numeric',minute:'2-digit'}).format(new Date(2020,0,1,p[0]||0,p[1]||0));}
+function icalId(prefix){return prefix+'-'+(globalThis.crypto&&globalThis.crypto.randomUUID?globalThis.crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));}
+function icalDefaultData(){return {version:1,calendars:[{id:'home',name:icalT('home'),color:'#83b7da',visible:true},{id:'work',name:icalT('work'),color:'#94c47c',visible:true}],events:[],reminders:[],firedAlerts:[],preferences:{view:'day',date:icalToday(),defaultCalendarId:'home'},selectedCalendars:null};}
+function icalNormalize(data){
+  const def=icalDefaultData();if(!data||typeof data!=='object')return def;
+  const c=x=>x&&typeof x.id==='string'&&typeof x.name==='string'?{id:x.id.slice(0,100),name:x.name.slice(0,80),color:/^#[0-9a-f]{6}$/i.test(x.color||'')?x.color:'#83b7da',visible:x.visible!==false}:null;
+  const ev=x=>{
+    if(!x||typeof x.id!=='string'||typeof x.title!=='string'||!icalValidDateKey(x.startDate))return null;
+    const endDate=icalValidDateKey(x.endDate)&&x.endDate>=x.startDate?x.endDate:x.startDate,freq=['never','daily','weekly','monthly','yearly'].includes(x.recurrence?.freq)?x.recurrence.freq:'never';
+    return {...x,id:x.id.slice(0,100),title:x.title.slice(0,240),endDate,startTime:icalValidTime(x.startTime)?x.startTime:'09:00',endTime:icalValidTime(x.endTime)?x.endTime:'10:00',allDay:!!x.allDay,calendarId:String(x.calendarId||'home'),location:String(x.location||'').slice(0,200),notes:String(x.notes||'').slice(0,4000),url:String(x.url||'').slice(0,500),alert:[-1,0,5,15,60].includes(+x.alert)?+x.alert:-1,recurrence:{freq,interval:Math.max(1,Math.min(99,Number(x.recurrence?.interval)||1)),until:icalValidDateKey(x.recurrence?.until)?x.recurrence.until:''},exdates:Array.isArray(x.exdates)?x.exdates.filter(icalValidDateKey):[],overrides:x.overrides&&typeof x.overrides==='object'?x.overrides:{}};
+  };
+  const rem=x=>x&&typeof x.id==='string'&&typeof x.title==='string'?{...x,id:x.id.slice(0,100),title:x.title.slice(0,240),date:icalValidDateKey(x.date)?x.date:'',time:icalValidTime(x.time)?x.time:'',completed:!!x.completed,notes:String(x.notes||'').slice(0,2000)}:null;
+  const calendars=Array.isArray(data.calendars)?data.calendars.map(c).filter(Boolean):def.calendars;
+  const safeCalendars=calendars.length?calendars:def.calendars,calendarIds=new Set(safeCalendars.map(x=>x.id));
+  const events=(Array.isArray(data.events)?data.events.map(ev).filter(Boolean):[]).map(e=>({...e,calendarId:calendarIds.has(e.calendarId)?e.calendarId:safeCalendars[0].id}));
+  const reminders=(Array.isArray(data.reminders)?data.reminders.map(rem).filter(Boolean):[]).map(r=>({...r,calendarId:calendarIds.has(r.calendarId)?r.calendarId:safeCalendars[0].id}));
+  const defaultCalendarId=calendarIds.has(data.preferences?.defaultCalendarId)?data.preferences.defaultCalendarId:safeCalendars[0].id;
+  return {version:1,calendars:safeCalendars,events,reminders,firedAlerts:Array.isArray(data.firedAlerts)?data.firedAlerts.filter(x=>typeof x==='string').slice(-1000):[],preferences:{view:['day','week','month','year'].includes(data.preferences?.view)?data.preferences.view:'day',date:icalValidDateKey(data.preferences?.date)?data.preferences.date:icalToday(),defaultCalendarId},selectedCalendars:Array.isArray(data.selectedCalendars)?data.selectedCalendars.filter(id=>calendarIds.has(id)):null};
+}
+function icalLoad(){try{const raw=localStorage.getItem(ICAL_STORAGE_KEY);return raw?icalNormalize(JSON.parse(raw)):icalDefaultData();}catch(e){console.warn('iCal storage unavailable; using defaults.',e);return icalDefaultData();}}
+function icalSave(){if(!icalRuntime)return;icalRuntime.data.preferences.view=icalRuntime.view;icalRuntime.data.preferences.date=icalRuntime.date;try{localStorage.setItem(ICAL_STORAGE_KEY,JSON.stringify(icalRuntime.data));}catch(e){console.warn('iCal data could not be persisted.',e);}}
+function getICalIconSvg(){return '<img src="./assets/al%20images/iCal%20icon.png" draggable="false" alt="">';}
+function renderICalApp(){
+  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment" role="tablist"><button data-ical-view="day">'+icalT('day')+'</button><button data-ical-view="week">'+icalT('week')+'</button><button data-ical-view="month">'+icalT('month')+'</button><button data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
+}
+function icalCal(id){return icalRuntime.data.calendars.find(c=>c.id===id)||icalRuntime.data.calendars[0];}
+function icalVisible(){return new Set(icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id));}
+function icalMinutes(t){const p=String(t||'00:00').split(':').map(Number);return (p[0]||0)*60+(p[1]||0);}
+function icalOccurs(e,k){
+  if(k<e.startDate||(e.recurrence?.until&&k>e.recurrence.until)||(e.exdates||[]).includes(k))return false;
+  const f=e.recurrence?.freq||'never',n=Math.max(1,+e.recurrence?.interval||1),d=icalDiff(e.startDate,k),a=icalDate(e.startDate),b=icalDate(k);
+  if(f==='never')return k===e.startDate;
+  if(f==='daily')return d%n===0;
+  if(f==='weekly')return Math.floor(d/7)%n===0&&a.getDay()===b.getDay();
+  if(f==='monthly')return ((b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth())%n===0&&a.getDate()===b.getDate();
+  if(f==='yearly')return (b.getFullYear()-a.getFullYear())%n===0&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  return false;
+}
+function icalOccurrences(from,to){
+  const out=[],visible=icalVisible();
+  icalRuntime.data.events.forEach(e=>{
+    if(!visible.has(e.calendarId))return;
+    const span=Math.max(0,icalDiff(e.startDate,e.endDate)),begin=icalDate(from),end=icalDate(to);
+    const first=Math.max(0,icalDiff(e.startDate,icalKey(icalAddDays(begin,-span))));
+    let d=icalAddDays(icalDate(e.startDate),first),limit=Math.max(1,icalDiff(icalKey(d),to)+span+1);
+    for(let i=0;i<limit;i++,d=icalAddDays(d,1)){
+      const k=icalKey(d);if(k>to)break;if(!icalOccurs(e,k))continue;
+      const override=e.overrides?.[k]||{},actualStart=override.startDate||k,item={...e,...override,baseId:e.id,occurrenceDate:k,startDate:actualStart,endDate:override.endDate||icalKey(icalAddDays(icalDate(actualStart),span)),occurrenceId:e.id+'@'+k};
+      if(item.startDate<=to&&item.endDate>=from)out.push(item);
+    }
+    Object.keys(e.overrides||{}).forEach(k=>{if(out.some(item=>item.occurrenceId===e.id+'@'+k))return;const override=e.overrides[k],actualStart=override.startDate||k;if(actualStart>=from&&actualStart<=to&&icalOccurs(e,k)){const item={...e,...override,baseId:e.id,occurrenceDate:k,startDate:actualStart,endDate:override.endDate||icalKey(icalAddDays(icalDate(actualStart),span)),occurrenceId:e.id+'@'+k};out.push(item);}});
+  });
+  return out.sort((a,b)=>(a.startDate+a.startTime).localeCompare(b.startDate+b.startTime));
+}
+function icalWeekdays(){const labels=ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].weekdays,start=icalLocale()==='pt-BR'?1:0;return Array.from({length:7},(_,i)=>labels[(start+i)%7]);}
+function icalEventHtml(e){const c=icalCal(e.calendarId),selected=icalRuntime.selectedEvent?.id===e.baseId&&icalRuntime.selectedEvent?.date===e.occurrenceDate;return '<button class="ical-event '+(e.allDay?'is-all-day ':'')+(selected?'is-selected':'')+'" style="--ical-event:'+icalEsc(c?.color||'#83b7da')+'" data-event-ref="'+icalEsc(e.baseId)+'" data-event-date="'+icalEsc(e.occurrenceDate)+'" title="'+icalEsc(e.title)+'"><span>'+icalEsc(e.title)+'</span>'+(e.allDay?'':'<small>'+icalEsc(icalFmtTime(e._displayStartTime||e.startTime))+'</small>')+'<i data-event-resize></i></button>';}
+function icalMiniMonth(key){
+  const d=icalDate(key),start=icalStartWeek(new Date(d.getFullYear(),d.getMonth(),1,12));let html='<div class="ical-mini-month"><strong>'+icalEsc(ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].months[d.getMonth()])+' '+d.getFullYear()+'</strong><div>';
+  icalWeekdays().forEach(w=>html+='<span>'+w[0]+'</span>');
+  for(let i=0;i<42;i++){const x=icalAddDays(start,i),k=icalKey(x);html+='<button data-ical-date="'+k+'" class="'+(x.getMonth()!==d.getMonth()?'is-other ':'')+(k===key?'is-selected ':'')+(k===icalToday()?'is-today':'')+'">'+x.getDate()+'</button>';}
+  return html+'</div></div>';
+}
+function icalRange(view,d){
+  if(view==='month'){const s=icalStartWeek(new Date(d.getFullYear(),d.getMonth(),1,12));return [icalKey(s),icalKey(icalAddDays(s,41))];}
+  if(view==='week'){const s=icalStartWeek(d);return [icalKey(s),icalKey(icalAddDays(s,6))];}
+  if(view==='year')return [d.getFullYear()+'-01-01',d.getFullYear()+'-12-31'];
+  return [icalKey(d),icalKey(d)];
+}
+function icalMonthView(d){
+  const r=icalRange('month',d),events=icalOccurrences(r[0],r[1]),by=new Map(),first=icalStartWeek(new Date(d.getFullYear(),d.getMonth(),1,12));
+  events.forEach(e=>{for(let k=e.startDate;k<=e.endDate;k=icalKey(icalAddDays(icalDate(k),1))){if(!by.has(k))by.set(k,[]);by.get(k).push(e);if(k===e.endDate)break;}});
+  let html='<div class="ical-month-view"><div class="ical-month-weekdays">'+icalWeekdays().map(x=>'<div>'+icalEsc(x)+'</div>').join('')+'</div><div class="ical-month-cells">';
+  for(let i=0;i<42;i++){const x=icalAddDays(first,i),k=icalKey(x),items=by.get(k)||[];html+='<section class="ical-month-cell '+(x.getMonth()!==d.getMonth()?'is-other ':'')+(k===icalToday()?'is-today':'')+'" data-date="'+k+'"><button data-ical-date="'+k+'" class="ical-day-number">'+x.getDate()+'</button><div class="ical-cell-events">'+items.slice(0,4).map(icalEventHtml).join('')+(items.length>4?'<button data-ical-date="'+k+'" class="ical-more">+'+(items.length-4)+'</button>':'')+'</div></section>';}
+  return html+'</div></div>';
+}
+function icalLayoutOverlaps(items){
+  const sorted=items.slice().sort((a,b)=>icalMinutes(a.startTime)-icalMinutes(b.startTime)),groups=[];let current=null;
+  sorted.forEach(e=>{const start=icalMinutes(e.startTime),rawEnd=icalMinutes(e.endTime),end=Math.max(start+20,rawEnd>start?rawEnd:rawEnd+1440);if(!current||start>=current.end){current={items:[],end};groups.push(current);}current.items.push({event:e,start,end});current.end=Math.max(current.end,end);});
+  const placed=[];groups.forEach(group=>{const laneEnds=[];group.items.forEach(item=>{let lane=laneEnds.findIndex(end=>end<=item.start);if(lane<0)lane=laneEnds.length;laneEnds[lane]=item.end;item.lane=lane;});group.items.forEach(item=>placed.push({...item.event,_lane:item.lane,_laneCount:laneEnds.length}));});return placed;
+}
+function icalTimeGrid(keys,isWeek){
+  const hours=Array.from({length:24},(_,h)=>'<div>'+icalEsc(icalFmtTime(String(h).padStart(2,'0')+':00'))+'</div>').join('');
+  const cols=keys.map(k=>{
+    const dayItems=icalOccurrences(k,k).filter(e=>!e.allDay).map(e=>({...e,_displayStartTime:e.startTime,startTime:e.startDate<k?'00:00':e.startTime,endTime:e.endDate>k?'24:00':e.endTime}));
+    const items=icalLayoutOverlaps(dayItems);let timed='';
+    items.forEach(e=>{const start=icalMinutes(e.startTime),rawEnd=icalMinutes(e.endTime),duration=Math.max(20,rawEnd>start?rawEnd-start:rawEnd+1440-start),top=start/1440*2400,height=Math.max(34,duration/1440*2400),cal=icalCal(e.calendarId),lane=e._lane||0,count=e._laneCount||1,left=lane*100/count,width=100/count;timed+='<div class="ical-timed" style="top:'+top+'px;height:'+height+'px;left:calc('+left+'% + 2px);right:auto;width:calc('+width+'% - 4px);--ical-event:'+icalEsc(cal?.color||'#83b7da')+'" data-date="'+k+'">'+icalEventHtml(e)+'</div>';});
+    const slots=Array.from({length:24},(_,h)=>'<div class="ical-time-slot" data-time-slot="'+k+'" data-minutes="'+(h*60)+'"></div>').join('');
+    const allDay=icalOccurrences(k,k).filter(e=>e.allDay).map(icalEventHtml).join('');
+    const now=k===icalToday()?'<i class="ical-now-line" style="top:'+((new Date().getHours()*60+new Date().getMinutes())/1440*2400)+'px"></i>':'';
+    return '<div class="ical-day-column '+(k===icalToday()?'is-today':'')+'" data-date="'+k+'"><div class="ical-column-head"><button data-ical-date="'+k+'"><small>'+icalEsc(new Intl.DateTimeFormat(icalLocale(),{weekday:'short'}).format(icalDate(k)))+'</small><b>'+icalDate(k).getDate()+'</b></button></div><div class="ical-allday" data-time-slot="'+k+'" data-minutes="0">'+allDay+'</div><div class="ical-hours" data-date="'+k+'"><div class="ical-hour-lines">'+slots+'</div><div class="ical-timed-events">'+timed+'</div>'+now+'</div></div>';
+  }).join('');
+  return '<div class="ical-time-view '+(isWeek?'is-week':'is-day')+'"><div class="ical-time-head"><div class="ical-time-gutter"></div><div class="ical-time-dayheads">'+keys.map(k=>'<div><small>'+icalEsc(new Intl.DateTimeFormat(icalLocale(),{weekday:'short'}).format(icalDate(k)))+'</small><b>'+icalDate(k).getDate()+'</b></div>').join('')+'</div></div><div class="ical-time-body"><div class="ical-hour-rail">'+hours+'</div><div class="ical-time-columns">'+cols+'</div></div></div>';
+}
+function icalAgenda(key){
+  const items=icalOccurrences(key,key);if(!items.length)return '<div class="ical-empty">'+icalT('noEvents')+'</div>';
+  return items.map(e=>'<button class="ical-agenda-row" data-event-ref="'+icalEsc(e.baseId)+'" data-event-date="'+icalEsc(e.occurrenceDate)+'"><i style="--ical-event:'+icalEsc(icalCal(e.calendarId)?.color||'#83b7da')+'"></i><span><b>'+icalEsc(e.title)+'</b><small>'+(e.allDay?icalT('allDay'):icalEsc(icalFmtTime(e.startTime)))+'</small></span></button>').join('');
+}
+function icalReminders(key){
+  const list=icalRuntime.data.reminders.filter(r=>!r.date||r.date===key).sort((a,b)=>Number(a.completed)-Number(b.completed));
+  return '<aside class="ical-reminders"><header><b>'+icalT('reminders')+'</b><button data-ical-action="new-reminder">+</button></header>'+(list.length?list.map(r=>'<label class="ical-reminder '+(r.completed?'is-done':'')+'"><input type="checkbox" data-reminder-toggle="'+icalEsc(r.id)+'" '+(r.completed?'checked':'')+'><span data-reminder-edit="'+icalEsc(r.id)+'">'+icalEsc(r.title)+'</span><button data-reminder-delete="'+icalEsc(r.id)+'">×</button></label>').join(''):'')+'</aside>';
+}
+function icalDayView(d){
+  const k=icalKey(d),label=new Intl.DateTimeFormat(icalLocale(),{weekday:'short',month:'short',day:'numeric'}).format(d);
+  return '<div class="ical-day-view"><aside class="ical-day-sidebar"><div class="ical-date-card"><b>'+d.getDate()+'</b><span>'+icalEsc(label)+'</span></div>'+icalMiniMonth(k)+'<section class="ical-agenda"><h3>'+icalEsc(icalFmtDate(k,{weekday:'long',month:'long',day:'numeric'}))+'</h3>'+icalAgenda(k)+'</section>'+icalReminders(k)+'</aside><section class="ical-day-main"><div class="ical-view-caption">'+icalEsc(icalFmtDate(k))+'</div>'+icalTimeGrid([k],false)+'</section></div>';
+}
+function icalWeekView(d){const s=icalStartWeek(d),keys=Array.from({length:7},(_,i)=>icalKey(icalAddDays(s,i)));return icalTimeGrid(keys,true);}
+function icalYearView(d){
+  const y=d.getFullYear(),today=new Date(),todayYear=today.getFullYear(),todayMonth=today.getMonth(),todayDate=today.getDate(),all=icalOccurrences(y+'-01-01',y+'-12-31'),counts=new Map();all.forEach(e=>{for(let k=e.startDate;k<=e.endDate;k=icalKey(icalAddDays(icalDate(k),1))){counts.set(k,(counts.get(k)||0)+1);if(k===e.endDate)break;}});
+  let html='<div class="ical-year-view">';
+  for(let m=0;m<12;m++){const start=icalStartWeek(new Date(y,m,1,12));html+='<section class="ical-year-month '+(y===todayYear&&m===todayMonth?'is-current-month':'')+'"><button class="ical-year-title" data-ical-month="'+m+'">'+icalEsc(ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].months[m])+'</button><div class="ical-year-weekdays">'+icalWeekdays().map(w=>'<span>'+w[0]+'</span>').join('')+'</div><div class="ical-year-days">';
+    for(let i=0;i<42;i++){const x=icalAddDays(start,i),k=icalKey(x),n=counts.get(k)||0,isToday=y===todayYear&&m===todayMonth&&x.getFullYear()===todayYear&&x.getMonth()===todayMonth&&x.getDate()===todayDate;html+='<button data-ical-date="'+k+'" class="'+(x.getMonth()!==m?'is-other ':'')+(isToday?'is-today ':'')+(n===1?'heat-1':n>1&&n<4?'heat-2':n>=4?'heat-3':'')+'">'+x.getDate()+'</button>';}
+    html+='</div></section>';}
+  return html+'</div>';
+}
+function icalSearchView(query){
+  const q=query.trim().toLocaleLowerCase(icalLocale()).normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(!q)return '';
+  const from=icalKey(icalAddDays(new Date(),-3650)),to=icalKey(icalAddDays(new Date(),3650));
+  const found=icalOccurrences(from,to).filter(e=>[e.title,e.notes,e.location,icalCal(e.calendarId)?.name].join(' ').toLocaleLowerCase(icalLocale()).normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)).slice(0,80);
+  return '<div class="ical-search-results"><h2>'+icalT('search')+'</h2>'+(found.length?found.map(e=>'<button class="ical-search-result" data-ical-go-date="'+e.startDate+'" data-event-ref="'+icalEsc(e.baseId)+'" data-event-date="'+icalEsc(e.occurrenceDate)+'"><i style="--ical-event:'+icalEsc(icalCal(e.calendarId)?.color||'#83b7da')+'"></i><span><b>'+icalEsc(e.title)+'</b><small>'+icalEsc(icalFmtDate(e.startDate))+(e.allDay?'':' · '+icalEsc(icalFmtTime(e.startTime)))+'</small></span></button>').join(''):'<p class="ical-empty">'+icalT('emptySearch')+'</p>')+'</div>';
+}
+function icalRender(){
+  if(!icalRuntime)return;const d=icalDate(icalRuntime.date),month=ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].months[d.getMonth()];
+  const cap=icalRuntime.root.querySelector('[data-ical-date-caption]');if(cap)cap.textContent=icalRuntime.view==='year'?String(d.getFullYear()):icalRuntime.view==='month'?month+' '+d.getFullYear():icalFmtDate(icalRuntime.date);
+  icalRuntime.root.querySelectorAll('[data-ical-view]').forEach(b=>b.classList.toggle('is-active',b.dataset.icalView===icalRuntime.view));
+  const input=icalRuntime.root.querySelector('[data-ical-search]'),stage=icalRuntime.root.querySelector('[data-ical-stage]'),q=input?.value||'',oldTimeBody=stage?.querySelector('.ical-time-body'),oldScroll=oldTimeBody?oldTimeBody.scrollTop:null;
+  if(stage){stage.innerHTML=q.trim()?icalSearchView(q):icalRuntime.view==='day'?icalDayView(d):icalRuntime.view==='week'?icalWeekView(d):icalRuntime.view==='month'?icalMonthView(d):icalYearView(d);const timeBody=stage.querySelector('.ical-time-body');if(timeBody)timeBody.scrollTop=oldScroll==null?Math.max(0,(new Date().getHours()*100)-300):oldScroll;}
+  icalSave();
+}
+function icalChangePeriod(dir){let d=icalDate(icalRuntime.date);if(icalRuntime.view==='day')d=icalAddDays(d,dir);else if(icalRuntime.view==='week')d=icalAddDays(d,dir*7);else if(icalRuntime.view==='month')d=icalAddMonths(d,dir);else d=icalAddMonths(d,12*dir);icalRuntime.date=icalKey(d);icalRender();}
+function icalModal(html){const host=icalRuntime.root.querySelector('[data-ical-overlay-host]');host.innerHTML='<div class="ical-modal-backdrop" data-ical-close-modal><section class="ical-modal" role="dialog" aria-modal="true">'+html+'</section></div>';host.querySelector('input:not([type=hidden]),select,textarea')?.focus();}
+function icalCloseModal(){icalRuntime?.root.querySelector('[data-ical-overlay-host]')?.replaceChildren();}
+function icalOpenEvent(id,date,minute,duplicate){
+  const original=id?icalRuntime.data.events.find(e=>e.id===id):null,k=date||icalRuntime.date,override=original?.overrides?.[k],occ=original?(override?{...original,...override}:{...original}):null,event=occ?{...occ}:null;
+  if(event&&original?.recurrence?.freq!=='never'&&!override){const span=Math.max(0,icalDiff(original.startDate,original.endDate));event.startDate=k;event.endDate=icalKey(icalAddDays(icalDate(k),span));}
+  if(duplicate&&event){event.id='';event.title+=' copy';}
+  const m=minute==null?540:minute,st=event?.startTime||String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),en=event?.endTime||String(Math.floor((m+60)/60)%24).padStart(2,'0')+':'+String((m+60)%60).padStart(2,'0');
+  const repeat=event?.recurrence||{freq:'never',interval:1,until:''},recurring=!!(original&&original.recurrence?.freq!=='never');
+  const options=icalRuntime.data.calendars.map(c=>'<option value="'+icalEsc(c.id)+'" '+((event?.calendarId||icalRuntime.data.preferences.defaultCalendarId)===c.id?'selected':'')+'>'+icalEsc(c.name)+'</option>').join('');
+  icalModal('<form class="ical-event-form" data-ical-event-form><header><b>'+(original&&!duplicate?icalT('edit'):icalT('newEvent'))+'</b><button type="button" data-ical-close-modal>×</button></header>'+
+    '<label>'+icalT('title')+'<input name="title" required maxlength="240" value="'+icalEsc(event?.title||'')+'"></label><div class="ical-form-row"><label>'+icalT('date')+'<input name="startDate" type="date" value="'+(event?.startDate||k)+'"></label><label>'+icalT('end')+'<input name="endDate" type="date" value="'+(event?.endDate||k)+'"></label></div>'+
+    '<label class="ical-check"><input type="checkbox" name="allDay" '+(event?.allDay?'checked':'')+'>'+icalT('allDayEvent')+'</label><div class="ical-form-row ical-times"><label>'+icalT('start')+'<input name="startTime" type="time" value="'+st+'"></label><label>'+icalT('end')+'<input name="endTime" type="time" value="'+en+'"></label></div>'+
+    '<label>'+icalT('calendar')+'<select name="calendarId">'+options+'</select></label><div class="ical-form-row"><label>'+icalT('location')+'<input name="location" value="'+icalEsc(event?.location||'')+'"></label><label>'+icalT('alert')+'<select name="alert"><option value="-1">'+icalT('none')+'</option><option value="0">'+icalT('atTime')+'</option><option value="5">'+icalT('fiveMin')+'</option><option value="15">'+icalT('fifteenMin')+'</option><option value="60">'+icalT('oneHour')+'</option></select></label></div>'+
+    '<label>'+icalT('url')+'<input name="url" type="url" value="'+icalEsc(event?.url||'')+'"></label><label>'+icalT('notes')+'<textarea name="notes" rows="3">'+icalEsc(event?.notes||'')+'</textarea></label><div class="ical-form-row"><label>'+icalT('repeat')+'<select name="freq"><option value="never">'+icalT('never')+'</option><option value="daily">'+icalT('daily')+'</option><option value="weekly">'+icalT('weekly')+'</option><option value="monthly">'+icalT('monthly')+'</option><option value="yearly">'+icalT('yearly')+'</option></select></label><label>'+icalT('every')+'<input name="interval" type="number" min="1" max="99" value="'+(+repeat.interval||1)+'"></label></div><label>'+icalT('until')+'<input name="until" type="date" value="'+icalEsc(repeat.until||'')+'"></label>'+
+    (recurring&&!duplicate?'<label>'+icalT('scope')+'<select name="scope"><option value="occurrence">'+icalT('occurrence')+'</option><option value="future">'+icalT('future')+'</option><option value="series">'+icalT('series')+'</option></select></label>':'')+
+    '<footer>'+(original&&!duplicate?'<button type="button" data-ical-delete="'+icalEsc(original.id)+'" data-delete-date="'+icalEsc(k)+'">'+icalT('delete')+'</button>':'')+'<span></span><button type="button" data-ical-close-modal>'+icalT('cancel')+'</button><button class="is-primary" type="submit">'+icalT('save')+'</button></footer></form>');
+  const form=icalRuntime.root.querySelector('[data-ical-event-form]');if(form){form.dataset.eventId=original&&!duplicate?original.id:'';form.dataset.occurrence=k;form.dataset.seriesStart=original?.startDate||'';form.dataset.seriesEnd=original?.endDate||'';if(event){form.elements.freq.value=repeat.freq||'never';form.elements.alert.value=String(event.alert??-1);}}
+}
+function icalSaveEvent(form){
+  const f=new FormData(form),allDay=f.get('allDay')==='on',startDate=String(f.get('startDate')||icalRuntime.date),endDate=String(f.get('endDate')||startDate),startTime=String(f.get('startTime')||'09:00'),endTime=String(f.get('endTime')||'10:00');
+  if(endDate<startDate||(!allDay&&endDate===startDate&&icalMinutes(endTime)<=icalMinutes(startTime))){alert(icalT('eventError'));return;}
+  const data={title:String(f.get('title')||'').trim(),startDate,endDate,startTime,endTime,allDay,calendarId:String(f.get('calendarId')||''),location:String(f.get('location')||''),notes:String(f.get('notes')||''),url:String(f.get('url')||''),alert:Number(f.get('alert')||-1),recurrence:{freq:String(f.get('freq')||'never'),interval:Math.max(1,Math.min(99,Number(f.get('interval'))||1)),until:String(f.get('until')||'')},exdates:[],overrides:{}};
+  if(!data.title)return;
+  const id=form.dataset.eventId,occ=form.dataset.occurrence,scope=String(f.get('scope')||'series');
+  if(id){
+    const current=icalRuntime.data.events.find(e=>e.id===id);if(!current)return;
+    if(scope==='occurrence'){current.overrides=current.overrides||{};current.overrides[occ]={...data,recurrence:current.recurrence};}
+    else if(scope==='future'&&current.recurrence?.freq!=='never'){
+      current.recurrence={...current.recurrence,until:icalKey(icalAddDays(icalDate(occ),-1))};data.id=icalId('event');icalRuntime.data.events.push(data);
+    }else {
+      if(scope==='series'&&current.recurrence?.freq!=='never'&&data.startDate===icalKey(icalDate(occ))&&form.dataset.seriesStart){data.startDate=form.dataset.seriesStart;data.endDate=form.dataset.seriesEnd||form.dataset.seriesStart;}
+      Object.assign(current,data,{id:current.id,exdates:current.exdates||[],overrides:current.overrides||{}});
+    }
+  }else{data.id=icalId('event');icalRuntime.data.events.push(data);}
+  if(data.alert>=0&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+  icalCloseModal();icalRender();
+}
+function icalDeleteEvent(id,date,scope){
+  const e=icalRuntime.data.events.find(x=>x.id===id);if(!e||!confirm(icalT('confirmDelete')))return;
+  if(scope==='occurrence'&&e.recurrence?.freq!=='never'){e.exdates=e.exdates||[];e.exdates.push(date);}
+  else if(scope==='future'&&e.recurrence?.freq!=='never')e.recurrence.until=icalKey(icalAddDays(icalDate(date),-1));
+  else icalRuntime.data.events=icalRuntime.data.events.filter(x=>x.id!==id);
+  icalCloseModal();icalRender();
+}
+function icalShowCalendars(){
+  let html='<section class="ical-calendar-popover"><header>'+icalT('manageCalendars')+'<button data-ical-action="close-popover">×</button></header>';
+  icalRuntime.data.calendars.forEach(c=>{html+='<div class="ical-calendar-row"><input type="checkbox" data-calendar-visible="'+icalEsc(c.id)+'" '+(icalVisible().has(c.id)?'checked':'')+'><input type="color" data-calendar-color="'+icalEsc(c.id)+'" value="'+icalEsc(c.color)+'"><button data-calendar-rename="'+icalEsc(c.id)+'">'+icalEsc(c.name)+'</button><button data-calendar-delete="'+icalEsc(c.id)+'">×</button></div>';});
+  html+='<button class="ical-new-calendar" data-ical-action="new-calendar">+ '+icalT('newCalendar')+'</button><label>'+icalT('defaultCalendar')+'<select data-calendar-default>'+icalRuntime.data.calendars.map(c=>'<option value="'+icalEsc(c.id)+'" '+(c.id===icalRuntime.data.preferences.defaultCalendarId?'selected':'')+'>'+icalEsc(c.name)+'</option>').join('')+'</select></label></section>';
+  icalRuntime.root.querySelector('[data-ical-overlay-host]').innerHTML=html;
+}
+function icalNewCalendar(){const name=prompt(icalT('calendarName'));if(!name?.trim())return;const c={id:icalId('calendar'),name:name.trim().slice(0,80),color:ICAL_COLORS[icalRuntime.data.calendars.length%ICAL_COLORS.length],visible:true};icalRuntime.data.calendars.push(c);if(Array.isArray(icalRuntime.data.selectedCalendars))icalRuntime.data.selectedCalendars.push(c.id);icalRuntime.data.preferences.defaultCalendarId=c.id;icalSave();icalShowCalendars();icalRender();}
+function icalRemoveCalendar(id){
+  const c=icalRuntime.data.calendars.find(x=>x.id===id);if(!c)return;
+  if(icalRuntime.data.calendars.length<2){alert(icalT('deleteCalendar'));return;}
+  if(!confirm(icalT('deleteCalendar')+' '+icalT('moveEvents')))return;
+  const replacement=icalRuntime.data.calendars.find(x=>x.id!==id);icalRuntime.data.events.forEach(e=>{if(e.calendarId===id)e.calendarId=replacement.id;});icalRuntime.data.reminders.forEach(r=>{if(r.calendarId===id)r.calendarId=replacement.id;});
+  icalRuntime.data.calendars=icalRuntime.data.calendars.filter(x=>x.id!==id);if(icalRuntime.data.preferences.defaultCalendarId===id)icalRuntime.data.preferences.defaultCalendarId=replacement.id;
+  if(icalRuntime.data.selectedCalendars)icalRuntime.data.selectedCalendars=icalRuntime.data.selectedCalendars.filter(x=>x!==id);icalSave();icalShowCalendars();icalRender();
+}
+function icalNewReminder(){
+  icalOpenReminder(null);
+}
+function icalOpenReminder(id){
+  const reminder=id?icalRuntime.data.reminders.find(r=>r.id===id):null;
+  icalModal('<form class="ical-event-form" data-ical-reminder-form><header><b>'+icalT('newReminder')+'</b><button type="button" data-ical-close-modal>×</button></header><label>'+icalT('title')+'<input name="title" required maxlength="240" value="'+icalEsc(reminder?.title||'')+'"></label><div class="ical-form-row"><label>'+icalT('date')+'<input name="date" type="date" value="'+icalEsc(reminder?.date||icalRuntime.date)+'"></label><label>'+icalT('start')+'<input name="time" type="time" value="'+icalEsc(reminder?.time||'')+'"></label></div><label>'+icalT('notes')+'<textarea name="notes" rows="4">'+icalEsc(reminder?.notes||'')+'</textarea></label><footer>'+(reminder?'<button type="button" data-reminder-form-delete="'+icalEsc(reminder.id)+'">'+icalT('delete')+'</button>':'')+'<span></span><button type="button" data-ical-close-modal>'+icalT('cancel')+'</button><button class="is-primary" type="submit">'+icalT('save')+'</button></footer></form>');
+  const form=icalRuntime.root.querySelector('[data-ical-reminder-form]');if(form)form.dataset.reminderId=reminder?.id||'';
+}
+function icalSaveReminder(form){
+  const f=new FormData(form),title=String(f.get('title')||'').trim();if(!title)return;
+  const existing=icalRuntime.data.reminders.find(r=>r.id===form.dataset.reminderId);
+  const item={title:title.slice(0,240),date:String(f.get('date')||''),time:String(f.get('time')||''),notes:String(f.get('notes')||'').slice(0,2000),calendarId:existing?.calendarId||icalRuntime.data.preferences.defaultCalendarId,completed:false};
+  if(existing)Object.assign(existing,item,{completed:existing.completed});else icalRuntime.data.reminders.push({...item,id:icalId('reminder')});
+  if(item.date&&item.time&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+  icalCloseModal();icalRender();
+}
+function icalMoveEvent(id,occDate,targetDate,minutes){
+  const e=icalRuntime.data.events.find(x=>x.id===id);if(!e)return;const base=e.overrides?.[occDate]?{...e,...e.overrides[occDate]}:e,delta=icalDiff(occDate,targetDate),startDate=icalKey(icalAddDays(icalDate(base.startDate||occDate),delta));
+  const update={startDate,endDate:icalKey(icalAddDays(icalDate(startDate),Math.max(0,icalDiff(base.startDate||occDate,base.endDate||occDate))))};
+  if(Number.isFinite(minutes)){const start=Math.max(0,Math.min(1439,minutes)),rawStart=icalMinutes(base.startTime),rawEnd=icalMinutes(base.endTime),duration=Math.max(15,rawEnd>rawStart?rawEnd-rawStart:rawEnd+1440-rawStart),end=start+duration;update.startTime=String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0');update.endTime=String(Math.floor(end/60)%24).padStart(2,'0')+':'+String(end%60).padStart(2,'0');if(end>=1440)update.endDate=icalKey(icalAddDays(icalDate(startDate),Math.floor(end/1440)));}
+  if(e.recurrence?.freq!=='never'){e.overrides=e.overrides||{};e.overrides[occDate]={...base,...update};}else Object.assign(e,update);icalRender();
+}
+function icalPointerDown(e){
+  const event=e.target.closest('[data-event-ref]');if(!event||e.button!==undefined&&e.button!==0)return;
+  icalRuntime.pointer={id:e.pointerId,x:e.clientX,y:e.clientY,event,resize:!!e.target.closest('[data-event-resize]'),moved:false};
+}
+function icalPointerMove(e){
+  const p=icalRuntime?.pointer;if(!p||e.pointerId!==p.id)return;
+  if(Math.abs(e.clientX-p.x)+Math.abs(e.clientY-p.y)>6){p.moved=true;p.event.classList.add('is-dragging');e.preventDefault();}
+}
+function icalPointerUp(e){
+  const p=icalRuntime?.pointer;if(!p||e.pointerId!==p.id)return;icalRuntime.pointer=null;p.event.classList.remove('is-dragging');if(!p.moved)return;
+  const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-date],[data-time-slot]');if(!dest)return;
+  const date=dest.dataset.date||dest.dataset.timeSlot;if(!date)return;const id=p.event.dataset.eventRef,occ=p.event.dataset.eventDate;
+  let minutes=Number(dest.dataset.minutes);
+  if(p.resize){
+    const event=icalRuntime.data.events.find(x=>x.id===id),current=event?.overrides?.[occ]?{...event,...event.overrides[occ]}:event;if(!event||!current)return;
+    const hours=p.event.closest('.ical-hours'),rect=hours?.getBoundingClientRect();if(!rect)return;
+    const end=Math.max(icalMinutes(current.startTime)+15,Math.round((e.clientY-rect.top)/rect.height*1440/15)*15),endDate=icalKey(icalAddDays(icalDate(date),Math.floor(end/1440))),endTime=String(Math.floor(end/60)%24).padStart(2,'0')+':'+String(end%60).padStart(2,'0');
+    if(event.recurrence?.freq!=='never'){event.overrides=event.overrides||{};event.overrides[occ]={...current,endDate,endTime};}else{event.endDate=endDate;event.endTime=endTime;}icalRender();return;
+  }
+  if(!Number.isFinite(minutes)){const hours=dest.closest('.ical-hours'),rect=hours?.getBoundingClientRect();if(rect)minutes=Math.max(0,Math.min(1439,Math.round((e.clientY-rect.top)/rect.height*1440/15)*15));}
+  icalMoveEvent(id,occ,date,minutes);
+}
+function icalClick(e){
+  if(!e.target.closest('input,textarea,select')){try{icalRuntime.root.focus({preventScroll:true});}catch{}}
+  const openPopover=icalRuntime.root.querySelector('.ical-calendar-popover');if(openPopover&&!e.target.closest('.ical-calendar-popover')&&!e.target.closest('[data-ical-action="calendars"]'))icalCloseModal();
+  if(e.target.matches('[data-context-dismiss]')){icalCloseModal();return;}
+  const action=e.target.closest('[data-ical-action]');if(action){const a=action.dataset.icalAction;if(a==='prev')icalChangePeriod(-1);else if(a==='next')icalChangePeriod(1);else if(a==='today'){icalRuntime.date=icalToday();icalRender();}else if(a==='new')icalOpenEvent(null,icalRuntime.date);else if(a==='calendars')icalShowCalendars();else if(a==='new-calendar')icalNewCalendar();else if(a==='close-popover')icalCloseModal();else if(a==='new-reminder')icalNewReminder();e.preventDefault();return;}
+  const view=e.target.closest('[data-ical-view]');if(view){icalRuntime.view=view.dataset.icalView;icalRender();return;}
+  if(e.target.matches('[data-ical-close-modal]')){icalCloseModal();return;}
+  const ctxEdit=e.target.closest('[data-context-edit]');if(ctxEdit){icalCloseModal();icalOpenEvent(ctxEdit.dataset.contextEdit,ctxEdit.dataset.contextDate);return;}
+  const ctxDup=e.target.closest('[data-context-duplicate]');if(ctxDup){icalCloseModal();icalOpenEvent(ctxDup.dataset.contextDuplicate,ctxDup.dataset.contextDate,undefined,true);return;}
+  const ctxDel=e.target.closest('[data-context-delete]');if(ctxDel){icalCloseModal();icalDeleteEvent(ctxDel.dataset.contextDelete,ctxDel.dataset.contextDate,'series');return;}
+  const del=e.target.closest('[data-ical-delete]');if(del){const form=icalRuntime.root.querySelector('[data-ical-event-form]'),scope=String(form?.elements.scope?.value||'series');icalDeleteEvent(del.dataset.icalDelete,del.dataset.deleteDate,scope);return;}
+  const event=e.target.closest('[data-event-ref]');if(event){if(event.dataset.icalGoDate){icalRuntime.date=event.dataset.icalGoDate;icalRuntime.view='day';const search=icalRuntime.root.querySelector('[data-ical-search]');if(search)search.value='';icalRuntime.selectedEvent={id:event.dataset.eventRef,date:event.dataset.eventDate};icalRender();return;}icalRuntime.selectedEvent={id:event.dataset.eventRef,date:event.dataset.eventDate};icalRuntime.root.querySelectorAll('.ical-event.is-selected').forEach(x=>x.classList.remove('is-selected'));if(event.classList.contains('ical-event'))event.classList.add('is-selected');return;}
+  const date=e.target.closest('[data-ical-date]');if(date){icalRuntime.date=date.dataset.icalDate;icalRender();return;}
+  const month=e.target.closest('[data-ical-month]');if(month){const d=icalDate(icalRuntime.date);d.setMonth(+month.dataset.icalMonth,1);icalRuntime.view='month';icalRuntime.date=icalKey(d);icalRender();return;}
+  const toggle=e.target.closest('[data-reminder-toggle]');if(toggle){const r=icalRuntime.data.reminders.find(x=>x.id===toggle.dataset.reminderToggle);if(r){r.completed=toggle.checked;icalRender();}return;}
+  const remDel=e.target.closest('[data-reminder-delete]');if(remDel){icalRuntime.data.reminders=icalRuntime.data.reminders.filter(x=>x.id!==remDel.dataset.reminderDelete);icalRender();return;}
+  const remEdit=e.target.closest('[data-reminder-edit]');if(remEdit){icalOpenReminder(remEdit.dataset.reminderEdit);return;}
+  const vis=e.target.closest('[data-calendar-visible]');if(vis){const id=vis.dataset.calendarVisible;let selected=icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id);selected=selected.includes(id)?selected.filter(x=>x!==id):selected.concat(id);icalRuntime.data.selectedCalendars=selected;icalRuntime.data.calendars.forEach(c=>c.visible=selected.includes(c.id));icalSave();icalRender();icalShowCalendars();return;}
+  const reminderDelete=e.target.closest('[data-reminder-form-delete]');if(reminderDelete){icalRuntime.data.reminders=icalRuntime.data.reminders.filter(r=>r.id!==reminderDelete.dataset.reminderFormDelete);icalCloseModal();icalRender();return;}
+  const rename=e.target.closest('[data-calendar-rename]');if(rename){const c=icalCal(rename.dataset.calendarRename),n=c&&prompt(icalT('calendarName'),c.name);if(n?.trim()){c.name=n.trim().slice(0,80);icalSave();icalShowCalendars();}return;}
+  const remove=e.target.closest('[data-calendar-delete]');if(remove){icalRemoveCalendar(remove.dataset.calendarDelete);return;}
+  const def=e.target.closest('[data-calendar-default]');if(def){icalRuntime.data.preferences.defaultCalendarId=def.value;icalSave();}
+}
+function icalDblClick(e){const event=e.target.closest('[data-event-ref]');if(event){icalOpenEvent(event.dataset.eventRef,event.dataset.eventDate);return;}const cell=e.target.closest('[data-time-slot],.ical-month-cell');if(!cell)return;icalOpenEvent(null,cell.dataset.date||cell.dataset.timeSlot||icalRuntime.date,Number.isFinite(+cell.dataset.minutes)?+cell.dataset.minutes:undefined);}
+function icalSubmit(e){const reminder=e.target.closest('[data-ical-reminder-form]');if(reminder){e.preventDefault();icalSaveReminder(reminder);return;}const form=e.target.closest('[data-ical-event-form]');if(form){e.preventDefault();icalSaveEvent(form);}}
+function icalSearch(e){
+  const input=e.target;if(!input.matches('[data-ical-search]'))return;const q=input.value,stage=icalRuntime.root.querySelector('[data-ical-stage]');
+  stage.innerHTML=q.trim()?icalSearchView(q):icalRuntime.view==='day'?icalDayView(icalDate(icalRuntime.date)):icalRuntime.view==='week'?icalWeekView(icalDate(icalRuntime.date)):icalRuntime.view==='month'?icalMonthView(icalDate(icalRuntime.date)):icalYearView(icalDate(icalRuntime.date));
+}
+function icalKeydown(e){
+  if(!icalRuntime||!icalRuntime.win.classList.contains('active'))return;
+  if(e.key==='Escape'){if(icalRuntime.root.querySelector('.ical-modal-backdrop,.ical-calendar-popover')){icalCloseModal();e.preventDefault();}return;}
+  if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+  if(e.key==='ArrowLeft'){icalChangePeriod(-1);e.preventDefault();}else if(e.key==='ArrowRight'){icalChangePeriod(1);e.preventDefault();}
+  else if((e.key==='Delete'||e.key==='Backspace')&&icalRuntime.selectedEvent){icalDeleteEvent(icalRuntime.selectedEvent.id,icalRuntime.selectedEvent.date,'series');e.preventDefault();}
+}
+function icalContext(e){
+  const event=e.target.closest('[data-event-ref]');if(!event)return;e.preventDefault();const left=Math.min(e.clientX,innerWidth-175),top=Math.min(e.clientY,innerHeight-120),id=icalEsc(event.dataset.eventRef),date=icalEsc(event.dataset.eventDate);
+  icalRuntime.root.querySelector('[data-ical-overlay-host]').innerHTML='<div class="ical-context-backdrop" data-context-dismiss><div class="ical-context-menu" style="left:'+left+'px;top:'+top+'px"><button data-context-edit="'+id+'" data-context-date="'+date+'">'+icalT('edit')+'</button><button data-context-duplicate="'+id+'" data-context-date="'+date+'">'+icalT('duplicate')+'</button><button data-context-delete="'+id+'" data-context-date="'+date+'">'+icalT('delete')+'</button></div></div>';
+}
+function icalChangeInput(e){const target=e.target;if(target.matches('[data-calendar-color]')){const cal=icalCal(target.dataset.calendarColor);if(cal){cal.color=target.value;icalSave();icalRender();}}else if(target.matches('[data-calendar-default]')){icalRuntime.data.preferences.defaultCalendarId=target.value;icalSave();}}
+function icalAnnounce(title,body){
+  if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body});
+  else{const toast=icalRuntime.root.querySelector('[data-ical-toast]');if(toast){toast.textContent=title+' — '+body;toast.classList.add('is-visible');clearTimeout(icalRuntime.toastTimer);icalRuntime.toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),5000);}}
+}
+function icalCheckAlerts(){
+  if(!icalRuntime)return;const now=new Date(),items=icalOccurrences(icalKey(now),icalKey(icalAddDays(now,2)));
+  items.forEach(e=>{
+    if(e.alert<0||e.allDay)return;const day=icalDate(e.startDate||e.occurrenceDate),p=e.startTime.split(':').map(Number),start=new Date(day.getFullYear(),day.getMonth(),day.getDate(),p[0]||0,p[1]||0),fireAt=start.getTime()-e.alert*60000,key=e.baseId+'@'+e.occurrenceDate+'@'+e.alert;
+    if(fireAt>Date.now()+30000||fireAt<Date.now()-30000||icalRuntime.data.firedAlerts.includes(key))return;
+    icalRuntime.data.firedAlerts.push(key);icalRuntime.data.firedAlerts=icalRuntime.data.firedAlerts.slice(-1000);icalSave();
+    const body=(e.location?e.location+' · ':'')+icalFmtDate(e.startDate||e.occurrenceDate,{weekday:'long',month:'long',day:'numeric'})+' '+icalFmtTime(e.startTime);
+    icalAnnounce(e.title,body);
+  });
+  icalRuntime.data.reminders.filter(r=>!r.completed&&r.date&&r.time).forEach(r=>{const d=icalDate(r.date),p=r.time.split(':').map(Number),fireAt=new Date(d.getFullYear(),d.getMonth(),d.getDate(),p[0]||0,p[1]||0).getTime(),key='reminder@'+r.id+'@'+r.date+'@'+r.time;if(fireAt>Date.now()+30000||fireAt<Date.now()-30000||icalRuntime.data.firedAlerts.includes(key))return;icalRuntime.data.firedAlerts.push(key);icalRuntime.data.firedAlerts=icalRuntime.data.firedAlerts.slice(-1000);icalSave();icalAnnounce(r.title,icalFmtDate(r.date,{weekday:'long',month:'long',day:'numeric'})+' '+icalFmtTime(r.time));});
+}
+function initICalWindow(win){
+  if(!win||!win.querySelector('[data-ical-app]'))return;
+  if(getCurrentOsThemeChoice()!=='blissaqua'){closeApp('ical');return;}
+  if(icalRuntime?.dispose)icalRuntime.dispose();
+  const root=win.querySelector('[data-ical-app]'),controls=win.querySelector('.frame > .titlebar .title-controls'),host=root.querySelector('.ical-controls-host');
+  if(controls&&host){controls.classList.add('ical-window-controls');host.appendChild(controls);}
+  const toolbar=root.querySelector('.ical-toolbar'),search=root.querySelector('.ical-search');
+  if(toolbar&&!root.querySelector('.ical-navigation')){const nav=document.createElement('div');nav.className='ical-navigation';nav.innerHTML='<button data-ical-action="prev" aria-label="'+icalT('previous')+'">‹</button><button data-ical-action="today">'+icalT('today')+'</button><button data-ical-action="next" aria-label="'+icalT('next')+'">›</button>';toolbar.insertBefore(nav,search);}
+  if(!root.querySelector('[data-ical-toast]')){const toast=document.createElement('div');toast.className='ical-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.dataset.icalToast='';root.appendChild(toast);}
+  root.tabIndex=0;const data=icalLoad();icalRuntime={win,root,data,view:data.preferences.view,date:data.preferences.date,searchReturnView:'',pointer:null,timer:null};
+  root.addEventListener('click',icalClick);root.addEventListener('dblclick',icalDblClick);root.addEventListener('submit',icalSubmit);root.addEventListener('input',icalSearch);root.addEventListener('change',icalChangeInput);root.addEventListener('contextmenu',icalContext);root.addEventListener('pointerdown',icalPointerDown);
+  document.addEventListener('pointermove',icalPointerMove,{passive:false});document.addEventListener('pointerup',icalPointerUp);document.addEventListener('pointercancel',icalPointerUp);win.addEventListener('keydown',icalKeydown);
+  const runtime=icalRuntime;runtime.timer=setInterval(()=>{if(!win.isConnected)return;const now=win.querySelector('.ical-now-line');if(now){const d=new Date();now.style.top=((d.getHours()*60+d.getMinutes())/1440*2400)+'px';}icalCheckAlerts();},30000);
+  runtime.dispose=()=>{root.removeEventListener('click',icalClick);root.removeEventListener('dblclick',icalDblClick);root.removeEventListener('submit',icalSubmit);root.removeEventListener('input',icalSearch);root.removeEventListener('change',icalChangeInput);root.removeEventListener('contextmenu',icalContext);root.removeEventListener('pointerdown',icalPointerDown);document.removeEventListener('pointermove',icalPointerMove);document.removeEventListener('pointerup',icalPointerUp);document.removeEventListener('pointercancel',icalPointerUp);win.removeEventListener('keydown',icalKeydown);clearInterval(runtime.timer);clearTimeout(runtime.toastTimer);if(icalRuntime===runtime)icalRuntime=null;};
+  icalRender();
+}
+function disposeICalWindow(win){if(icalRuntime&&(!win||icalRuntime.win===win)){icalSave();icalRuntime.dispose?.();}}
 
 /* ===== Module: 05-media-player.js ===== */
       // --- BLISS Media Player ---
@@ -18829,7 +19709,7 @@ function renderIcons(){
   if(!grid) return;
   while(grid.firstChild) grid.removeChild(grid.firstChild);
 
-  APPS.filter(app => app.showOnDesktop !== false).forEach(app => ensureFsItemForApp(app.id, { save: false }));
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save: false }));
   VIRTUAL_ICONS.forEach(v => ensureFsItemForApp(v.id, { save: false }));
 
   const areaEl = $('#desktopArea');
@@ -18854,7 +19734,7 @@ function renderIcons(){
   let fsDirty = false;
   let iconPosDirty = false;
 
-  const orderedIds = APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+  const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
     .concat(VIRTUAL_ICONS.map(v => v.id));
   const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
 
@@ -20094,6 +20974,67 @@ function getMobileMaximizedRect(){
   };
 }
 
+function getContactBookFitRect(){
+  const area = $('#desktopArea').getBoundingClientRect();
+  const available = state.isMobile
+    ? getMobileMaximizedRect()
+    : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
+  const aspect = 1536 / 1024;
+  const width = Math.min(available.width, available.height * aspect);
+  const height = width / aspect;
+  return {
+    left:available.left + (available.width - width) / 2,
+    top:available.top + (available.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+function getICalFitRect(){
+  const area = $('#desktopArea').getBoundingClientRect();
+  const available = state.isMobile
+    ? getMobileMaximizedRect()
+    : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
+  const aspect = 2400 / 1500;
+  const width = Math.min(available.width, available.height * aspect);
+  const height = width / aspect;
+  return {
+    left:available.left + (available.width - width) / 2,
+    top:available.top + (available.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+function getFixedAspectForWindow(appId){
+  if(appId === 'contact') return 1536 / 1024;
+  if(appId === 'ical') return 2400 / 1500;
+  return 0;
+}
+
+function getFixedAspectMinWidth(appId){
+  if(appId === 'contact') return state.isMobile ? 280 : 560;
+  if(appId === 'ical') return state.isMobile ? 420 : 900;
+  return 0;
+}
+
+function constrainFixedAspectWindowRect(appId, rect, area, margin = 16){
+  const aspect = getFixedAspectForWindow(appId);
+  if(!aspect || !rect || !area) return rect;
+  const maxWidth = Math.max(1, Math.min(area.width - margin * 2, (area.height - margin * 2) * aspect));
+  const minWidth = Math.min(getFixedAspectMinWidth(appId), maxWidth);
+  const width = clamp(Number(rect.width) || minWidth, minWidth, maxWidth);
+  const height = width / aspect;
+  const centerX = (Number(rect.left) || 0) + (Number(rect.width) || width) / 2;
+  const centerY = (Number(rect.top) || 0) + (Number(rect.height) || height) / 2;
+  return {
+    left:clamp(centerX - width / 2, margin, Math.max(margin, area.width - width - margin)),
+    top:clamp(centerY - height / 2, margin, Math.max(margin, area.height - height - margin)),
+    width,
+    height,
+  };
+}
+
 function resolveScrollOverflowForDesktopMaximize(winEl, content, rect, bounds, minW, minH){
   if(!winEl || !content || !rect) return rect;
   let candidate = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
@@ -20324,7 +21265,25 @@ function relayoutWindowsToViewport(){
     if(!winEl || winEl.classList.contains('mobile-game')) return;
 
     if(w.fit && !w.minimized && !winEl.classList.contains('hidden')){
-      assignWindowRect(winEl, w, getMobileMaximizedRect());
+      const fitRect = appId === 'contact'
+        ? getContactBookFitRect()
+        : (appId === 'ical' ? getICalFitRect() : getMobileMaximizedRect());
+      assignWindowRect(winEl, w, fitRect);
+      return;
+    }
+
+    if(appId === 'contact' || appId === 'ical'){
+      const rect = constrainFixedAspectWindowRect(appId, w, bounds.area, bounds.margin);
+      w.left = rect.left;
+      w.top = rect.top;
+      w.width = rect.width;
+      w.height = rect.height;
+      if(!winEl.classList.contains('hidden')){
+        winEl.style.left = rect.left + 'px';
+        winEl.style.top = rect.top + 'px';
+        winEl.style.width = rect.width + 'px';
+        winEl.style.height = rect.height + 'px';
+      }
       return;
     }
 
@@ -20590,7 +21549,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
 
       function openApp(appId, opts = {}){
         const app = APPS.find(a=>a.id===appId);
-        if(!app) return null;
+        if(!app || !isAppAvailableInCurrentTheme(app)) return null;
         const sourceRect = opts.sourceRect || (opts.sourceEl && opts.sourceEl.getBoundingClientRect());
         const sourceKind = opts.sourceKind || (opts.sourceEl && (opts.sourceEl.closest('#blissosDock') ? 'dock' : opts.sourceEl.closest('#taskQuickLaunch') ? 'quicklaunch' : opts.sourceEl.closest('#taskButtons') ? 'taskbar' : 'desktop'));
         if(appId === 'trash'){
@@ -20611,6 +21570,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           w.minimized = false;
           const el = document.getElementById(`win_${appId}`);
           if(el){
+            if(appId === 'contact' && typeof resetContactBookToDIEV === 'function') resetContactBookToDIEV(el);
             el.classList.remove('hidden');
             if(el.style.visibility === 'hidden') revealWindow(appId, { skipAnim: true });
           }
@@ -20647,6 +21607,24 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           }, area, 0);
         } else if(appId === 'mediaplayer'){
           rect = normalizeWindowRect(getMediaPlayerRect(), area, 16);
+        } else if(appId === 'contact' && !savedRect){
+          const width = Math.min(state.isMobile ? area.width - 32 : 940, area.width - 32);
+          const height = Math.min(state.isMobile ? area.height - 32 : 620, area.height - 32);
+          rect = normalizeWindowRect({
+            left:(area.width - width) / 2,
+            top:(area.height - height) / 2,
+            width,
+            height,
+          }, area, 16);
+        } else if(appId === 'ical' && !savedRect){
+          const width = Math.min(state.isMobile ? area.width - 20 : 1120, area.width - 24);
+          const height = Math.min(state.isMobile ? area.height - 20 : 760, area.height - 24);
+          rect = normalizeWindowRect({
+            left:(area.width - width) / 2,
+            top:(area.height - height) / 2,
+            width,
+            height,
+          }, area, 12);
         } else if(mobileMusic && !savedRect){
           const width = Math.max(240, area.width - 32);
           const height = Math.max(280, Math.floor(area.height * 0.72));
@@ -20662,6 +21640,10 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           rect = normalizeWindowRect(savedRect, area, 16);
         } else {
           rect = normalizeWindowRect(rect, area, 16);
+        }
+        if(appId === 'contact' || appId === 'ical'){
+          // Keep illustrated windows at their artwork ratio, including restored rectangles.
+          rect = constrainFixedAspectWindowRect(appId, rect, area, 16);
         }
         const iconFile = typeof app.iconFile === 'function' ? app.iconFile() : app.iconFile;
         const wstate = {
@@ -20736,6 +21718,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           clearTimeout(w.txtSaveTimer);
           w.txtSaveTimer = null;
         }
+        if(appId === 'ical' && typeof disposeICalWindow === 'function') disposeICalWindow(document.getElementById('win_ical'));
         
         state.windows.delete(appId);
         const el = document.getElementById(`win_${appId}`);
@@ -20911,7 +21894,13 @@ function toggleFitWindow(appId) {
     w.fit = true;
     winEl.classList.add('fit');
     if(btn) btn.textContent = '❐';
-    targetRect = getMobileMaximizedRect();
+    if(appId === 'contact'){
+      targetRect = getContactBookFitRect();
+    } else if(appId === 'ical'){
+      targetRect = getICalFitRect();
+    } else {
+      targetRect = getMobileMaximizedRect();
+    }
   }
 
   if(targetRect){
@@ -20999,7 +21988,7 @@ function toggleFitWindow(appId) {
 
         el.innerHTML = `
           <div class="frame bevel">
-            <div class="titlebar" data-drag="1">
+            <div class="titlebar"${appId === 'contact' || appId === 'ical' ? '' : ' data-drag="1"'}>
               <div class="title-left">
                 <span class="win-title-icon" data-win-title-icon="1" style="width:16px;height:16px;display:inline-flex;">${getThemedIconHtml(wstate, wstate.title, 16)}</span>
                 <strong>${wstate.title}</strong>
@@ -21051,6 +22040,7 @@ function toggleFitWindow(appId) {
           const nativeTitlebar = el.querySelector('.frame > .titlebar[data-drag="1"]');
           if(nativeTitlebar) nativeTitlebar.removeAttribute('data-drag');
         }
+        if(appId === 'contact') bindContactBookWindow(el);
 
         // Focus at pointerdown, including on window controls. Capture phase lets
         // the window activate even if an inner control handles pointerdown itself.
@@ -21116,6 +22106,7 @@ function toggleFitWindow(appId) {
         if(appId === 'dope-skate') { setTimeout(()=>initDopeSkateWindow(el), 0); }
         if(appId === 'videos') { setTimeout(()=>initVideosWindow(el), 0); }
         if(appId === 'seeker') { setTimeout(()=>initSeekerWindow(el), 0); }
+        if(appId === 'ical') { setTimeout(()=>initICalWindow(el), 0); }
         if(wstate.kind === 'txt') { setTimeout(()=>renderTxtFileWindow(appId), 0); }
 
         $('#windows').appendChild(el);
@@ -21123,7 +22114,9 @@ function toggleFitWindow(appId) {
         applyWindowState(el, appId);
         
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
-        const skipOpenAutoFit = appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode();
+        // Illustrated windows own a fixed-ratio canvas; generic content fitting
+        // must not squeeze their artwork into a different shape.
+        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode());
         if(!skipOpenAutoFit){
           installAutoFitObserver(el, appId);
         }
@@ -21145,8 +22138,13 @@ function toggleFitWindow(appId) {
       }
 
       function makeDraggable(winEl, appId){
-        const titlebar = winEl.querySelector('[data-drag="1"]');
-        if(!titlebar) return;
+        // Contacts redraws its book DOM whenever the selection changes. Listen
+        // on the persistent window and delegate from the current drag strip.
+        const dragSurface = appId === 'contact' ? winEl : winEl.querySelector('[data-drag="1"]');
+        const artworkDragHandle = appId === 'contact'
+          ? '.contact-book-window-drag-handle'
+          : (appId === 'ical' ? '.ical-window-drag-handle' : '');
+        if(!dragSurface) return;
 
         let dragging = false;
         let pointerId = null;
@@ -21156,6 +22154,13 @@ function toggleFitWindow(appId) {
           // Ignore non-primary mouse buttons
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           const dragTarget = getEventTargetEl(e);
+          if(appId === 'contact' && (!dragTarget || !dragTarget.closest || !dragTarget.closest('.contact-book-window-drag-handle'))) return;
+          if(artworkDragHandle && dragTarget && dragTarget.closest && dragTarget.closest(artworkDragHandle)){
+            const rect = winEl.getBoundingClientRect();
+            const edge = e.pointerType === 'touch' ? 18 : 12;
+            const nearLeftOrRight = e.clientX <= rect.left + edge || e.clientX >= rect.right - edge;
+            if(nearLeftOrRight && e.clientY <= rect.top + edge) return;
+          }
           // Ignore clicks on window control buttons
           if(dragTarget && dragTarget.dataset && dragTarget.dataset.action) return;
 
@@ -21174,11 +22179,11 @@ function toggleFitWindow(appId) {
           startT = rect.top;
 
           // Capture pointer so drag continues even if the finger leaves the titlebar
-          try{ titlebar.setPointerCapture(pointerId); } catch {}
+          try{ dragSurface.setPointerCapture(pointerId); } catch {}
 
-          titlebar.addEventListener('pointermove', onPointerMove);
-          titlebar.addEventListener('pointerup', onPointerUp);
-          titlebar.addEventListener('pointercancel', onPointerUp);
+          dragSurface.addEventListener('pointermove', onPointerMove);
+          dragSurface.addEventListener('pointerup', onPointerUp);
+          dragSurface.addEventListener('pointercancel', onPointerUp);
         };
 
         const onPointerMove = (e)=>{
@@ -21208,21 +22213,25 @@ function toggleFitWindow(appId) {
           pointerId = null;
           document.body.classList.remove('dragging');
 
-          try{ titlebar.releasePointerCapture(e.pointerId); } catch {}
+          try{ dragSurface.releasePointerCapture(e.pointerId); } catch {}
 
-          titlebar.removeEventListener('pointermove', onPointerMove);
-          titlebar.removeEventListener('pointerup', onPointerUp);
-          titlebar.removeEventListener('pointercancel', onPointerUp);
+          dragSurface.removeEventListener('pointermove', onPointerMove);
+          dragSurface.removeEventListener('pointerup', onPointerUp);
+          dragSurface.removeEventListener('pointercancel', onPointerUp);
         };
 
         // Pointer events handle mouse + touch + pen
-        titlebar.addEventListener('pointerdown', onPointerDown);
+        dragSurface.addEventListener('pointerdown', onPointerDown);
       }
 
       function makeResizable(winEl, appId){
         const handle = winEl.querySelector('.resize');
-        const EDGE = 6; // px
-        const TOUCH_EDGE = 12; // px
+        const artworkWindow = appId === 'contact' || appId === 'ical';
+        const dragHandleSelector = appId === 'contact'
+          ? '.contact-book-window-drag-handle'
+          : (appId === 'ical' ? '.ical-window-drag-handle' : '');
+        const EDGE = artworkWindow ? 12 : 6; // px
+        const TOUCH_EDGE = artworkWindow ? 18 : 12; // px
 
         let resizing = false;
         let pointerId = null;
@@ -21295,8 +22304,48 @@ function toggleFitWindow(appId) {
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
 
-          const MIN_W = state.isMobile ? 240 : 280;
-          const MIN_H = state.isMobile ? 180 : 200;
+          if(appId === 'contact' || appId === 'ical'){
+            const aspect = getFixedAspectForWindow(appId);
+            const maxW = Math.max(1, Math.min(area.width, area.height * aspect));
+            const minW = Math.min(getFixedAspectMinWidth(appId), maxW);
+            const xDirection = dir.includes('e') ? 1 : (dir.includes('w') ? -1 : 0);
+            const yDirection = dir.includes('s') ? 1 : (dir.includes('n') ? -1 : 0);
+            const deltaFromX = dx * xDirection;
+            const deltaFromY = dy * yDirection * aspect;
+            let deltaW = xDirection && yDirection
+              ? (Math.abs(deltaFromX) >= Math.abs(deltaFromY) ? deltaFromX : deltaFromY)
+              : (xDirection ? deltaFromX : deltaFromY);
+            if(!Number.isFinite(deltaW)) deltaW = 0;
+
+            const newW = clamp(startW + deltaW, minW, maxW);
+            const newH = newW / aspect;
+            const startLRel = startL - area.left;
+            const startTRel = startT - area.top;
+            let newL = dir.includes('w')
+              ? startLRel + startW - newW
+              : (dir.includes('e') ? startLRel : startLRel + (startW - newW) / 2);
+            let newT = dir.includes('n')
+              ? startTRel + startH - newH
+              : (dir.includes('s') ? startTRel : startTRel + (startH - newH) / 2);
+            newL = clamp(newL, 0, Math.max(0, area.width - newW));
+            newT = clamp(newT, 0, Math.max(0, area.height - newH));
+
+            winEl.style.width = newW + 'px';
+            winEl.style.height = newH + 'px';
+            winEl.style.left = newL + 'px';
+            winEl.style.top = newT + 'px';
+            const w = state.windows.get(appId);
+            if(w){
+              w.width = newW;
+              w.height = newH;
+              w.left = newL;
+              w.top = newT;
+            }
+            return;
+          }
+
+          const MIN_W = appId === 'ical' ? (state.isMobile ? 300 : 420) : (state.isMobile ? 240 : 280);
+          const MIN_H = appId === 'ical' ? 300 : (state.isMobile ? 180 : 200);
           const areaW = Math.max(0, area.width);
           const areaH = Math.max(0, area.height);
           const content = winEl.querySelector('.content');
@@ -21387,6 +22436,11 @@ function toggleFitWindow(appId) {
           const cursorTarget = getEventTargetEl(e);
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
           const d = getDir(e.clientX, e.clientY);
+          if(dragHandleSelector && cursorTarget && cursorTarget.closest && cursorTarget.closest(dragHandleSelector)){
+            cursorTarget.style.cursor = d === 'nw' || d === 'se' ? 'nwse-resize' : (d === 'ne' || d === 'sw' ? 'nesw-resize' : 'move');
+            winEl.style.cursor = '';
+            return;
+          }
           const c = cursorFor(d);
           winEl.style.cursor = c || '';
         });
@@ -21402,6 +22456,7 @@ function toggleFitWindow(appId) {
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
           const edge = e.pointerType === 'touch' ? TOUCH_EDGE : EDGE;
           const d = getDir(e.clientX, e.clientY, edge);
+          if(dragHandleSelector && cursorTarget && cursorTarget.closest && cursorTarget.closest(dragHandleSelector) && d !== 'nw' && d !== 'ne') return;
           if(!d) return;
           beginResize(e, d);
         });
@@ -22218,6 +23273,7 @@ function renderBlissOSDock(){
           launchpadBtn.innerHTML = buildDockItemMarkup(launchpadIcon, dockIconBox);
           const tooltip = launchpadBtn.querySelector('.dock-tooltip');
           if(tooltip) tooltip.textContent = 'Launchpad';
+          bindDockPressFeedback(launchpadBtn);
           launchpadBtn.addEventListener('click', event=>{
             event.stopPropagation();
             if(document.getElementById('aquaLaunchpad')?.classList.contains('is-open')) closeAquaLaunchpad();
@@ -22249,6 +23305,7 @@ function renderBlissOSDock(){
           btn.innerHTML = buildDockItemMarkup(iconHtml, dockIconBox);
           const tooltip = btn.querySelector('.dock-tooltip');
           if(tooltip) tooltip.textContent = label;
+          bindDockPressFeedback(btn);
           btn.addEventListener('click', (e)=>{
             e.stopPropagation();
             if(btn.dataset.dragged === '1'){
@@ -22309,6 +23366,7 @@ function renderBlissOSDock(){
           btn.innerHTML = buildDockItemMarkup(trashIconHtml, dockIconBox);
           const trashTooltip = btn.querySelector('.dock-tooltip');
           if(trashTooltip) trashTooltip.textContent = label;
+          bindDockPressFeedback(btn);
           btn.addEventListener('click', (e)=>{
             e.stopPropagation();
             if(btn.dataset.dragged === '1'){
@@ -22355,7 +23413,7 @@ function toggleBlissOSMenu(forceOpen){
 function renderBlissOSAppleMenu(){
   const menu = $('#blissosAppleMenu');
   if(!menu) return;
-  const apps = APPS.filter(app => app.id !== 'trash' && app.id !== 'settings' && app.showOnDesktop !== false);
+  const apps = APPS.filter(app => app.id !== 'trash' && app.id !== 'settings' && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app));
   const settingsTabs = [
     { id:'general', icon:'./assets/icons/computer.png', labelKey:'settings.tab.general' },
     { id:'language', icon:'./assets/icons/language.png', labelKey:'settings.tab.language' },
@@ -22754,7 +23812,7 @@ function ensureTrashDockItem(items){
 function getDefaultDockItems(){
   const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const appIds = APPS
-    .filter(app => app.showOnDesktop !== false && app.id !== 'seeker' && app.id !== 'trash')
+    .filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'seeker' && app.id !== 'trash')
     .slice()
     .sort((a, b)=>getIconLabel(a).localeCompare(getIconLabel(b), locale, { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id))
     .map(app => app.id);
@@ -22953,6 +24011,7 @@ function getDockDropPreviewItems(mid = getDockMidEl()){
   return Array.from(mid.querySelectorAll('.blissos-dock-item'))
     .filter(el =>
       el.dataset.dockType !== 'trash' &&
+      el.dataset.dockType !== 'launchpad' &&
       !el.classList.contains('dock-dragging') &&
       !el.classList.contains('dock-removing') &&
       !el.classList.contains('dock-preview-slot')
@@ -22981,12 +24040,12 @@ function cancelDockItemLayoutMotion(el){
 function animateDockItemLayout(items, beforeRects){
   if(!items.length || typeof window === 'undefined') return;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const slideDuration = reduceMotion ? 160 : 320;
 
   items.forEach(el => {
     cancelDockItemLayoutMotion(el);
     const before = beforeRects.get(el);
     if(!before) return;
-    if(reduceMotion) return;
 
     const after = el.getBoundingClientRect();
     const dx = before.left - after.left;
@@ -23020,7 +24079,7 @@ function animateDockItemLayout(items, beforeRects){
     el.addEventListener('transitionend', motion.onTransitionEnd);
     motion.frame = requestAnimationFrame(()=>{
       if(dockDropLayoutMotions.get(el) !== motion) return;
-      const slideTransition = 'left 460ms cubic-bezier(.22,.68,.2,1), top 460ms cubic-bezier(.22,.68,.2,1)';
+      const slideTransition = `left ${slideDuration}ms cubic-bezier(.22,.68,.2,1), top ${slideDuration}ms cubic-bezier(.22,.68,.2,1)`;
       el.style.transition = computedTransition && computedTransition !== 'all 0s ease 0s'
         ? `${computedTransition}, ${slideTransition}`
         : slideTransition;
@@ -23037,12 +24096,18 @@ function clearDockDropPreview(){
   const items = hadPreview ? getDockDropPreviewItems(mid) : [];
   const beforeRects = captureDockItemRects(items);
   if(dockDropPreviewEl && dockDropPreviewEl.parentNode) dockDropPreviewEl.remove();
+  if(dockDropPreviewEl){
+    dockDropPreviewEl.style.removeProperty('width');
+    dockDropPreviewEl.style.removeProperty('min-width');
+    dockDropPreviewEl.style.removeProperty('flex');
+    dockDropPreviewEl.style.removeProperty('height');
+  }
   dockDropPreviewEl = null;
   if(inner) inner.classList.remove('dock-drop-preview');
   if(hadPreview) animateDockItemLayout(items, beforeRects);
 }
 
-function setDockDropPreview(index){
+function setDockDropPreview(index, slotSize = null, beforeRectsOverride = null){
   const inner = getDockInnerEl();
   const mid = getDockMidEl();
   if(!inner || !mid) return;
@@ -23054,12 +24119,25 @@ function setDockDropPreview(index){
     dockDropPreviewEl.className = 'blissos-dock-item dock-preview-slot';
     dockDropPreviewEl.setAttribute('aria-hidden', 'true');
   }
+  if(slotSize && Number.isFinite(slotSize.width) && slotSize.width > 0){
+    dockDropPreviewEl.style.width = `${slotSize.width}px`;
+    dockDropPreviewEl.style.minWidth = `${slotSize.width}px`;
+    dockDropPreviewEl.style.flex = `0 0 ${slotSize.width}px`;
+    if(Number.isFinite(slotSize.height) && slotSize.height > 0){
+      dockDropPreviewEl.style.height = `${slotSize.height}px`;
+    }
+  } else {
+    dockDropPreviewEl.style.removeProperty('width');
+    dockDropPreviewEl.style.removeProperty('min-width');
+    dockDropPreviewEl.style.removeProperty('flex');
+    dockDropPreviewEl.style.removeProperty('height');
+  }
   const alreadyInPosition = dockDropPreviewEl.parentNode === mid && (
     nextItem ? dockDropPreviewEl.nextElementSibling === nextItem : dockDropPreviewEl === mid.lastElementChild
   );
   if(alreadyInPosition && inner.classList.contains('dock-drop-preview')) return;
 
-  const beforeRects = captureDockItemRects(items);
+  const beforeRects = beforeRectsOverride || captureDockItemRects(items);
   if(!alreadyInPosition){
     if(nextItem) mid.insertBefore(dockDropPreviewEl, nextItem);
     else mid.appendChild(dockDropPreviewEl);
@@ -23068,24 +24146,59 @@ function setDockDropPreview(index){
   animateDockItemLayout(items, beforeRects);
 }
 
-function getDockInsertIndexFromClientX(clientX, excludeEl){
+function getDockItemStableRect(el){
+  const rect = el.getBoundingClientRect();
+  const motion = dockDropLayoutMotions.get(el);
+  if(!motion) return rect;
+  const style = getComputedStyle(el);
+  const currentLeft = Number.parseFloat(style.left);
+  const currentTop = Number.parseFloat(style.top);
+  const originalLeft = Number.parseFloat(motion.originalLeft) || 0;
+  const originalTop = Number.parseFloat(motion.originalTop) || 0;
+  const scaleX = el.offsetWidth ? rect.width / el.offsetWidth : 1;
+  const scaleY = el.offsetHeight ? rect.height / el.offsetHeight : 1;
+  const offsetX = ((Number.isFinite(currentLeft) ? currentLeft : 0) - originalLeft) * scaleX;
+  const offsetY = ((Number.isFinite(currentTop) ? currentTop : 0) - originalTop) * scaleY;
+  return {
+    left:rect.left - offsetX,
+    width:rect.width,
+  };
+}
+
+function getDockInsertIndexFromClientX(clientX, excludeEl, currentIndex = null){
   const mid = getDockMidEl();
   if(!mid) return 0;
   const items = Array.from(mid.querySelectorAll('.blissos-dock-item'))
     .filter(el =>
       el !== excludeEl &&
       el.dataset.dockType !== 'trash' &&
+      el.dataset.dockType !== 'launchpad' &&
       !el.classList.contains('dock-preview-slot') &&
+      !el.classList.contains('dock-dragging') &&
       !el.classList.contains('dock-removing')
     );
   const minInsertIndex = getDockMinInsertIndex(items.map(el => ({ type: el.dataset.dockType, refId: el.dataset.refId })));
+  let insertAt = items.length;
   for(let i = 0; i < items.length; i++){
-    const rect = items[i].getBoundingClientRect();
+    const rect = getDockItemStableRect(items[i]);
     if(clientX < rect.left + rect.width / 2){
-      return clamp(i, minInsertIndex, items.length);
+      insertAt = i;
+      break;
     }
   }
-  return clamp(items.length, minInsertIndex, items.length);
+  insertAt = clamp(insertAt, minInsertIndex, items.length);
+
+  const hysteresis = 8;
+  if(Number.isInteger(currentIndex) && currentIndex >= minInsertIndex && currentIndex <= items.length && insertAt !== currentIndex){
+    if(insertAt > currentIndex && currentIndex < items.length){
+      const boundary = getDockItemStableRect(items[currentIndex]);
+      if(clientX < boundary.left + boundary.width / 2 + hysteresis) return currentIndex;
+    } else if(insertAt < currentIndex && currentIndex > minInsertIndex){
+      const boundary = getDockItemStableRect(items[currentIndex - 1]);
+      if(clientX > boundary.left + boundary.width / 2 - hysteresis) return currentIndex;
+    }
+  }
+  return insertAt;
 }
 
 function getDockDropTargetAt(x, y){
@@ -23144,6 +24257,32 @@ function addDockItemsAt(entries, index){
   return changed;
 }
 
+function bindDockPressFeedback(btn){
+  if(!btn || btn.dataset.dockPressFeedbackBound === '1') return;
+  btn.dataset.dockPressFeedbackBound = '1';
+  btn.querySelectorAll('img').forEach(image=>{ image.draggable = false; });
+  btn.addEventListener('dragstart', event=>event.preventDefault());
+  let activePointerId = null;
+  const release = event=>{
+    if(activePointerId === null) return;
+    if(event && event.pointerId != null && event.pointerId !== activePointerId) return;
+    btn.classList.remove('dock-pressed');
+    activePointerId = null;
+    document.removeEventListener('pointerup', release);
+    document.removeEventListener('pointercancel', release);
+    window.removeEventListener('blur', release);
+  };
+  btn.addEventListener('pointerdown', event=>{
+    if(event.pointerType === 'mouse' && event.button !== 0) return;
+    if(activePointerId !== null) release();
+    activePointerId = event.pointerId;
+    btn.classList.add('dock-pressed');
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+  });
+}
+
 function bindDockDrag(btn, item, midEl, innerEl){
   if(!btn || !midEl || !innerEl) return;
   let down = false;
@@ -23153,11 +24292,22 @@ function bindDockDrag(btn, item, midEl, innerEl){
   let startY = 0;
   let targetIndex = -1;
   let ghostEl = null;
+  let dragSlotSize = null;
+  let originalInlineDisplay = '';
+  let pressedButtonRect = null;
+  let pressedIconRect = null;
+  let pressedIconSource = null;
 
   const cleanup = ()=>{
     if(ghostEl && ghostEl.parentNode) ghostEl.remove();
     ghostEl = null;
     if(btn) btn.classList.remove('dock-dragging', 'dock-removing');
+    if(btn) btn.style.display = originalInlineDisplay;
+    originalInlineDisplay = '';
+    pressedButtonRect = null;
+    pressedIconRect = null;
+    pressedIconSource = null;
+    dragSlotSize = null;
     if(innerEl) innerEl.classList.remove('dock-reorder-active');
     resetLeopardDockMagnification(innerEl);
     clearDockDropPreview();
@@ -23171,24 +24321,49 @@ function bindDockDrag(btn, item, midEl, innerEl){
   };
 
   const beginDrag = (e)=>{
+    const visible = Array.from(midEl.querySelectorAll('.blissos-dock-item'))
+      .filter(el => el.dataset.dockType !== 'trash' && el.dataset.dockType !== 'launchpad' && !el.classList.contains('dock-preview-slot') && !el.classList.contains('dock-removing'));
+    const currentIndex = visible.indexOf(btn);
+    dragSlotSize = {
+      width:Number(btn.dataset.dockBaseWidth) || Number.parseFloat(btn.style.width) || 42,
+      height:Number.parseFloat(btn.style.height) || 42,
+    };
+    const beforeRects = captureDockItemRects(visible.filter(el => el !== btn));
+    targetIndex = currentIndex >= 0 ? currentIndex : getDockInsertIndexFromClientX(e.clientX, btn);
     dragging = true;
     btn.classList.add('dock-dragging');
+    originalInlineDisplay = btn.style.display;
+    btn.style.display = 'none';
     innerEl.classList.add('dock-reorder-active');
     resetLeopardDockMagnification(innerEl);
     btn.dataset.dragged = '1';
-    const visible = Array.from(midEl.querySelectorAll('.blissos-dock-item'))
-      .filter(el => el.dataset.dockType !== 'trash' && !el.classList.contains('dock-preview-slot'));
-    const currentIndex = visible.indexOf(btn);
-    targetIndex = currentIndex >= 0 ? currentIndex : getDockInsertIndexFromClientX(e.clientX, btn);
-    setDockDropPreview(targetIndex);
+    setDockDropPreview(targetIndex, dragSlotSize, beforeRects);
     setDockDropHighlight(true);
 
-    const rect = btn.getBoundingClientRect();
-    ghostEl = btn.cloneNode(true);
-    ghostEl.classList.add('dock-drag-ghost');
-    ghostEl.classList.remove('dock-dragging', 'dock-removing', 'open', 'minimized');
-    ghostEl.style.width = rect.width + 'px';
-    ghostEl.style.height = rect.height + 'px';
+    const aquaDock = document.body.matches('[data-theme="blissos"][data-blissos-style="aqua"]');
+    if(aquaDock && pressedIconSource && pressedIconRect){
+      ghostEl = document.createElement('div');
+      ghostEl.className = 'blissos-dock-item dock-drag-ghost aqua-dock-drag-ghost is-held';
+      ghostEl.style.width = `${pressedIconRect.width}px`;
+      ghostEl.style.height = `${pressedIconRect.height}px`;
+      const iconClone = pressedIconSource.cloneNode(true);
+      iconClone.removeAttribute('width');
+      iconClone.removeAttribute('height');
+      iconClone.draggable = false;
+      iconClone.style.setProperty('width', '100%', 'important');
+      iconClone.style.setProperty('height', '100%', 'important');
+      iconClone.style.setProperty('max-width', '100%', 'important');
+      iconClone.style.setProperty('max-height', '100%', 'important');
+      iconClone.style.setProperty('object-fit', 'contain', 'important');
+      ghostEl.appendChild(iconClone);
+    } else {
+      const rect = pressedButtonRect || btn.getBoundingClientRect();
+      ghostEl = btn.cloneNode(true);
+      ghostEl.classList.add('dock-drag-ghost');
+      ghostEl.classList.remove('dock-dragging', 'dock-removing', 'open', 'minimized', 'dock-pressed');
+      ghostEl.style.width = rect.width + 'px';
+      ghostEl.style.height = rect.height + 'px';
+    }
     document.body.appendChild(ghostEl);
     updateGhostPos(e.clientX, e.clientY);
   };
@@ -23205,10 +24380,11 @@ function bindDockDrag(btn, item, midEl, innerEl){
     const inDock = isPointInRect(e.clientX, e.clientY, innerEl.getBoundingClientRect());
     if(inDock){
       btn.classList.remove('dock-removing');
-      targetIndex = getDockInsertIndexFromClientX(e.clientX, btn);
-      setDockDropPreview(targetIndex);
+      targetIndex = getDockInsertIndexFromClientX(e.clientX, btn, targetIndex);
+      setDockDropPreview(targetIndex, dragSlotSize);
       setDockDropHighlight(true);
     } else {
+      targetIndex = -1;
       btn.classList.add('dock-removing');
       clearDockDropPreview();
       setDockDropHighlight(false);
@@ -23242,7 +24418,8 @@ function bindDockDrag(btn, item, midEl, innerEl){
     const fromIndex = normal.findIndex(it => (it.id || getDockItemKey(it.type, it.refId)) === key);
     if(fromIndex !== -1){
       const moved = normal.splice(fromIndex, 1)[0];
-      const insertAt = clamp(targetIndex >= 0 ? targetIndex : fromIndex, minInsertIndex, normal.length);
+      const dropIndex = targetIndex >= 0 ? targetIndex : getDockInsertIndexFromClientX(e.clientX, btn);
+      const insertAt = clamp(dropIndex, minInsertIndex, normal.length);
       normal.splice(insertAt, 0, moved);
       state.dockItems = ensureTrashDockItem(normal);
       saveDockItems();
@@ -23263,6 +24440,26 @@ function bindDockDrag(btn, item, midEl, innerEl){
     startX = e.clientX;
     startY = e.clientY;
     targetIndex = -1;
+    pressedButtonRect = btn.getBoundingClientRect();
+    const dockIcon = btn.querySelector('.dock-icon');
+    if(dockIcon && document.body.matches('[data-theme="blissos"][data-blissos-style="aqua"]')){
+      const dock = $('#blissosDock');
+      const dockStyle = dock ? getComputedStyle(dock) : null;
+      let dockScale = Number.parseFloat(dockStyle?.getPropertyValue('--blissos-dock-scale')) || 1;
+      try{
+        if(dockStyle){
+          const matrix = new DOMMatrixReadOnly(dockStyle.transform);
+          const transformedScale = Math.hypot(matrix.a, matrix.b);
+          if(Number.isFinite(transformedScale) && transformedScale > 0) dockScale = transformedScale;
+        }
+      }catch(_){ }
+      const baseIconSize = Number(btn.dataset.dockBaseIconSize) || 50;
+      pressedIconRect = { width:baseIconSize * dockScale, height:baseIconSize * dockScale };
+    } else {
+      pressedIconRect = dockIcon ? dockIcon.getBoundingClientRect() : null;
+    }
+    const sourceIcon = dockIcon && dockIcon.querySelector('img, svg');
+    pressedIconSource = sourceIcon ? sourceIcon.cloneNode(true) : null;
     try{ btn.setPointerCapture(pointerId); } catch {}
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);

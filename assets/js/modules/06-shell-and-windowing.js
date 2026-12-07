@@ -83,7 +83,7 @@ function renderIcons(){
   if(!grid) return;
   while(grid.firstChild) grid.removeChild(grid.firstChild);
 
-  APPS.filter(app => app.showOnDesktop !== false).forEach(app => ensureFsItemForApp(app.id, { save: false }));
+  APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save: false }));
   VIRTUAL_ICONS.forEach(v => ensureFsItemForApp(v.id, { save: false }));
 
   const areaEl = $('#desktopArea');
@@ -108,7 +108,7 @@ function renderIcons(){
   let fsDirty = false;
   let iconPosDirty = false;
 
-  const orderedIds = APPS.filter(app => app.showOnDesktop !== false).map(app => app.id)
+  const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
     .concat(VIRTUAL_ICONS.map(v => v.id));
   const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
 
@@ -1348,6 +1348,67 @@ function getMobileMaximizedRect(){
   };
 }
 
+function getContactBookFitRect(){
+  const area = $('#desktopArea').getBoundingClientRect();
+  const available = state.isMobile
+    ? getMobileMaximizedRect()
+    : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
+  const aspect = 1536 / 1024;
+  const width = Math.min(available.width, available.height * aspect);
+  const height = width / aspect;
+  return {
+    left:available.left + (available.width - width) / 2,
+    top:available.top + (available.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+function getICalFitRect(){
+  const area = $('#desktopArea').getBoundingClientRect();
+  const available = state.isMobile
+    ? getMobileMaximizedRect()
+    : { left:16, top:16, width:Math.max(1, area.width - 32), height:Math.max(1, area.height - 32) };
+  const aspect = 2400 / 1500;
+  const width = Math.min(available.width, available.height * aspect);
+  const height = width / aspect;
+  return {
+    left:available.left + (available.width - width) / 2,
+    top:available.top + (available.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+function getFixedAspectForWindow(appId){
+  if(appId === 'contact') return 1536 / 1024;
+  if(appId === 'ical') return 2400 / 1500;
+  return 0;
+}
+
+function getFixedAspectMinWidth(appId){
+  if(appId === 'contact') return state.isMobile ? 280 : 560;
+  if(appId === 'ical') return state.isMobile ? 420 : 900;
+  return 0;
+}
+
+function constrainFixedAspectWindowRect(appId, rect, area, margin = 16){
+  const aspect = getFixedAspectForWindow(appId);
+  if(!aspect || !rect || !area) return rect;
+  const maxWidth = Math.max(1, Math.min(area.width - margin * 2, (area.height - margin * 2) * aspect));
+  const minWidth = Math.min(getFixedAspectMinWidth(appId), maxWidth);
+  const width = clamp(Number(rect.width) || minWidth, minWidth, maxWidth);
+  const height = width / aspect;
+  const centerX = (Number(rect.left) || 0) + (Number(rect.width) || width) / 2;
+  const centerY = (Number(rect.top) || 0) + (Number(rect.height) || height) / 2;
+  return {
+    left:clamp(centerX - width / 2, margin, Math.max(margin, area.width - width - margin)),
+    top:clamp(centerY - height / 2, margin, Math.max(margin, area.height - height - margin)),
+    width,
+    height,
+  };
+}
+
 function resolveScrollOverflowForDesktopMaximize(winEl, content, rect, bounds, minW, minH){
   if(!winEl || !content || !rect) return rect;
   let candidate = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
@@ -1578,7 +1639,25 @@ function relayoutWindowsToViewport(){
     if(!winEl || winEl.classList.contains('mobile-game')) return;
 
     if(w.fit && !w.minimized && !winEl.classList.contains('hidden')){
-      assignWindowRect(winEl, w, getMobileMaximizedRect());
+      const fitRect = appId === 'contact'
+        ? getContactBookFitRect()
+        : (appId === 'ical' ? getICalFitRect() : getMobileMaximizedRect());
+      assignWindowRect(winEl, w, fitRect);
+      return;
+    }
+
+    if(appId === 'contact' || appId === 'ical'){
+      const rect = constrainFixedAspectWindowRect(appId, w, bounds.area, bounds.margin);
+      w.left = rect.left;
+      w.top = rect.top;
+      w.width = rect.width;
+      w.height = rect.height;
+      if(!winEl.classList.contains('hidden')){
+        winEl.style.left = rect.left + 'px';
+        winEl.style.top = rect.top + 'px';
+        winEl.style.width = rect.width + 'px';
+        winEl.style.height = rect.height + 'px';
+      }
       return;
     }
 
@@ -1844,7 +1923,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
 
       function openApp(appId, opts = {}){
         const app = APPS.find(a=>a.id===appId);
-        if(!app) return null;
+        if(!app || !isAppAvailableInCurrentTheme(app)) return null;
         const sourceRect = opts.sourceRect || (opts.sourceEl && opts.sourceEl.getBoundingClientRect());
         const sourceKind = opts.sourceKind || (opts.sourceEl && (opts.sourceEl.closest('#blissosDock') ? 'dock' : opts.sourceEl.closest('#taskQuickLaunch') ? 'quicklaunch' : opts.sourceEl.closest('#taskButtons') ? 'taskbar' : 'desktop'));
         if(appId === 'trash'){
@@ -1865,6 +1944,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           w.minimized = false;
           const el = document.getElementById(`win_${appId}`);
           if(el){
+            if(appId === 'contact' && typeof resetContactBookToDIEV === 'function') resetContactBookToDIEV(el);
             el.classList.remove('hidden');
             if(el.style.visibility === 'hidden') revealWindow(appId, { skipAnim: true });
           }
@@ -1901,6 +1981,24 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           }, area, 0);
         } else if(appId === 'mediaplayer'){
           rect = normalizeWindowRect(getMediaPlayerRect(), area, 16);
+        } else if(appId === 'contact' && !savedRect){
+          const width = Math.min(state.isMobile ? area.width - 32 : 940, area.width - 32);
+          const height = Math.min(state.isMobile ? area.height - 32 : 620, area.height - 32);
+          rect = normalizeWindowRect({
+            left:(area.width - width) / 2,
+            top:(area.height - height) / 2,
+            width,
+            height,
+          }, area, 16);
+        } else if(appId === 'ical' && !savedRect){
+          const width = Math.min(state.isMobile ? area.width - 20 : 1120, area.width - 24);
+          const height = Math.min(state.isMobile ? area.height - 20 : 760, area.height - 24);
+          rect = normalizeWindowRect({
+            left:(area.width - width) / 2,
+            top:(area.height - height) / 2,
+            width,
+            height,
+          }, area, 12);
         } else if(mobileMusic && !savedRect){
           const width = Math.max(240, area.width - 32);
           const height = Math.max(280, Math.floor(area.height * 0.72));
@@ -1916,6 +2014,10 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           rect = normalizeWindowRect(savedRect, area, 16);
         } else {
           rect = normalizeWindowRect(rect, area, 16);
+        }
+        if(appId === 'contact' || appId === 'ical'){
+          // Keep illustrated windows at their artwork ratio, including restored rectangles.
+          rect = constrainFixedAspectWindowRect(appId, rect, area, 16);
         }
         const iconFile = typeof app.iconFile === 'function' ? app.iconFile() : app.iconFile;
         const wstate = {
@@ -1990,6 +2092,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           clearTimeout(w.txtSaveTimer);
           w.txtSaveTimer = null;
         }
+        if(appId === 'ical' && typeof disposeICalWindow === 'function') disposeICalWindow(document.getElementById('win_ical'));
         
         state.windows.delete(appId);
         const el = document.getElementById(`win_${appId}`);
@@ -2165,7 +2268,13 @@ function toggleFitWindow(appId) {
     w.fit = true;
     winEl.classList.add('fit');
     if(btn) btn.textContent = '❐';
-    targetRect = getMobileMaximizedRect();
+    if(appId === 'contact'){
+      targetRect = getContactBookFitRect();
+    } else if(appId === 'ical'){
+      targetRect = getICalFitRect();
+    } else {
+      targetRect = getMobileMaximizedRect();
+    }
   }
 
   if(targetRect){
@@ -2253,7 +2362,7 @@ function toggleFitWindow(appId) {
 
         el.innerHTML = `
           <div class="frame bevel">
-            <div class="titlebar" data-drag="1">
+            <div class="titlebar"${appId === 'contact' || appId === 'ical' ? '' : ' data-drag="1"'}>
               <div class="title-left">
                 <span class="win-title-icon" data-win-title-icon="1" style="width:16px;height:16px;display:inline-flex;">${getThemedIconHtml(wstate, wstate.title, 16)}</span>
                 <strong>${wstate.title}</strong>
@@ -2305,6 +2414,7 @@ function toggleFitWindow(appId) {
           const nativeTitlebar = el.querySelector('.frame > .titlebar[data-drag="1"]');
           if(nativeTitlebar) nativeTitlebar.removeAttribute('data-drag');
         }
+        if(appId === 'contact') bindContactBookWindow(el);
 
         // Focus at pointerdown, including on window controls. Capture phase lets
         // the window activate even if an inner control handles pointerdown itself.
@@ -2370,6 +2480,7 @@ function toggleFitWindow(appId) {
         if(appId === 'dope-skate') { setTimeout(()=>initDopeSkateWindow(el), 0); }
         if(appId === 'videos') { setTimeout(()=>initVideosWindow(el), 0); }
         if(appId === 'seeker') { setTimeout(()=>initSeekerWindow(el), 0); }
+        if(appId === 'ical') { setTimeout(()=>initICalWindow(el), 0); }
         if(wstate.kind === 'txt') { setTimeout(()=>renderTxtFileWindow(appId), 0); }
 
         $('#windows').appendChild(el);
@@ -2377,7 +2488,9 @@ function toggleFitWindow(appId) {
         applyWindowState(el, appId);
         
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
-        const skipOpenAutoFit = appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode();
+        // Illustrated windows own a fixed-ratio canvas; generic content fitting
+        // must not squeeze their artwork into a different shape.
+        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode());
         if(!skipOpenAutoFit){
           installAutoFitObserver(el, appId);
         }
@@ -2399,8 +2512,13 @@ function toggleFitWindow(appId) {
       }
 
       function makeDraggable(winEl, appId){
-        const titlebar = winEl.querySelector('[data-drag="1"]');
-        if(!titlebar) return;
+        // Contacts redraws its book DOM whenever the selection changes. Listen
+        // on the persistent window and delegate from the current drag strip.
+        const dragSurface = appId === 'contact' ? winEl : winEl.querySelector('[data-drag="1"]');
+        const artworkDragHandle = appId === 'contact'
+          ? '.contact-book-window-drag-handle'
+          : (appId === 'ical' ? '.ical-window-drag-handle' : '');
+        if(!dragSurface) return;
 
         let dragging = false;
         let pointerId = null;
@@ -2410,6 +2528,13 @@ function toggleFitWindow(appId) {
           // Ignore non-primary mouse buttons
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           const dragTarget = getEventTargetEl(e);
+          if(appId === 'contact' && (!dragTarget || !dragTarget.closest || !dragTarget.closest('.contact-book-window-drag-handle'))) return;
+          if(artworkDragHandle && dragTarget && dragTarget.closest && dragTarget.closest(artworkDragHandle)){
+            const rect = winEl.getBoundingClientRect();
+            const edge = e.pointerType === 'touch' ? 18 : 12;
+            const nearLeftOrRight = e.clientX <= rect.left + edge || e.clientX >= rect.right - edge;
+            if(nearLeftOrRight && e.clientY <= rect.top + edge) return;
+          }
           // Ignore clicks on window control buttons
           if(dragTarget && dragTarget.dataset && dragTarget.dataset.action) return;
 
@@ -2428,11 +2553,11 @@ function toggleFitWindow(appId) {
           startT = rect.top;
 
           // Capture pointer so drag continues even if the finger leaves the titlebar
-          try{ titlebar.setPointerCapture(pointerId); } catch {}
+          try{ dragSurface.setPointerCapture(pointerId); } catch {}
 
-          titlebar.addEventListener('pointermove', onPointerMove);
-          titlebar.addEventListener('pointerup', onPointerUp);
-          titlebar.addEventListener('pointercancel', onPointerUp);
+          dragSurface.addEventListener('pointermove', onPointerMove);
+          dragSurface.addEventListener('pointerup', onPointerUp);
+          dragSurface.addEventListener('pointercancel', onPointerUp);
         };
 
         const onPointerMove = (e)=>{
@@ -2462,21 +2587,25 @@ function toggleFitWindow(appId) {
           pointerId = null;
           document.body.classList.remove('dragging');
 
-          try{ titlebar.releasePointerCapture(e.pointerId); } catch {}
+          try{ dragSurface.releasePointerCapture(e.pointerId); } catch {}
 
-          titlebar.removeEventListener('pointermove', onPointerMove);
-          titlebar.removeEventListener('pointerup', onPointerUp);
-          titlebar.removeEventListener('pointercancel', onPointerUp);
+          dragSurface.removeEventListener('pointermove', onPointerMove);
+          dragSurface.removeEventListener('pointerup', onPointerUp);
+          dragSurface.removeEventListener('pointercancel', onPointerUp);
         };
 
         // Pointer events handle mouse + touch + pen
-        titlebar.addEventListener('pointerdown', onPointerDown);
+        dragSurface.addEventListener('pointerdown', onPointerDown);
       }
 
       function makeResizable(winEl, appId){
         const handle = winEl.querySelector('.resize');
-        const EDGE = 6; // px
-        const TOUCH_EDGE = 12; // px
+        const artworkWindow = appId === 'contact' || appId === 'ical';
+        const dragHandleSelector = appId === 'contact'
+          ? '.contact-book-window-drag-handle'
+          : (appId === 'ical' ? '.ical-window-drag-handle' : '');
+        const EDGE = artworkWindow ? 12 : 6; // px
+        const TOUCH_EDGE = artworkWindow ? 18 : 12; // px
 
         let resizing = false;
         let pointerId = null;
@@ -2549,8 +2678,48 @@ function toggleFitWindow(appId) {
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
 
-          const MIN_W = state.isMobile ? 240 : 280;
-          const MIN_H = state.isMobile ? 180 : 200;
+          if(appId === 'contact' || appId === 'ical'){
+            const aspect = getFixedAspectForWindow(appId);
+            const maxW = Math.max(1, Math.min(area.width, area.height * aspect));
+            const minW = Math.min(getFixedAspectMinWidth(appId), maxW);
+            const xDirection = dir.includes('e') ? 1 : (dir.includes('w') ? -1 : 0);
+            const yDirection = dir.includes('s') ? 1 : (dir.includes('n') ? -1 : 0);
+            const deltaFromX = dx * xDirection;
+            const deltaFromY = dy * yDirection * aspect;
+            let deltaW = xDirection && yDirection
+              ? (Math.abs(deltaFromX) >= Math.abs(deltaFromY) ? deltaFromX : deltaFromY)
+              : (xDirection ? deltaFromX : deltaFromY);
+            if(!Number.isFinite(deltaW)) deltaW = 0;
+
+            const newW = clamp(startW + deltaW, minW, maxW);
+            const newH = newW / aspect;
+            const startLRel = startL - area.left;
+            const startTRel = startT - area.top;
+            let newL = dir.includes('w')
+              ? startLRel + startW - newW
+              : (dir.includes('e') ? startLRel : startLRel + (startW - newW) / 2);
+            let newT = dir.includes('n')
+              ? startTRel + startH - newH
+              : (dir.includes('s') ? startTRel : startTRel + (startH - newH) / 2);
+            newL = clamp(newL, 0, Math.max(0, area.width - newW));
+            newT = clamp(newT, 0, Math.max(0, area.height - newH));
+
+            winEl.style.width = newW + 'px';
+            winEl.style.height = newH + 'px';
+            winEl.style.left = newL + 'px';
+            winEl.style.top = newT + 'px';
+            const w = state.windows.get(appId);
+            if(w){
+              w.width = newW;
+              w.height = newH;
+              w.left = newL;
+              w.top = newT;
+            }
+            return;
+          }
+
+          const MIN_W = appId === 'ical' ? (state.isMobile ? 300 : 420) : (state.isMobile ? 240 : 280);
+          const MIN_H = appId === 'ical' ? 300 : (state.isMobile ? 180 : 200);
           const areaW = Math.max(0, area.width);
           const areaH = Math.max(0, area.height);
           const content = winEl.querySelector('.content');
@@ -2641,6 +2810,11 @@ function toggleFitWindow(appId) {
           const cursorTarget = getEventTargetEl(e);
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
           const d = getDir(e.clientX, e.clientY);
+          if(dragHandleSelector && cursorTarget && cursorTarget.closest && cursorTarget.closest(dragHandleSelector)){
+            cursorTarget.style.cursor = d === 'nw' || d === 'se' ? 'nwse-resize' : (d === 'ne' || d === 'sw' ? 'nesw-resize' : 'move');
+            winEl.style.cursor = '';
+            return;
+          }
           const c = cursorFor(d);
           winEl.style.cursor = c || '';
         });
@@ -2656,6 +2830,7 @@ function toggleFitWindow(appId) {
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
           const edge = e.pointerType === 'touch' ? TOUCH_EDGE : EDGE;
           const d = getDir(e.clientX, e.clientY, edge);
+          if(dragHandleSelector && cursorTarget && cursorTarget.closest && cursorTarget.closest(dragHandleSelector) && d !== 'nw' && d !== 'ne') return;
           if(!d) return;
           beginResize(e, d);
         });
@@ -3472,6 +3647,7 @@ function renderBlissOSDock(){
           launchpadBtn.innerHTML = buildDockItemMarkup(launchpadIcon, dockIconBox);
           const tooltip = launchpadBtn.querySelector('.dock-tooltip');
           if(tooltip) tooltip.textContent = 'Launchpad';
+          bindDockPressFeedback(launchpadBtn);
           launchpadBtn.addEventListener('click', event=>{
             event.stopPropagation();
             if(document.getElementById('aquaLaunchpad')?.classList.contains('is-open')) closeAquaLaunchpad();
@@ -3503,6 +3679,7 @@ function renderBlissOSDock(){
           btn.innerHTML = buildDockItemMarkup(iconHtml, dockIconBox);
           const tooltip = btn.querySelector('.dock-tooltip');
           if(tooltip) tooltip.textContent = label;
+          bindDockPressFeedback(btn);
           btn.addEventListener('click', (e)=>{
             e.stopPropagation();
             if(btn.dataset.dragged === '1'){
@@ -3563,6 +3740,7 @@ function renderBlissOSDock(){
           btn.innerHTML = buildDockItemMarkup(trashIconHtml, dockIconBox);
           const trashTooltip = btn.querySelector('.dock-tooltip');
           if(trashTooltip) trashTooltip.textContent = label;
+          bindDockPressFeedback(btn);
           btn.addEventListener('click', (e)=>{
             e.stopPropagation();
             if(btn.dataset.dragged === '1'){
@@ -3609,7 +3787,7 @@ function toggleBlissOSMenu(forceOpen){
 function renderBlissOSAppleMenu(){
   const menu = $('#blissosAppleMenu');
   if(!menu) return;
-  const apps = APPS.filter(app => app.id !== 'trash' && app.id !== 'settings' && app.showOnDesktop !== false);
+  const apps = APPS.filter(app => app.id !== 'trash' && app.id !== 'settings' && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app));
   const settingsTabs = [
     { id:'general', icon:'./assets/icons/computer.png', labelKey:'settings.tab.general' },
     { id:'language', icon:'./assets/icons/language.png', labelKey:'settings.tab.language' },
@@ -4008,7 +4186,7 @@ function ensureTrashDockItem(items){
 function getDefaultDockItems(){
   const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const appIds = APPS
-    .filter(app => app.showOnDesktop !== false && app.id !== 'seeker' && app.id !== 'trash')
+    .filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'seeker' && app.id !== 'trash')
     .slice()
     .sort((a, b)=>getIconLabel(a).localeCompare(getIconLabel(b), locale, { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id))
     .map(app => app.id);
@@ -4207,6 +4385,7 @@ function getDockDropPreviewItems(mid = getDockMidEl()){
   return Array.from(mid.querySelectorAll('.blissos-dock-item'))
     .filter(el =>
       el.dataset.dockType !== 'trash' &&
+      el.dataset.dockType !== 'launchpad' &&
       !el.classList.contains('dock-dragging') &&
       !el.classList.contains('dock-removing') &&
       !el.classList.contains('dock-preview-slot')
@@ -4235,12 +4414,12 @@ function cancelDockItemLayoutMotion(el){
 function animateDockItemLayout(items, beforeRects){
   if(!items.length || typeof window === 'undefined') return;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const slideDuration = reduceMotion ? 160 : 320;
 
   items.forEach(el => {
     cancelDockItemLayoutMotion(el);
     const before = beforeRects.get(el);
     if(!before) return;
-    if(reduceMotion) return;
 
     const after = el.getBoundingClientRect();
     const dx = before.left - after.left;
@@ -4274,7 +4453,7 @@ function animateDockItemLayout(items, beforeRects){
     el.addEventListener('transitionend', motion.onTransitionEnd);
     motion.frame = requestAnimationFrame(()=>{
       if(dockDropLayoutMotions.get(el) !== motion) return;
-      const slideTransition = 'left 460ms cubic-bezier(.22,.68,.2,1), top 460ms cubic-bezier(.22,.68,.2,1)';
+      const slideTransition = `left ${slideDuration}ms cubic-bezier(.22,.68,.2,1), top ${slideDuration}ms cubic-bezier(.22,.68,.2,1)`;
       el.style.transition = computedTransition && computedTransition !== 'all 0s ease 0s'
         ? `${computedTransition}, ${slideTransition}`
         : slideTransition;
@@ -4291,12 +4470,18 @@ function clearDockDropPreview(){
   const items = hadPreview ? getDockDropPreviewItems(mid) : [];
   const beforeRects = captureDockItemRects(items);
   if(dockDropPreviewEl && dockDropPreviewEl.parentNode) dockDropPreviewEl.remove();
+  if(dockDropPreviewEl){
+    dockDropPreviewEl.style.removeProperty('width');
+    dockDropPreviewEl.style.removeProperty('min-width');
+    dockDropPreviewEl.style.removeProperty('flex');
+    dockDropPreviewEl.style.removeProperty('height');
+  }
   dockDropPreviewEl = null;
   if(inner) inner.classList.remove('dock-drop-preview');
   if(hadPreview) animateDockItemLayout(items, beforeRects);
 }
 
-function setDockDropPreview(index){
+function setDockDropPreview(index, slotSize = null, beforeRectsOverride = null){
   const inner = getDockInnerEl();
   const mid = getDockMidEl();
   if(!inner || !mid) return;
@@ -4308,12 +4493,25 @@ function setDockDropPreview(index){
     dockDropPreviewEl.className = 'blissos-dock-item dock-preview-slot';
     dockDropPreviewEl.setAttribute('aria-hidden', 'true');
   }
+  if(slotSize && Number.isFinite(slotSize.width) && slotSize.width > 0){
+    dockDropPreviewEl.style.width = `${slotSize.width}px`;
+    dockDropPreviewEl.style.minWidth = `${slotSize.width}px`;
+    dockDropPreviewEl.style.flex = `0 0 ${slotSize.width}px`;
+    if(Number.isFinite(slotSize.height) && slotSize.height > 0){
+      dockDropPreviewEl.style.height = `${slotSize.height}px`;
+    }
+  } else {
+    dockDropPreviewEl.style.removeProperty('width');
+    dockDropPreviewEl.style.removeProperty('min-width');
+    dockDropPreviewEl.style.removeProperty('flex');
+    dockDropPreviewEl.style.removeProperty('height');
+  }
   const alreadyInPosition = dockDropPreviewEl.parentNode === mid && (
     nextItem ? dockDropPreviewEl.nextElementSibling === nextItem : dockDropPreviewEl === mid.lastElementChild
   );
   if(alreadyInPosition && inner.classList.contains('dock-drop-preview')) return;
 
-  const beforeRects = captureDockItemRects(items);
+  const beforeRects = beforeRectsOverride || captureDockItemRects(items);
   if(!alreadyInPosition){
     if(nextItem) mid.insertBefore(dockDropPreviewEl, nextItem);
     else mid.appendChild(dockDropPreviewEl);
@@ -4322,24 +4520,59 @@ function setDockDropPreview(index){
   animateDockItemLayout(items, beforeRects);
 }
 
-function getDockInsertIndexFromClientX(clientX, excludeEl){
+function getDockItemStableRect(el){
+  const rect = el.getBoundingClientRect();
+  const motion = dockDropLayoutMotions.get(el);
+  if(!motion) return rect;
+  const style = getComputedStyle(el);
+  const currentLeft = Number.parseFloat(style.left);
+  const currentTop = Number.parseFloat(style.top);
+  const originalLeft = Number.parseFloat(motion.originalLeft) || 0;
+  const originalTop = Number.parseFloat(motion.originalTop) || 0;
+  const scaleX = el.offsetWidth ? rect.width / el.offsetWidth : 1;
+  const scaleY = el.offsetHeight ? rect.height / el.offsetHeight : 1;
+  const offsetX = ((Number.isFinite(currentLeft) ? currentLeft : 0) - originalLeft) * scaleX;
+  const offsetY = ((Number.isFinite(currentTop) ? currentTop : 0) - originalTop) * scaleY;
+  return {
+    left:rect.left - offsetX,
+    width:rect.width,
+  };
+}
+
+function getDockInsertIndexFromClientX(clientX, excludeEl, currentIndex = null){
   const mid = getDockMidEl();
   if(!mid) return 0;
   const items = Array.from(mid.querySelectorAll('.blissos-dock-item'))
     .filter(el =>
       el !== excludeEl &&
       el.dataset.dockType !== 'trash' &&
+      el.dataset.dockType !== 'launchpad' &&
       !el.classList.contains('dock-preview-slot') &&
+      !el.classList.contains('dock-dragging') &&
       !el.classList.contains('dock-removing')
     );
   const minInsertIndex = getDockMinInsertIndex(items.map(el => ({ type: el.dataset.dockType, refId: el.dataset.refId })));
+  let insertAt = items.length;
   for(let i = 0; i < items.length; i++){
-    const rect = items[i].getBoundingClientRect();
+    const rect = getDockItemStableRect(items[i]);
     if(clientX < rect.left + rect.width / 2){
-      return clamp(i, minInsertIndex, items.length);
+      insertAt = i;
+      break;
     }
   }
-  return clamp(items.length, minInsertIndex, items.length);
+  insertAt = clamp(insertAt, minInsertIndex, items.length);
+
+  const hysteresis = 8;
+  if(Number.isInteger(currentIndex) && currentIndex >= minInsertIndex && currentIndex <= items.length && insertAt !== currentIndex){
+    if(insertAt > currentIndex && currentIndex < items.length){
+      const boundary = getDockItemStableRect(items[currentIndex]);
+      if(clientX < boundary.left + boundary.width / 2 + hysteresis) return currentIndex;
+    } else if(insertAt < currentIndex && currentIndex > minInsertIndex){
+      const boundary = getDockItemStableRect(items[currentIndex - 1]);
+      if(clientX > boundary.left + boundary.width / 2 - hysteresis) return currentIndex;
+    }
+  }
+  return insertAt;
 }
 
 function getDockDropTargetAt(x, y){
@@ -4398,6 +4631,32 @@ function addDockItemsAt(entries, index){
   return changed;
 }
 
+function bindDockPressFeedback(btn){
+  if(!btn || btn.dataset.dockPressFeedbackBound === '1') return;
+  btn.dataset.dockPressFeedbackBound = '1';
+  btn.querySelectorAll('img').forEach(image=>{ image.draggable = false; });
+  btn.addEventListener('dragstart', event=>event.preventDefault());
+  let activePointerId = null;
+  const release = event=>{
+    if(activePointerId === null) return;
+    if(event && event.pointerId != null && event.pointerId !== activePointerId) return;
+    btn.classList.remove('dock-pressed');
+    activePointerId = null;
+    document.removeEventListener('pointerup', release);
+    document.removeEventListener('pointercancel', release);
+    window.removeEventListener('blur', release);
+  };
+  btn.addEventListener('pointerdown', event=>{
+    if(event.pointerType === 'mouse' && event.button !== 0) return;
+    if(activePointerId !== null) release();
+    activePointerId = event.pointerId;
+    btn.classList.add('dock-pressed');
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+  });
+}
+
 function bindDockDrag(btn, item, midEl, innerEl){
   if(!btn || !midEl || !innerEl) return;
   let down = false;
@@ -4407,11 +4666,22 @@ function bindDockDrag(btn, item, midEl, innerEl){
   let startY = 0;
   let targetIndex = -1;
   let ghostEl = null;
+  let dragSlotSize = null;
+  let originalInlineDisplay = '';
+  let pressedButtonRect = null;
+  let pressedIconRect = null;
+  let pressedIconSource = null;
 
   const cleanup = ()=>{
     if(ghostEl && ghostEl.parentNode) ghostEl.remove();
     ghostEl = null;
     if(btn) btn.classList.remove('dock-dragging', 'dock-removing');
+    if(btn) btn.style.display = originalInlineDisplay;
+    originalInlineDisplay = '';
+    pressedButtonRect = null;
+    pressedIconRect = null;
+    pressedIconSource = null;
+    dragSlotSize = null;
     if(innerEl) innerEl.classList.remove('dock-reorder-active');
     resetLeopardDockMagnification(innerEl);
     clearDockDropPreview();
@@ -4425,24 +4695,49 @@ function bindDockDrag(btn, item, midEl, innerEl){
   };
 
   const beginDrag = (e)=>{
+    const visible = Array.from(midEl.querySelectorAll('.blissos-dock-item'))
+      .filter(el => el.dataset.dockType !== 'trash' && el.dataset.dockType !== 'launchpad' && !el.classList.contains('dock-preview-slot') && !el.classList.contains('dock-removing'));
+    const currentIndex = visible.indexOf(btn);
+    dragSlotSize = {
+      width:Number(btn.dataset.dockBaseWidth) || Number.parseFloat(btn.style.width) || 42,
+      height:Number.parseFloat(btn.style.height) || 42,
+    };
+    const beforeRects = captureDockItemRects(visible.filter(el => el !== btn));
+    targetIndex = currentIndex >= 0 ? currentIndex : getDockInsertIndexFromClientX(e.clientX, btn);
     dragging = true;
     btn.classList.add('dock-dragging');
+    originalInlineDisplay = btn.style.display;
+    btn.style.display = 'none';
     innerEl.classList.add('dock-reorder-active');
     resetLeopardDockMagnification(innerEl);
     btn.dataset.dragged = '1';
-    const visible = Array.from(midEl.querySelectorAll('.blissos-dock-item'))
-      .filter(el => el.dataset.dockType !== 'trash' && !el.classList.contains('dock-preview-slot'));
-    const currentIndex = visible.indexOf(btn);
-    targetIndex = currentIndex >= 0 ? currentIndex : getDockInsertIndexFromClientX(e.clientX, btn);
-    setDockDropPreview(targetIndex);
+    setDockDropPreview(targetIndex, dragSlotSize, beforeRects);
     setDockDropHighlight(true);
 
-    const rect = btn.getBoundingClientRect();
-    ghostEl = btn.cloneNode(true);
-    ghostEl.classList.add('dock-drag-ghost');
-    ghostEl.classList.remove('dock-dragging', 'dock-removing', 'open', 'minimized');
-    ghostEl.style.width = rect.width + 'px';
-    ghostEl.style.height = rect.height + 'px';
+    const aquaDock = document.body.matches('[data-theme="blissos"][data-blissos-style="aqua"]');
+    if(aquaDock && pressedIconSource && pressedIconRect){
+      ghostEl = document.createElement('div');
+      ghostEl.className = 'blissos-dock-item dock-drag-ghost aqua-dock-drag-ghost is-held';
+      ghostEl.style.width = `${pressedIconRect.width}px`;
+      ghostEl.style.height = `${pressedIconRect.height}px`;
+      const iconClone = pressedIconSource.cloneNode(true);
+      iconClone.removeAttribute('width');
+      iconClone.removeAttribute('height');
+      iconClone.draggable = false;
+      iconClone.style.setProperty('width', '100%', 'important');
+      iconClone.style.setProperty('height', '100%', 'important');
+      iconClone.style.setProperty('max-width', '100%', 'important');
+      iconClone.style.setProperty('max-height', '100%', 'important');
+      iconClone.style.setProperty('object-fit', 'contain', 'important');
+      ghostEl.appendChild(iconClone);
+    } else {
+      const rect = pressedButtonRect || btn.getBoundingClientRect();
+      ghostEl = btn.cloneNode(true);
+      ghostEl.classList.add('dock-drag-ghost');
+      ghostEl.classList.remove('dock-dragging', 'dock-removing', 'open', 'minimized', 'dock-pressed');
+      ghostEl.style.width = rect.width + 'px';
+      ghostEl.style.height = rect.height + 'px';
+    }
     document.body.appendChild(ghostEl);
     updateGhostPos(e.clientX, e.clientY);
   };
@@ -4459,10 +4754,11 @@ function bindDockDrag(btn, item, midEl, innerEl){
     const inDock = isPointInRect(e.clientX, e.clientY, innerEl.getBoundingClientRect());
     if(inDock){
       btn.classList.remove('dock-removing');
-      targetIndex = getDockInsertIndexFromClientX(e.clientX, btn);
-      setDockDropPreview(targetIndex);
+      targetIndex = getDockInsertIndexFromClientX(e.clientX, btn, targetIndex);
+      setDockDropPreview(targetIndex, dragSlotSize);
       setDockDropHighlight(true);
     } else {
+      targetIndex = -1;
       btn.classList.add('dock-removing');
       clearDockDropPreview();
       setDockDropHighlight(false);
@@ -4496,7 +4792,8 @@ function bindDockDrag(btn, item, midEl, innerEl){
     const fromIndex = normal.findIndex(it => (it.id || getDockItemKey(it.type, it.refId)) === key);
     if(fromIndex !== -1){
       const moved = normal.splice(fromIndex, 1)[0];
-      const insertAt = clamp(targetIndex >= 0 ? targetIndex : fromIndex, minInsertIndex, normal.length);
+      const dropIndex = targetIndex >= 0 ? targetIndex : getDockInsertIndexFromClientX(e.clientX, btn);
+      const insertAt = clamp(dropIndex, minInsertIndex, normal.length);
       normal.splice(insertAt, 0, moved);
       state.dockItems = ensureTrashDockItem(normal);
       saveDockItems();
@@ -4517,6 +4814,26 @@ function bindDockDrag(btn, item, midEl, innerEl){
     startX = e.clientX;
     startY = e.clientY;
     targetIndex = -1;
+    pressedButtonRect = btn.getBoundingClientRect();
+    const dockIcon = btn.querySelector('.dock-icon');
+    if(dockIcon && document.body.matches('[data-theme="blissos"][data-blissos-style="aqua"]')){
+      const dock = $('#blissosDock');
+      const dockStyle = dock ? getComputedStyle(dock) : null;
+      let dockScale = Number.parseFloat(dockStyle?.getPropertyValue('--blissos-dock-scale')) || 1;
+      try{
+        if(dockStyle){
+          const matrix = new DOMMatrixReadOnly(dockStyle.transform);
+          const transformedScale = Math.hypot(matrix.a, matrix.b);
+          if(Number.isFinite(transformedScale) && transformedScale > 0) dockScale = transformedScale;
+        }
+      }catch(_){ }
+      const baseIconSize = Number(btn.dataset.dockBaseIconSize) || 50;
+      pressedIconRect = { width:baseIconSize * dockScale, height:baseIconSize * dockScale };
+    } else {
+      pressedIconRect = dockIcon ? dockIcon.getBoundingClientRect() : null;
+    }
+    const sourceIcon = dockIcon && dockIcon.querySelector('img, svg');
+    pressedIconSource = sourceIcon ? sourceIcon.cloneNode(true) : null;
     try{ btn.setPointerCapture(pointerId); } catch {}
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
