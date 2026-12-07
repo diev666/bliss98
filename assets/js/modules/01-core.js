@@ -385,6 +385,14 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           position: 'center'
         },
         {
+          id: 'galaxy-blue',
+          labelKey: 'wallpaper.galaxyBlue',
+          background: 'url("./assets/wallpapers/galaxy%20blue.jpg")',
+          size: 'cover',
+          repeat: 'no-repeat',
+          position: 'center'
+        },
+        {
           id: 'diev',
           labelKey: 'wallpaper.diev',
           className: 'wallpaper-grid'

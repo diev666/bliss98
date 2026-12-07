@@ -8339,6 +8339,7 @@ function applyOsTheme(){
   }
   applyBlissOSAqua();
   applyDesktopIconsVisibility();
+  if(getCurrentOsThemeChoice() !== 'blissaqua' && typeof closeAquaLaunchpad === 'function') closeAquaLaunchpad(true);
 }
 
 function setOsTheme(theme){

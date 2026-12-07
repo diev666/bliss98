@@ -1821,15 +1821,21 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         if ((!iconEl && !capturedRect) || !winEl) return;
         // Capture the final geometry before hiding the window
         const finalRect = winEl.getBoundingClientRect();
-        // Hide the real window until the animation finishes
-        const prevVisibility = winEl.style.visibility;
-        winEl.style.visibility = 'hidden';
         // Starting geometry from the icon
         const startRect = capturedRect || iconEl.getBoundingClientRect();
-        if(!startRect.width || !startRect.height){ winEl.style.visibility = prevVisibility || ''; return; }
+        if(!startRect.width || !startRect.height) return;
+        // Keep only the Media Player's floating-edge controls out of view
+        // while its existing window outline animation runs.
+        const isMediaPlayer = winEl.id === 'win_mediaplayer';
+        if(isMediaPlayer) winEl.classList.add('mp-controls-opening');
+        const prevVisibility = winEl.style.visibility;
+        winEl.style.visibility = 'hidden';
         animateWindowOutline(startRect, finalRect, {
           duration:460,
-          onFinish:()=>{ winEl.style.visibility = prevVisibility || ''; }
+          onFinish:()=>{
+            winEl.style.visibility = prevVisibility || '';
+            if(isMediaPlayer) winEl.classList.remove('mp-controls-opening');
+          }
         });
       }
 
@@ -2186,13 +2192,8 @@ function toggleFitWindow(appId) {
         
         if (!winEl) return;
 
-        // CORREÇÃO DO BUG MOBILE:
-        // Só move o elemento no DOM se ele NÃO for o último.
-        // Isso impede que o navegador cancele o evento de 'click' no primeiro toque.
-        if (winEl.nextElementSibling) {
-            winEl.parentNode.appendChild(winEl);
-        }
-
+        // z-index controls stacking; keep the DOM node in place so changing
+        // focus cannot interrupt the pointer sequence that will produce click.
         w.z = ++state.zTop;
         winEl.style.zIndex = w.z;
 
@@ -2302,16 +2303,13 @@ function toggleFitWindow(appId) {
           if(nativeTitlebar) nativeTitlebar.removeAttribute('data-drag');
         }
 
-        // Make windows focus on mousedown except when clicking on a control button (min/max/close).
-        // On touch devices the first tap should trigger the action without requiring a second tap.
+        // Focus at pointerdown, including on window controls. Capture phase lets
+        // the window activate even if an inner control handles pointerdown itself.
         el.addEventListener('pointerdown', (e)=>{
-          const actTarget = getEventTargetEl(e);
-          // If the target element has a data-action (control buttons), defer focusing until the click handler.
-          if(actTarget && actTarget.dataset && actTarget.dataset.action) return;
-          e.stopPropagation();
-          focusWindow(appId);
+          if(e.pointerType === 'mouse' && e.button !== 0) return;
+          if(state.activeWindowId !== appId || !el.classList.contains('active')) focusWindow(appId);
           closeStartMenu();
-        });
+        }, true);
         el.addEventListener('contextmenu', (e)=>{
           e.preventDefault();
           e.stopPropagation();
@@ -2325,8 +2323,7 @@ function toggleFitWindow(appId) {
             return;
           }
           e.stopPropagation();
-          // Always bring the window to the front when clicking a control.
-          focusWindow(appId);
+          if(state.activeWindowId !== appId || !el.classList.contains('active')) focusWindow(appId);
           closeStartMenu();
           if(act==='close') closeApp(appId);
           if(act==='min') minimizeApp(appId);
@@ -2341,7 +2338,7 @@ function toggleFitWindow(appId) {
           e.stopPropagation();
           suppressNextSyntheticClick();
           el.dataset.touchActionHandled = '1';
-          focusWindow(appId);
+          if(state.activeWindowId !== appId || !el.classList.contains('active')) focusWindow(appId);
           closeStartMenu();
           if(act==='close') closeApp(appId);
           if(act==='min') minimizeApp(appId);
@@ -3224,12 +3221,12 @@ function renderBlissOSDock(){
           const aquaSizeScale = getAquaDockScaleForSize(dockSize);
           if(mobileDock){
             const fitScale = getAquaMobileDockFitScale({
-              normalCount: normalItems.length,
+              normalCount: normalItems.length + (isAquaDock ? 1 : 0),
               hasTrash: !!trashItem,
               itemWidth: 58,
               itemGap: 2,
               padX: 16,
-              rightGap: 8,
+              rightGap: 0,
               separatorWidth: 18,
               trayOverhangX: 40,
               baseScale: aquaSizeScale,
@@ -3301,6 +3298,34 @@ function renderBlissOSDock(){
           clearMobileDesktopInset();
         }
         blissosDockRenderSignature = dockSignature;
+        const appendAquaLaunchpadButton = (seekerButton=null)=>{
+          if(!isAquaDock || !mid || mid.querySelector('[data-aqua-launchpad="1"]')) return;
+          const launchpadBtn = document.createElement('button');
+          launchpadBtn.className = 'blissos-dock-item aqua-launchpad-dock-button';
+          launchpadBtn.style.width = `${dockItemWidth}px`;
+          launchpadBtn.style.height = `${dockItemHeight}px`;
+          launchpadBtn.type = 'button';
+          launchpadBtn.dataset.dockBaseWidth = String(dockItemWidth);
+          launchpadBtn.dataset.dockBaseIconSize = String(dockIconSize);
+          launchpadBtn.dataset.dockBaseIconBox = String(dockIconBox);
+          launchpadBtn.dataset.dockWinId = '';
+          launchpadBtn.dataset.dockType = 'launchpad';
+          launchpadBtn.dataset.aquaLaunchpad = '1';
+          launchpadBtn.title = 'Launchpad';
+          launchpadBtn.setAttribute('aria-label', 'Launchpad');
+          const launchpadIcon = `<img src="./assets/aqua/Launchpad.ico" width="${dockIconSize}" height="${dockIconSize}" alt="" draggable="false" />`;
+          launchpadBtn.innerHTML = buildDockItemMarkup(launchpadIcon, dockIconBox);
+          const tooltip = launchpadBtn.querySelector('.dock-tooltip');
+          if(tooltip) tooltip.textContent = 'Launchpad';
+          launchpadBtn.addEventListener('click', event=>{
+            event.stopPropagation();
+            if(document.getElementById('aquaLaunchpad')?.classList.contains('is-open')) closeAquaLaunchpad();
+            else openAquaLaunchpad();
+          });
+          if(seekerButton?.parentElement === mid) seekerButton.after(launchpadBtn);
+          else if(mid.querySelector('[data-ref-id="seeker"]')) mid.querySelector('[data-ref-id="seeker"]').after(launchpadBtn);
+          else mid.prepend(launchpadBtn);
+        };
         normalItems.forEach(item => {
           const winId = getDockWindowIdForItem(item);
           const win = winId ? state.windows.get(winId) : null;
@@ -3329,6 +3354,9 @@ function renderBlissOSDock(){
               btn.dataset.dragged = '0';
               return;
             }
+            if(document.body.classList.contains('aqua-launchpad-open') && typeof closeAquaLaunchpad === 'function'){
+              closeAquaLaunchpad(true);
+            }
             if(win){
               if(win.minimized){
                 restoreWindow(winId);
@@ -3349,7 +3377,9 @@ function renderBlissOSDock(){
           });
           bindDockDrag(btn, item, mid, inner);
           mid.appendChild(btn);
+          if(isAquaDock && isSeekerDockItem(item)) appendAquaLaunchpadButton(btn);
         });
+        appendAquaLaunchpadButton();
         if(trashItem && right){
           if(mid && mid.childElementCount > 0){
             const separator = document.createElement('span');

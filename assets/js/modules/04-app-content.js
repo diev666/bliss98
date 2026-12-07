@@ -1246,7 +1246,7 @@ Eu sou o buffalo branco extinto`
               return `
                 <button class="games-item games-card" type="button" data-game-id="minesweeper">
                   <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'minesweeper', iconFile:'./assets/icons/minesweeper.svg' }, t('games.minesweeper'), 64)}
+                    ${getThemedIconHtml({ icon:'game', id:'minesweeper', iconFile:()=>isAquaIconThemeActive(state.settings.theme) ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.svg' }, t('games.minesweeper'), 64)}
                   </div>
                   <span data-i18n="games.minesweeper">Minesweeper</span>
                 </button>
@@ -1728,6 +1728,10 @@ Eu sou o buffalo branco extinto`
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy">
                           <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/galaxy.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.galaxy">Galaxy</span>
+                        </button>
+                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy-blue">
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/galaxy%20blue.jpg') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-label" data-i18n="wallpaper.galaxyBlue">Galaxy Blue</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="diev">
                           <span class="wallpaper-card-thumb" style="background:repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), linear-gradient(135deg, #0a2333, #114b6a);"></span>
