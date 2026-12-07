@@ -1829,6 +1829,7 @@
       .blissos-apple-menu .has-submenu{
         position:relative;
       }
+      .aqua-dock-tray-canvas{display:none;}
       .blissos-apple-menu .submenu{
         display:none;
         position:absolute;
@@ -2428,13 +2429,10 @@
         --aqua-dock-shadow-h:10px;
         --aqua-dock-shadow-bg:radial-gradient(ellipse at center, rgba(36,42,49,0.22) 0%, rgba(36,42,49,0) 78%);
         --aqua-dock-shadow-opacity:calc(0.72 * var(--blissos-dock-opacity));
-        --aqua-dock-tray-left:-22px;
-        --aqua-dock-tray-right:-22px;
+        --aqua-dock-tray-left:-5px;
+        --aqua-dock-tray-right:-5px;
         --aqua-dock-tray-bottom:0px;
-        --aqua-dock-tray-h:60px;
-        --aqua-dock-tray-left-image:url("./assets/al%20images/dock-bg-left.png");
-        --aqua-dock-tray-right-image:url("./assets/al%20images/dock-bg-right.png");
-        --aqua-dock-tray-center-image:url("./assets/al%20images/dock-bg.png");
+        --aqua-dock-tray-h:44px;
         --aqua-dock-tray-shadow:none;
         --aqua-dock-gap:2px;
         --aqua-dock-right-gap:0px;
@@ -2473,32 +2471,19 @@
         position:relative;
         z-index:4;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-cap{
-        display:none !important;
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-inner > .aqua-dock-tray-canvas{
+        display:block;
         position:absolute;
+        left:var(--aqua-dock-tray-left);
         bottom:var(--aqua-dock-tray-bottom);
-        width:38px;
-        height:var(--aqua-dock-tray-h);
-        border:0;
-        border-radius:0;
-        clip-path:none;
-        background-color:transparent;
-        background-size:38px 60px;
-        background-repeat:no-repeat;
+        width:80px;
+        height:44px;
         opacity:var(--blissos-dock-opacity);
-        filter:none;
         pointer-events:none;
         z-index:1;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-cap.left{
-        left:var(--aqua-dock-tray-left);
-        background-image:var(--aqua-dock-tray-left-image);
-        background-position:left bottom;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-cap.right{
-        right:var(--aqua-dock-tray-right);
-        background-image:var(--aqua-dock-tray-right-image);
-        background-position:right bottom;
+      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-cap{
+        display:none !important;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-inner::before{
         content:"";
@@ -2513,29 +2498,6 @@
         opacity:var(--aqua-dock-shadow-opacity);
         pointer-events:none;
         z-index:0;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-inner::after{
-        content:"";
-        position:absolute;
-        left:var(--aqua-dock-tray-left);
-        right:var(--aqua-dock-tray-right);
-        bottom:var(--aqua-dock-tray-bottom);
-        height:var(--aqua-dock-tray-h);
-        box-sizing:border-box;
-        background-image:var(--aqua-dock-tray-left-image), var(--aqua-dock-tray-right-image), var(--aqua-dock-tray-center-image);
-        background-size:38px 60px, 38px 60px, 38px 60px;
-        background-position:left bottom, right bottom, left bottom;
-        background-repeat:no-repeat, no-repeat, repeat-x;
-        background-origin:border-box, border-box, content-box;
-        background-clip:border-box, border-box, content-box;
-        border-style:solid;
-        border-width:0 38px;
-        border-color:transparent;
-        box-shadow:var(--aqua-dock-tray-shadow);
-        filter:none;
-        opacity:var(--blissos-dock-opacity);
-        pointer-events:none;
-        z-index:1;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-mid,
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-right{
@@ -2583,7 +2545,7 @@
         overflow:visible;
         filter:brightness(var(--dock-bright));
         transition:
-          width .15s cubic-bezier(.22,.74,.21,1.03),
+          width .15s cubic-bezier(.22,.74,.21,1),
           filter .12s cubic-bezier(.22,.74,.21,1.03);
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-dock-item::before{
@@ -3066,9 +3028,6 @@
       body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-inner::before{
         content:"";
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-inner::after{
-        content:"";
-      }
       body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-item{
         --dock-bright:1.02;
       }
@@ -3094,11 +3053,7 @@
       body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-inner::before{
         background:radial-gradient(ellipse at center, rgba(79,89,104,0.4) 0%, rgba(79,89,104,0) 78%);
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-inner::after{
-        filter:brightness(0.82);
-        box-shadow:none;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-cap{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .blissos-dock-inner > .aqua-dock-tray-canvas{
         filter:brightness(0.82);
       }
       .btn:active{ filter:brightness(0.97); }
@@ -14210,6 +14165,12 @@
         pointer-events:none!important;
         transition:none!important;
       }
+      #win_seeker.seeker-controls-opening .seeker-nav,
+      #win_seeker.seeker-controls-opening .seeker-view-modes{
+        visibility:hidden!important;
+        opacity:0!important;
+        pointer-events:none!important;
+      }
       @media (prefers-reduced-motion:reduce){
         #win_mediaplayer .mp-round-btn,
         #win_mediaplayer .mp-browse-btn,
@@ -14442,6 +14403,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261206-galaxy-blue-wallpaper"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261206-trash-controls-opening-1"></script>
   </body>
 </html>

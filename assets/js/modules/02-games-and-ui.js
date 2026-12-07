@@ -10590,7 +10590,10 @@ function makeSeekerItemDraggable(itemEl, shell){
 }
 
 function openSeekerSection(sectionId, opts = {}){
-  const winEl = openApp('seeker', opts);
+  const openOpts = sectionId === 'trash'
+    ? { ...opts, hideSeekerControlsUntilOpen:true }
+    : opts;
+  const winEl = openApp('seeker', openOpts);
   updateSeekerHistory(sectionId);
   renderSeekerWindow(winEl);
   return winEl;

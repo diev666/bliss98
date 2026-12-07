@@ -1817,7 +1817,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
   });
 }
 
-      function animateAppLaunch(iconEl, winEl, capturedRect){
+      function animateAppLaunch(iconEl, winEl, capturedRect, opts = {}){
         if ((!iconEl && !capturedRect) || !winEl) return;
         // Capture the final geometry before hiding the window
         const finalRect = winEl.getBoundingClientRect();
@@ -1827,7 +1827,9 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         // Keep only the Media Player's floating-edge controls out of view
         // while its existing window outline animation runs.
         const isMediaPlayer = winEl.id === 'win_mediaplayer';
+        const hideSeekerControls = winEl.id === 'win_seeker' && !!opts.hideSeekerControlsUntilOpen;
         if(isMediaPlayer) winEl.classList.add('mp-controls-opening');
+        if(hideSeekerControls) winEl.classList.add('seeker-controls-opening');
         const prevVisibility = winEl.style.visibility;
         winEl.style.visibility = 'hidden';
         animateWindowOutline(startRect, finalRect, {
@@ -1835,6 +1837,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           onFinish:()=>{
             winEl.style.visibility = prevVisibility || '';
             if(isMediaPlayer) winEl.classList.remove('mp-controls-opening');
+            if(hideSeekerControls) winEl.classList.remove('seeker-controls-opening');
           }
         });
       }
@@ -1957,7 +1960,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           const iconEl = (opts.sourceEl && opts.sourceEl.isConnected && opts.sourceEl) || document.querySelector(`#iconGrid [data-app-id="${appId}"]`) || document.querySelector(`#blissosDock [data-dock-win-id="${appId}"]`) || document.querySelector(`#taskButtons [data-task-id="${appId}"]`);
           wstate.animationOriginEl = iconEl || null;
           wstate.animationOriginRect = sourceRect || null;
-          animateAppLaunch(iconEl, winEl, usesClassicWindowAnimation() ? sourceRect : null);
+          animateAppLaunch(iconEl, winEl, usesClassicWindowAnimation() ? sourceRect : null, opts);
         }
         return winEl;
       }
@@ -2678,6 +2681,9 @@ function toggleFitWindow(appId) {
       const AL_DOCK_REFLECTION_CLIP_TOP = 39;
       const AL_DOCK_REFLECTION_DROP_MULTIPLIER = 3;
       const DOCK_DEFAULT_SIZE = 58;
+      const AQUA_DOCK_SCALE_MULTIPLIER = 47 / 38;
+      const AQUA_DOCK_TRAY_ASSET = './assets/al%20images/dock.png';
+      const AQUA_DOCK_TRAY_CAP_WIDTH = 21;
       const DOCK_MOBILE_RENDER_SCALE = 0.62;
       const DOCK_MOBILE_MAX_RENDER_SIZE = 62;
       const DOCK_DEFAULT_MAGNIFICATION = 60;
@@ -2690,6 +2696,11 @@ function toggleFitWindow(appId) {
       let dockAutoHideFxBound = false;
       let dockAutoHideHideTimer = 0;
       let dockAutoHideVisible = true;
+      let aquaDockTrayRenderFrame = 0;
+      let aquaDockTrayRenderInner = null;
+      let aquaDockTrayImage = null;
+      let aquaDockTrayImageLoading = false;
+      let aquaDockTrayResizeObserver = null;
 
       function getDockRenderSizePercent(){
         const pct = getDockSizePercent();
@@ -2854,6 +2865,147 @@ function toggleFitWindow(appId) {
         );
       }
 
+      function ensureAquaDockTrayImage(){
+        if(aquaDockTrayImage && aquaDockTrayImage.complete && aquaDockTrayImage.naturalWidth > 0){
+          return aquaDockTrayImage;
+        }
+        if(!aquaDockTrayImageLoading){
+          aquaDockTrayImageLoading = true;
+          const image = new Image();
+          image.onload = ()=>{
+            aquaDockTrayImage = image;
+            aquaDockTrayImageLoading = false;
+            scheduleAquaDockTrayRender(aquaDockTrayRenderInner);
+          };
+          image.onerror = ()=>{ aquaDockTrayImageLoading = false; };
+          image.src = AQUA_DOCK_TRAY_ASSET;
+        }
+        return null;
+      }
+
+      function scheduleAquaDockTrayRender(inner, immediate = false){
+        if(inner) aquaDockTrayRenderInner = inner;
+        if(immediate && aquaDockTrayRenderFrame){
+          cancelAnimationFrame(aquaDockTrayRenderFrame);
+          aquaDockTrayRenderFrame = 0;
+        } else if(aquaDockTrayRenderFrame){
+          return;
+        }
+        const render = ()=>{
+          aquaDockTrayRenderFrame = 0;
+          const activeInner = aquaDockTrayRenderInner;
+          const dock = $('#blissosDock');
+          if(!dock || !activeInner || !activeInner.isConnected) return;
+          const canvas = activeInner.querySelector('.aqua-dock-tray-canvas');
+          if(!canvas) return;
+          if(state.settings.theme !== 'blissos' || !state.settings.blissosAqua){
+            canvas.style.display = 'none';
+            return;
+          }
+
+          const image = ensureAquaDockTrayImage();
+          if(!image) return;
+          const dockStyle = getComputedStyle(dock);
+          let dockScale = Number.parseFloat(dockStyle.getPropertyValue('--blissos-dock-scale')) || 1;
+          try{
+            const matrix = new DOMMatrixReadOnly(dockStyle.transform);
+            const transformedScale = Math.hypot(matrix.a, matrix.b);
+            if(Number.isFinite(transformedScale) && transformedScale > 0) dockScale = transformedScale;
+          }catch(_){ }
+
+          const deviceScale = Math.max(0.01, Number(window.devicePixelRatio) || 1) * dockScale;
+          const rect = activeInner.getBoundingClientRect();
+          const leftInset = Number.parseFloat(dockStyle.getPropertyValue('--aqua-dock-tray-left'));
+          const rightInset = Number.parseFloat(dockStyle.getPropertyValue('--aqua-dock-tray-right'));
+          const bottomInset = Number.parseFloat(dockStyle.getPropertyValue('--aqua-dock-tray-bottom'));
+          const trayLeft = Number.isFinite(leftInset) ? leftInset : -5;
+          const trayRight = Number.isFinite(rightInset) ? rightInset : -5;
+          const trayBottom = Number.isFinite(bottomInset) ? bottomInset : 0;
+          const sourceHeight = image.naturalHeight;
+          const sourceCap = Math.min(AQUA_DOCK_TRAY_CAP_WIDTH, Math.floor(image.naturalWidth / 2));
+          const sourceCenterWidth = image.naturalWidth - (sourceCap * 2);
+          const localInnerWidth = rect.width / dockScale;
+          const localTrayWidth = localInnerWidth - trayLeft - trayRight;
+          const localTrayHeight = Number.parseFloat(dockStyle.getPropertyValue('--aqua-dock-tray-h')) || sourceHeight;
+          const pixelWidth = Math.max(2, Math.round(localTrayWidth * deviceScale));
+          const pixelHeight = Math.max(1, Math.round(localTrayHeight * deviceScale));
+          const pixelCap = Math.min(Math.floor(pixelWidth / 2), Math.max(1, Math.round(sourceCap * deviceScale)));
+          const pixelCenter = pixelWidth - (pixelCap * 2);
+
+          const tileWidth = Math.max(1, Math.round(sourceCenterWidth * deviceScale));
+          const paintSignature = `${pixelWidth}x${pixelHeight}:${pixelCap}:${tileWidth}:${sourceHeight}`;
+          if(canvas.dataset.trayPaintSignature !== paintSignature){
+            if(canvas.width !== pixelWidth) canvas.width = pixelWidth;
+            if(canvas.height !== pixelHeight) canvas.height = pixelHeight;
+            const context = canvas.getContext('2d');
+            if(!context) return;
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.clearRect(0, 0, pixelWidth, pixelHeight);
+            context.drawImage(image, 0, 0, sourceCap, sourceHeight, 0, 0, pixelCap, pixelHeight);
+
+            if(sourceCenterWidth > 0 && pixelCenter > 0){
+              const centerEnd = pixelCap + pixelCenter;
+              for(let x = pixelCap; x < centerEnd;){
+                const drawWidth = Math.min(tileWidth, centerEnd - x);
+                const sourceWidth = sourceCenterWidth * (drawWidth / tileWidth);
+                context.drawImage(image, sourceCap, 0, sourceWidth, sourceHeight, x, 0, drawWidth, pixelHeight);
+                x += drawWidth;
+              }
+            }
+
+            context.drawImage(image, image.naturalWidth - sourceCap, 0, sourceCap, sourceHeight, pixelWidth - pixelCap, 0, pixelCap, pixelHeight);
+            canvas.dataset.trayPaintSignature = paintSignature;
+          }
+
+          const dpr = Math.max(0.01, Number(window.devicePixelRatio) || 1);
+          const scaleToCss = Math.max(0.01, deviceScale);
+          const rawLeft = rect.left + (trayLeft * dockScale);
+          const snappedLeft = Math.round(rawLeft * dpr) / dpr;
+          const rawBottom = rect.bottom - (trayBottom * dockScale);
+          const snappedBottom = Math.round(rawBottom * dpr) / dpr;
+          const setCanvasStyle = (property, value)=>{
+            if(canvas.style[property] !== value) canvas.style[property] = value;
+          };
+          setCanvasStyle('display', 'block');
+          setCanvasStyle('left', `${(trayLeft + ((snappedLeft - rawLeft) / dockScale)).toFixed(4)}px`);
+          setCanvasStyle('right', 'auto');
+          setCanvasStyle('bottom', `${(trayBottom + ((rawBottom - snappedBottom) / dockScale)).toFixed(4)}px`);
+          setCanvasStyle('width', `${(pixelWidth / scaleToCss).toFixed(4)}px`);
+          setCanvasStyle('height', `${(pixelHeight / scaleToCss).toFixed(4)}px`);
+        };
+        if(immediate) render();
+        else aquaDockTrayRenderFrame = requestAnimationFrame(render);
+      }
+
+      function bindAquaDockTrayRender(dock, inner){
+        if(!dock || !inner) return;
+        if(aquaDockTrayResizeObserver){
+          aquaDockTrayResizeObserver.disconnect();
+          aquaDockTrayResizeObserver = null;
+        }
+        if(dock.dataset.aquaDockTrayRenderBound !== '1'){
+          dock.dataset.aquaDockTrayRenderBound = '1';
+          dock.addEventListener('transitionend', event=>{
+            if(event.target === dock && event.propertyName === 'transform'){
+              scheduleAquaDockTrayRender(dock.querySelector('.blissos-dock-inner'));
+            }
+          });
+          window.addEventListener('resize', ()=>{
+            scheduleAquaDockTrayRender(dock.querySelector('.blissos-dock-inner'));
+          }, { passive:true });
+        }
+        if(typeof ResizeObserver === 'function'){
+          aquaDockTrayResizeObserver = new ResizeObserver(()=>scheduleAquaDockTrayRender(inner, true));
+          aquaDockTrayResizeObserver.observe(inner);
+          const mid = inner.querySelector('.blissos-dock-mid');
+          const right = inner.querySelector('.blissos-dock-right');
+          if(mid) aquaDockTrayResizeObserver.observe(mid);
+          if(right) aquaDockTrayResizeObserver.observe(right);
+        }
+        scheduleAquaDockTrayRender(inner);
+      }
+
       function resetLeopardDockMagnification(inner){
         getLeopardDockItems(inner).forEach(item => {
           item.style.removeProperty('--dock-scale');
@@ -2869,6 +3021,7 @@ function toggleFitWindow(appId) {
           }
           item.style.removeProperty('z-index');
         });
+        scheduleAquaDockTrayRender(inner);
       }
 
       function applyLeopardDockMagnification(inner, event){
@@ -2946,6 +3099,7 @@ function toggleFitWindow(appId) {
           item.style.setProperty('--dock-reflect', reflect.toFixed(3));
           item.style.setProperty('--dock-tooltip-bottom', `${tooltipBottom.toFixed(2)}px`);
         });
+        scheduleAquaDockTrayRender(inner);
       }
 
       function bindLeopardDockFx(inner){
@@ -3199,6 +3353,7 @@ function renderBlissOSDock(){
         const inner = document.createElement('div');
         inner.className = 'blissos-dock-inner';
         inner.innerHTML = `
+          <canvas class="aqua-dock-tray-canvas" aria-hidden="true"></canvas>
           <span class="blissos-dock-cap left" aria-hidden="true"></span>
           <span class="blissos-dock-mid"></span>
           <span class="blissos-dock-right"></span>
@@ -3218,7 +3373,7 @@ function renderBlissOSDock(){
         const dockViewportSig = mobileDock ? Math.round(getDockViewportWidth()) : 0;
         let aquaDockScale = 1;
         if(isAquaDock){
-          const aquaSizeScale = getAquaDockScaleForSize(dockSize);
+          const aquaSizeScale = getAquaDockScaleForSize(dockSize) * AQUA_DOCK_SCALE_MULTIPLIER;
           if(mobileDock){
             const fitScale = getAquaMobileDockFitScale({
               normalCount: normalItems.length + (isAquaDock ? 1 : 0),
@@ -3428,6 +3583,7 @@ function renderBlissOSDock(){
         dock.appendChild(inner);
         replayPendingDockBounce(inner);
         bindLeopardDockFx(inner);
+        bindAquaDockTrayRender(dock, inner);
         bindDockAutoHideFx(dock);
       }
 
