@@ -119,6 +119,12 @@
         },
         games: {
           view: 'list',
+          page: 'home',
+          pageHistory: ['home'],
+          pageHistoryIndex: 0,
+          searchQuery: '',
+          returnPage: 'all-games',
+          returnSearchQuery: '',
           selectedId: null,
           layout: 'grid',
           bigIcons: false,
@@ -460,9 +466,9 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
       ];
 
       const VIRTUAL_ICONS = [
-        { id:'snake', titleKey:'games.snake', iconFile:'./assets/icons/snake.png' },
-        { id:'vice-city', titleKey:'games.viceCity', iconFile:'./assets/games/vc/vc.png' },
-        { id:'nz-portable', titleKey:'games.nzPortable', iconFile:'./assets/games/nzp.png' }
+        { id:'snake', titleKey:'games.snake', iconFile:'./assets/icons/snake.png', showOnDesktop:false },
+        { id:'vice-city', titleKey:'games.viceCity', iconFile:'./assets/games/vc/vc.png', showOnDesktop:false },
+        { id:'nz-portable', titleKey:'games.nzPortable', iconFile:'./assets/games/nzp.png', showOnDesktop:false }
       ];
 
       function initSfx(){
@@ -1232,7 +1238,7 @@ function getDefaultIconLayout(){
   const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
   const available = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
   const virtualAvailable = VIRTUAL_ICONS.filter(icon =>
-    icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
+    icon.showOnDesktop !== false && icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
   ).map(icon => icon.id);
   const availableIds = new Set(available.map(app => app.id).concat(virtualAvailable));
   const allAvailableIds = available.map(app => app.id).concat(virtualAvailable);
@@ -1793,10 +1799,328 @@ function closeGamesContextMenu(){
   if(activeGamesContextMenu){ activeGamesContextMenu.remove(); activeGamesContextMenu = null; }
 }
 
+const GAMES_PAGE_IDS = ['home', 'all-games', 'top-games', 'recently-played'];
+
+function navigateGamesToPage(page){
+  if(!GAMES_PAGE_IDS.includes(page)) return;
+  const history = Array.isArray(state.games.pageHistory) && state.games.pageHistory.length
+    ? state.games.pageHistory.slice()
+    : ['home'];
+  const currentIndex = Math.max(0, Math.min(Number(state.games.pageHistoryIndex) || 0, history.length - 1));
+  if(state.games.page === page) return;
+  history.splice(currentIndex + 1);
+  history.push(page);
+  state.games.pageHistory = history;
+  state.games.pageHistoryIndex = history.length - 1;
+  state.games.page = page;
+}
+
+function navigateGamesHistory(direction){
+  const history = Array.isArray(state.games.pageHistory) && state.games.pageHistory.length
+    ? state.games.pageHistory
+    : ['home'];
+  const currentIndex = Math.max(0, Math.min(Number(state.games.pageHistoryIndex) || 0, history.length - 1));
+  const nextIndex = Math.max(0, Math.min(currentIndex + direction, history.length - 1));
+  if(nextIndex === currentIndex) return false;
+  state.games.pageHistoryIndex = nextIndex;
+  state.games.page = GAMES_PAGE_IDS.includes(history[nextIndex]) ? history[nextIndex] : 'home';
+  return true;
+}
+
+function updateGamesNavigationControls(win){
+  if(!win) return;
+  const history = Array.isArray(state.games.pageHistory) && state.games.pageHistory.length
+    ? state.games.pageHistory
+    : ['home'];
+  const currentIndex = Math.max(0, Math.min(Number(state.games.pageHistoryIndex) || 0, history.length - 1));
+  const backButton = win.querySelector('[data-games-history="back"]');
+  const forwardButton = win.querySelector('[data-games-history="forward"]');
+  if(backButton) backButton.disabled = currentIndex <= 0;
+  if(forwardButton) forwardButton.disabled = currentIndex >= history.length - 1;
+  win.querySelectorAll('[data-games-page]').forEach(button=>{
+    const active = button.dataset.gamesPage === state.games.page;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+    if(active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  const search = win.querySelector('[data-games-search]');
+  const query = String(state.games.searchQuery || '');
+  if(search && search.value !== query) search.value = query;
+  win.dataset.gamesGameOpen = state.games.view === 'list' ? '0' : '1';
+}
+
+function getGamesLibraryTitle(kind, count){
+  const titleKey = kind === 'top-games'
+    ? 'games.library.topGamesTitle'
+    : kind === 'recently-played'
+      ? 'games.library.recentTitle'
+      : kind === 'search'
+        ? 'games.library.searchTitle'
+        : 'games.library.allGamesTitle';
+  const title = t(titleKey);
+  return kind === 'search' || kind === 'all-games'
+    ? title.replace('{count}', String(Math.max(0, Number(count) || 0)))
+    : title;
+}
+
+function updateGamesLibraryI18n(win){
+  if(!win) return;
+  const library = win.querySelector('[data-games-library]');
+  if(!library) return;
+  const kind = library.dataset.gamesLibraryKind || 'all-games';
+  const title = library.querySelector('[data-games-library-title]');
+  if(title) title.textContent = getGamesLibraryTitle(kind, library.dataset.gamesLibraryCount);
+
+  const stats = getGamesPlayStats();
+  library.querySelectorAll('[data-games-library-meta]').forEach(meta=>{
+    const gameId = meta.dataset.gamesLibraryId;
+    const mode = meta.dataset.gamesLibraryMeta;
+    const stat = stats[gameId];
+    if(!stat){
+      if(mode === 'date') meta.textContent = (kind === 'all-games' || kind === 'search') ? t('games.library.notPlayed') : '';
+      else meta.textContent = '';
+      meta.hidden = mode === 'count' || (mode === 'date' && kind !== 'all-games' && kind !== 'search');
+      return;
+    }
+    if(mode === 'date'){
+      const date = formatGamePlayDate(stat.lastPlayedAt);
+      meta.textContent = kind === 'recently-played'
+        ? date
+        : t('games.library.lastPlayed').replace('{date}', date);
+      meta.hidden = !date || kind === 'top-games';
+      return;
+    }
+    if(mode === 'count'){
+      meta.textContent = formatGamePlayCount(stat.count);
+      meta.hidden = kind === 'recently-played' || !stat.count;
+    }
+  });
+}
+
+function getGamesLibraryFillerCount(itemCount, columnCount){
+  const items = Math.max(0, Math.floor(Number(itemCount) || 0));
+  const columns = Math.max(1, Math.floor(Number(columnCount) || 1));
+  return items ? (columns - items % columns) % columns : 0;
+}
+
+function syncGamesLibraryGrid(win){
+  if(!win) return;
+  win._gamesLibraryResizeObserver?.disconnect();
+  win._gamesLibraryResizeObserver = null;
+  const grid = win.querySelector('.games-library-grid');
+  if(!grid) return;
+
+  const sync = ()=>{
+    if(!grid.isConnected) return;
+    const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length);
+    const itemCount = grid.querySelectorAll(':scope > [data-game-id]').length;
+    const fillerCount = getGamesLibraryFillerCount(itemCount, columns);
+    const fillers = [...grid.querySelectorAll(':scope > .games-library-empty-cell')];
+    if(fillers.length !== fillerCount){
+      fillers.forEach(cell=>cell.remove());
+      for(let index=0; index<fillerCount; index++){
+        const cell = document.createElement('span');
+        cell.className = 'games-library-empty-cell';
+        cell.setAttribute('aria-hidden','true');
+        grid.appendChild(cell);
+      }
+    }
+    const cells = [...grid.children];
+    const firstLastRowCell = Math.max(0, cells.length - columns);
+    cells.forEach((cell,index)=>cell.classList.toggle('is-last-row', index >= firstLastRowCell));
+  };
+
+  sync();
+  if(typeof ResizeObserver === 'function'){
+    const observer = new ResizeObserver(sync);
+    observer.observe(grid);
+    win._gamesLibraryResizeObserver = observer;
+  }
+}
+
+function bindGamesLibraryScrollBehavior(win){
+  const page = win?.querySelector('.games-page-content[data-games-page-content]');
+  if(!page || page.dataset.gamesScrollbarBound) return;
+  let hideTimer = 0;
+  const reveal = ()=>{
+    page.classList.add('games-scrollbar-active');
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(()=>page.classList.remove('games-scrollbar-active'),850);
+  };
+  page.addEventListener('scroll',reveal,{passive:true});
+  page.addEventListener('pointermove',event=>{
+    if(event.clientX >= page.getBoundingClientRect().right - 14) reveal();
+  },{passive:true});
+  page.addEventListener('pointerdown',event=>{
+    if(event.clientX >= page.getBoundingClientRect().right - 14) reveal();
+  },{passive:true});
+  page.addEventListener('keydown',event=>{
+    if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) reveal();
+  });
+  page.addEventListener('touchstart',reveal,{passive:true});
+  page.dataset.gamesScrollbarBound = '1';
+}
+
+function renderGamesLibraryMarkup(ids, kind, emptyKey=null){
+  const safeIds = Array.isArray(ids) ? ids : [];
+  const mode = kind === 'search' ? 'search' : kind;
+  const entries = safeIds.map(id=>{
+    const name = getGameNameForSort(id);
+    const titleKey = GAME_TITLE_KEYS[id] || getAppById(id)?.titleKey || '';
+    const iconSpec = getGameLibraryIconSpec(id);
+    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game', iconFile:iconSpec.iconFile || GAME_LIBRARY_ICON_FILES[id] }, name, 64);
+    return `<button class="games-library-item" type="button" data-game-id="${id}" data-games-library-entry="${mode}" aria-label="${name}">
+      <span class="games-library-icon" aria-hidden="true">${iconHtml}</span>
+      <span class="games-library-copy">
+        <strong${titleKey ? ` data-i18n="${titleKey}"` : ''}>${name}</strong>
+        <span class="games-library-meta" data-games-library-meta="date" data-games-library-id="${id}"></span>
+        <span class="games-library-meta games-library-count" data-games-library-meta="count" data-games-library-id="${id}" hidden></span>
+      </span>
+      <span class="games-library-arrow" aria-hidden="true">›</span>
+    </button>`;
+  }).join('');
+  const empty = !safeIds.length && emptyKey
+    ? `<div class="games-library-empty" data-i18n="${emptyKey}">${t(emptyKey)}</div>`
+    : '';
+  return `<section class="games-library" data-games-library data-games-library-kind="${kind}" data-games-library-count="${safeIds.length}">
+    <header class="games-library-heading"><h2 data-games-library-title>${getGamesLibraryTitle(kind, safeIds.length)}</h2></header>
+    ${safeIds.length ? `<div class="games-library-grid">${entries}</div>` : empty}
+  </section>`;
+}
+
+function getGamesHomeSnapshot(){
+  const gameIds = sortGameIdsAlphabetically(getGamesHubIds());
+  const stats = getGamesPlayStats();
+  const rankedIds = gameIds.slice().sort((a,b)=>{
+    const countDifference = Number(stats[b]?.count || 0) - Number(stats[a]?.count || 0);
+    if(countDifference) return countDifference;
+    const dateDifference = (Date.parse(stats[b]?.lastPlayedAt || '') || 0) - (Date.parse(stats[a]?.lastPlayedAt || '') || 0);
+    return dateDifference || getGameNameForSort(a).localeCompare(getGameNameForSort(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true });
+  });
+  const iconGroups = Array.from({length:6},()=>[]);
+  rankedIds.slice(0,12).forEach((id,index)=>iconGroups[Math.floor(index / 2)].push(id));
+  const lastPlayedId = gameIds
+    .filter(id=>Number(stats[id]?.count) > 0 && Number.isFinite(Date.parse(stats[id]?.lastPlayedAt || '')))
+    .sort((a,b)=>Date.parse(stats[b].lastPlayedAt) - Date.parse(stats[a].lastPlayedAt))[0] || null;
+  const playedEntries = Object.values(stats).filter(entry=>Number(entry?.count) > 0);
+  const rawUser = String(state.user || '').trim();
+  const playerName = rawUser && rawUser.toLocaleLowerCase('en-US') !== 'anonymous' ? rawUser : t('games.home.player');
+  return {
+    gameIds,
+    iconGroups,
+    playerName,
+    played:playedEntries.length,
+    sessions:playedEntries.reduce((sum,entry)=>sum + Math.max(0,Math.floor(Number(entry.count) || 0)),0),
+    lastPlayedId,
+  };
+}
+
+function renderGamesHomeIconGroup(groupIndex, ids){
+  if(!ids.length) return '';
+  const icons = ids.map((id,index)=>{
+    const name = getGameNameForSort(id);
+    const titleKey = GAME_TITLE_KEYS[id] || getAppById(id)?.titleKey || '';
+    const iconSpec = getGameLibraryIconSpec(id);
+    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game', iconFile:iconSpec.iconFile || GAME_LIBRARY_ICON_FILES[id] }, escapeHTML(name), 68);
+    const labelAttrs = titleKey
+      ? `data-i18n-aria="${escapeHTML(titleKey)}" data-i18n-title="${escapeHTML(titleKey)}"`
+      : `aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"`;
+    return `<button class="games-home-game-icon games-home-game-icon--${index ? 'second' : 'first'}" type="button" data-game-id="${escapeHTML(id)}" data-games-home-game ${labelAttrs}><span>${iconHtml}</span></button>`;
+  }).join('');
+  return `<div class="games-home-icon-group games-home-icon-group--${groupIndex + 1}">
+    <img class="games-home-icon-frame" src="./assets/al%20images/games-icon-frame.svg" alt="" aria-hidden="true">
+    ${icons}
+  </div>`;
+}
+
+function renderGamesHomeRibbon(position, leftOrnament, rightOrnament){
+  const isBottom = position === 'bottom';
+  const curveId = `games-home-ribbon-${position}-curve`;
+  const curvePath = isBottom
+    ? 'M210 159 Q500 243 790 159'
+    : 'M210 117 Q500 35 790 117';
+  const ornamentY = isBottom ? 52 : 108;
+  const leftRotation = isBottom ? 3 : -3;
+  const rightRotation = isBottom ? -2 : 2;
+  return `<div class="games-home-ribbon games-home-ribbon--${position}" aria-hidden="false">
+    <svg class="games-home-ribbon-svg" viewBox="0 0 1000 240" aria-hidden="true" focusable="false">
+      <image class="games-home-ribbon-art" href="./assets/al%20images/games-ribbon-top.svg" xlink:href="./assets/al%20images/games-ribbon-top.svg" x="0" y="0" width="1000" height="240" preserveAspectRatio="none"${isBottom ? ' transform="translate(0 240) scale(1 -1)"' : ''}></image>
+      <defs><path id="${curveId}" d="${curvePath}"></path></defs>
+      <text class="games-home-ribbon-title"><textPath href="#${curveId}" xlink:href="#${curveId}" startOffset="50%" text-anchor="middle" textLength="580" lengthAdjust="spacingAndGlyphs" data-i18n="games.home.ribbonTitle">${escapeHTML(t('games.home.ribbonTitle'))}</textPath></text>
+      <image class="games-home-ribbon-symbol" href="./assets/al%20images/games-ornaments/games-ornament-${leftOrnament}.svg" xlink:href="./assets/al%20images/games-ornaments/games-ornament-${leftOrnament}.svg" x="68" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${leftRotation} 108 ${ornamentY + 40})"></image>
+      <image class="games-home-ribbon-symbol" href="./assets/al%20images/games-ornaments/games-ornament-${rightOrnament}.svg" xlink:href="./assets/al%20images/games-ornaments/games-ornament-${rightOrnament}.svg" x="852" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${rightRotation} 892 ${ornamentY + 40})"></image>
+    </svg>
+  </div>`;
+}
+
+function renderGamesHomeBanner(label, variant, translationKey=null){
+  const dataI18n = translationKey ? ` data-i18n="${escapeHTML(translationKey)}"` : '';
+  const isStat = variant === 'stat';
+  const ribbon = isStat
+    ? { asset:'games-ribbon-stat.svg', viewBox:'0 0 640 160', width:640, height:160, face:{ x:120, y:48, width:400, height:94 } }
+    : { asset:'games-ribbon-button.svg', viewBox:'0 0 1280 160', width:1280, height:160, face:{ x:120, y:48, width:1040, height:94 } };
+  const face = ribbon.face;
+  return `<span class="games-home-banner games-home-banner--${variant}">
+    <svg class="games-home-banner-art" viewBox="${ribbon.viewBox}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <image href="./assets/al%20images/games-felt-gold.png" xlink:href="./assets/al%20images/games-felt-gold.png" x="${face.x}" y="${face.y}" width="${face.width}" height="${face.height}" preserveAspectRatio="none"></image>
+      <image href="./assets/al%20images/${ribbon.asset}" xlink:href="./assets/al%20images/${ribbon.asset}" x="0" y="0" width="${ribbon.width}" height="${ribbon.height}" preserveAspectRatio="none"></image>
+    </svg>
+    <span class="games-home-banner-text"${dataI18n}>${escapeHTML(label)}</span>
+  </span>`;
+}
+
+function renderGamesHomeMarkup(){
+  const home = getGamesHomeSnapshot();
+  const leftGroupIndexes = [0,2,4];
+  const rightGroupIndexes = [1,3,5];
+  const leftGroups = leftGroupIndexes.map(index=>renderGamesHomeIconGroup(index,home.iconGroups[index])).join('');
+  const rightGroups = rightGroupIndexes.map(index=>renderGamesHomeIconGroup(index,home.iconGroups[index])).join('');
+  const lastName = home.lastPlayedId ? getGameNameForSort(home.lastPlayedId) : '';
+  const lastIcon = home.lastPlayedId
+    ? getThemedIconHtml({ ...getGameLibraryIconSpec(home.lastPlayedId), id:home.lastPlayedId }, escapeHTML(lastName), 28)
+    : '';
+  const lastTitleKey = home.lastPlayedId ? (GAME_TITLE_KEYS[home.lastPlayedId] || getAppById(home.lastPlayedId)?.titleKey || '') : '';
+  const lastButton = home.lastPlayedId
+    ? `<button class="games-home-last-game" type="button" data-game-id="${escapeHTML(home.lastPlayedId)}" data-games-home-game><span class="games-home-last-icon" aria-hidden="true">${lastIcon}</span><span class="games-home-last-copy"><span data-i18n="games.home.lastPlayedPrefix">${escapeHTML(t('games.home.lastPlayedPrefix'))}</span>: <span${lastTitleKey ? ` data-i18n="${escapeHTML(lastTitleKey)}"` : ''}>${escapeHTML(lastName)}</span></span></button>`
+    : `<div class="games-home-last-game games-home-last-game--empty" aria-live="polite" data-i18n="games.home.noHistory">${escapeHTML(t('games.home.noHistory'))}</div>`;
+
+  return `<section class="games-home" data-games-home data-i18n-aria="games.page.home" aria-label="${escapeHTML(t('games.page.home'))}">
+    <div class="games-home-composition">
+      <aside class="games-home-side games-home-side--left" data-i18n-aria="games.home.decoration" aria-label="${escapeHTML(t('games.home.decoration'))}">${leftGroups}</aside>
+      <div class="games-home-center">
+        ${renderGamesHomeRibbon('top','knight','cards')}
+        <section class="games-home-panel" data-i18n-aria="games.home.welcomeBack" aria-label="${escapeHTML(t('games.home.welcomeBack'))}">
+          <svg class="games-home-panel-surface" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs><clipPath id="games-home-panel-clip" clipPathUnits="userSpaceOnUse"><path d="M12 28 H72 V20 Q200 -6 328 20 V28 H388 Q392 28 392 32 V408 Q392 412 388 412 H328 V420 Q200 446 72 420 V412 H12 Q8 412 8 408 V32 Q8 28 12 28 Z"></path></clipPath></defs>
+            <image href="./assets/al%20images/games-felt-burgundy.png" x="0" y="0" width="400" height="440" preserveAspectRatio="xMidYMid slice" clip-path="url(#games-home-panel-clip)"></image>
+            <image href="./assets/al%20images/games-panel-frame.svg" x="0" y="0" width="400" height="440" preserveAspectRatio="none"></image>
+          </svg>
+          <div class="games-home-panel-content">
+            <p class="games-home-welcome" data-i18n="games.home.welcomeBack">${escapeHTML(t('games.home.welcomeBack'))}</p>
+            <h1 class="games-home-player">${escapeHTML(home.playerName)}</h1>
+            <div class="games-home-stats" data-i18n-aria="games.home.stats" aria-label="${escapeHTML(t('games.home.stats'))}">
+              <div class="games-home-stat">${renderGamesHomeBanner(home.gameIds.length,'stat')}<span data-i18n="games.home.games">${escapeHTML(t('games.home.games'))}</span></div>
+              <div class="games-home-stat">${renderGamesHomeBanner(home.played,'stat')}<span data-i18n="games.home.played">${escapeHTML(t('games.home.played'))}</span></div>
+              <div class="games-home-stat">${renderGamesHomeBanner(home.sessions,'stat')}<span data-i18n="games.home.sessions">${escapeHTML(t('games.home.sessions'))}</span></div>
+            </div>
+            ${lastButton}
+            <button class="games-home-action" type="button" data-games-page="all-games">${renderGamesHomeBanner(t('games.home.browseAll'),'action','games.home.browseAll')}</button>
+            <button class="games-home-action" type="button" data-games-page="recently-played">${renderGamesHomeBanner(t('games.home.recentlyPlayed'),'action','games.home.recentlyPlayed')}</button>
+          </div>
+        </section>
+        ${renderGamesHomeRibbon('bottom','rocket','dice')}
+      </div>
+      <aside class="games-home-side games-home-side--right" data-i18n-aria="games.home.decoration" aria-label="${escapeHTML(t('games.home.decoration'))}">${rightGroups}</aside>
+    </div>
+  </section>`;
+}
+
 function isGameOnDesktop(gameId){
   const shortcut = getFsItem(`game-shortcut-${gameId}`);
-  if(shortcut && shortcut.parentId == null && !state.trash.has(shortcut.id)) return true;
+  if(shortcut && shortcut.hiddenByDefault !== true && shortcut.parentId == null && !state.trash.has(shortcut.id)) return true;
   const item = getFsItem(gameId);
+  if(item?.type === 'virtual' && getVirtualIconById(item.appId || item.id)?.showOnDesktop === false) return false;
   return !!item && item.parentId == null && !state.trash.has(item.id) && (item.type === 'app' || item.type === 'virtual');
 }
 
@@ -1805,6 +2129,12 @@ function addGameToDesktop(gameId){
   const shortcutId = `game-shortcut-${gameId}`;
   if(state.trash.has(shortcutId)){
     restoreFromTrash([shortcutId]);
+    const restoredShortcut = getFsItem(shortcutId);
+    if(restoredShortcut?.hiddenByDefault === true){
+      restoredShortcut.hiddenByDefault = false;
+      saveDesktopFs();
+      renderIcons();
+    }
     return;
   }
   const iconFiles = {
@@ -1817,7 +2147,7 @@ function addGameToDesktop(gameId){
     'alien-hominid':'./assets/flashgames/Alien Hominid/Alien Hominid.png',
     'happy-wheels-demo':'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
     'line-rider-beta-2':'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
-    minesweeper:'./assets/icons/minesweeper.svg',
+    minesweeper:'./assets/icons/minesweeper.png',
   };
   const placed = getFreeIconPlacement(null, { x:0, y:0 }, null, [shortcutId]);
   upsertFsItem({
@@ -1827,6 +2157,7 @@ function addGameToDesktop(gameId){
     name:getGameNameForSort(gameId),
     iconFile:iconFiles[gameId] || './assets/icons/Games.png',
     parentId:null,
+    hiddenByDefault:false,
     x:placed.x,
     y:placed.y,
   }, { save:false, syncIconPos:false });
@@ -1885,7 +2216,7 @@ function openGamesContextMenu(win, x, y, gameId=null){
   };
 }
 
-function renderGamesWindow(){
+function renderGamesWindow({ fitWindow=true }={}){
   if(!document.documentElement.dataset.gameFullscreenStateBound){
     document.documentElement.dataset.gameFullscreenStateBound = '1';
     document.addEventListener('fullscreenchange', ()=>{
@@ -1919,16 +2250,58 @@ function renderGamesWindow(){
     });
     win.dataset.ctxGuard = '1';
   }
+  if(!win.dataset.navigationBound){
+    win.addEventListener('click', e=>{
+      const pageButton = e.target.closest('[data-games-page]');
+      if(pageButton && win.contains(pageButton)){
+        const previousPage = state.games.page;
+        navigateGamesToPage(pageButton.dataset.gamesPage);
+        if(previousPage !== state.games.page) playSfx('tabChange');
+        renderGamesWindow();
+        return;
+      }
+      const historyButton = e.target.closest('[data-games-history]');
+      if(historyButton && win.contains(historyButton) && navigateGamesHistory(historyButton.dataset.gamesHistory === 'back' ? -1 : 1)){
+        playSfx('tabChange');
+        renderGamesWindow();
+      }
+    });
+    win.addEventListener('pointerdown',e=>{
+      if(e.pointerType !== 'mouse') return;
+      const tab = e.target.closest('.games-nav-tab');
+      if(tab && win.contains(tab)) tab.closest('.games-segment-control')?.classList.add('games-pointer-focus');
+    },true);
+    win.addEventListener('keydown',e=>{
+      win.querySelectorAll('.games-segment-control.games-pointer-focus').forEach(segment=>segment.classList.remove('games-pointer-focus'));
+    },true);
+    win.querySelector('[data-games-search]')?.addEventListener('input', e=>{
+      state.games.searchQuery = e.currentTarget.value;
+      if(state.games.view === 'list') renderGamesWindow({ fitWindow:false });
+    });
+    win.dataset.navigationBound = '1';
+  }
   const content = win.querySelector('.content');
   if(!content) return;
+  win._gamesLibraryResizeObserver?.disconnect();
+  win._gamesLibraryResizeObserver = null;
+  if(!GAMES_PAGE_IDS.includes(state.games.page)) state.games.page = 'home';
   content.innerHTML = CONTENT.games();
-  content.dataset.fitKey = `games:${state.games.view}`;
+  content.dataset.fitKey = `games:${state.games.view}:${state.games.view === 'list' ? state.games.page : ''}:${state.games.searchQuery ? 'search' : 'browse'}`;
   content.dataset.gamesView = state.games.view;
+  content.dataset.gamesPage = state.games.page;
   delete content.dataset.fitMinW;
   delete content.dataset.fitMinH;
   delete content.dataset.fitMaxW;
   delete content.dataset.fitMaxH;
+  if(state.games.view === 'list'){
+    content.dataset.fitMinW = state.isMobile ? '280' : '1140';
+    content.dataset.fitMinH = state.isMobile ? '98' : '710';
+  }
   applyI18nTo(win);
+  updateGamesLibraryI18n(win);
+  syncGamesLibraryGrid(win);
+  bindGamesLibraryScrollBehavior(win);
+  updateGamesNavigationControls(win);
   const sourceGame = GAME_CREDIT_INFO[state.games.view];
   if(sourceGame?.sourceLabel === 'Cinevo'){
     const openLink = document.createElement('a');
@@ -1987,11 +2360,15 @@ function renderGamesWindow(){
   }
 
   if(state.games.view === 'list'){
-    const firstId = getFirstGameId();
-    if(!state.games.selectedId) state.games.selectedId = firstId;
-    const items = Array.from(win.querySelectorAll('[data-game-id]'));
-    if(state.games.selectedId && !items.some(item => item.dataset.gameId === state.games.selectedId)){
-      state.games.selectedId = firstId;
+    win.querySelectorAll('[data-games-home-game]').forEach(item=>{
+      item.addEventListener('click',e=>{
+        e.stopPropagation();
+        openGameFromHub(item.dataset.gameId);
+      });
+    });
+    const items = Array.from(win.querySelectorAll('[data-game-id]:not([data-games-home-game])'));
+    if(items.length && (!state.games.selectedId || !items.some(item => item.dataset.gameId === state.games.selectedId))){
+      state.games.selectedId = items[0].dataset.gameId;
     }
     win.querySelectorAll('[data-game-items-group]').forEach(listEl=>{
       const layout = state.games.layout === 'list' ? 'games-list' : 'games-grid';
@@ -2002,28 +2379,16 @@ function renderGamesWindow(){
       const id = item.dataset.gameId;
       item.classList.toggle('selected', state.games.selectedId === id);
       item.addEventListener('click', (e)=>{
-        if(e.detail > 1) return;
-        state.games.selectedId = id;
-        items.forEach(btn => btn.classList.toggle('selected', btn === item));
-      });
-      item.addEventListener('dblclick', (e)=>{
         e.stopPropagation();
-        openGameFromHub(id);
-      });
-      item.addEventListener('keydown', (e)=>{
-        if(e.key === 'Enter' || e.key === ' '){
-          e.preventDefault();
-          openGameFromHub(id);
+        if(item.dataset.dragged === '1'){
+          delete item.dataset.dragged;
+          return;
         }
+        openGameFromHub(id);
       });
       makeGameItemDraggable(item, id);
     });
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-
-  if(state.games.view === 'leaderboard'){
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
+    if(fitWindow && !mobileGameView && !(state.isMobile && state.games.view === 'list')) smartFitWindow(win, 'tabChange');
     return;
   }
 
@@ -2149,6 +2514,12 @@ function renderGamesWindow(){
 }
 
 function initGamesWindow(){
+  if(state.games.view === 'list'){
+    state.games.page = 'home';
+    state.games.pageHistory = ['home'];
+    state.games.pageHistoryIndex = 0;
+    state.games.searchQuery = '';
+  }
   renderGamesWindow();
 }
 
@@ -2197,24 +2568,127 @@ function initDopeSkateWindow(){
   renderDopeSkateWindow();
 }
 
-function getGameNameForSort(id){
-  const titleKeys = {
-    'vice-city': 'games.viceCity',
-    'nz-portable': 'games.nzPortable',
-    snake: 'games.snake',
-    minesweeper: 'games.minesweeper',
-    doom: 'games.doom',
-    'dope-skate': 'games.dopeSkate',
-    'sewer-skater': 'games.sewerSkater',
-    antbuster: 'games.antbuster',
-    'bowman-2': 'games.bowman2',
-    'alien-hominid': 'games.alienHominid',
-    'happy-wheels-demo': 'games.happyWheelsDemo',
-    'line-rider-beta-2': 'games.lineRiderBeta2',
+const GAME_TITLE_KEYS = {
+  'vice-city': 'games.viceCity',
+  'nz-portable': 'games.nzPortable',
+  snake: 'games.snake',
+  minesweeper: 'games.minesweeper',
+  doom: 'games.doom',
+  'dope-skate': 'games.dopeSkate',
+  'sewer-skater': 'games.sewerSkater',
+  antbuster: 'games.antbuster',
+  'bowman-2': 'games.bowman2',
+  'alien-hominid': 'games.alienHominid',
+  'happy-wheels-demo': 'games.happyWheelsDemo',
+  'line-rider-beta-2': 'games.lineRiderBeta2',
+};
+
+const GAME_LIBRARY_ICON_FILES = {
+  snake:'./assets/icons/snake.png',
+  minesweeper:'./assets/icons/minesweeper.png',
+  doom:'./assets/games/doom/doom.png',
+  'dope-skate':'./assets/icons/dope-skate.png',
+  'sewer-skater':'./assets/flashgames/sewer-skater/skatesewer.jpg',
+  antbuster:'./assets/flashgames/Antbuster/Antbuster.png',
+  'bowman-2':'./assets/flashgames/Bowman 2/Bowman 2.png',
+  'alien-hominid':'./assets/flashgames/Alien Hominid/Alien Hominid.png',
+  'happy-wheels-demo':'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
+  'line-rider-beta-2':'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
+  'vice-city':'./assets/games/vc/vc.png',
+  'nz-portable':'./assets/games/nzp.png',
+};
+
+const GAMES_PLAY_STATS_KEY = 'bliss98_games_play_stats_v1';
+
+function getGamesPlayStatsStorageKey(){
+  const user = String(state.user || '').trim().normalize('NFKC').toLocaleLowerCase('en-US').slice(0, 80);
+  return `${GAMES_PLAY_STATS_KEY}:${encodeURIComponent(user || 'default')}`;
+}
+
+function getGamesPlayStats(){
+  try{
+    const parsed = JSON.parse(safeStorage.getItem(getGamesPlayStatsStorageKey()) || '{}');
+    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const stats = {};
+    Object.entries(parsed).forEach(([id, entry])=>{
+      if(!entry || typeof entry !== 'object') return;
+      const count = Math.max(0, Math.floor(Number(entry.count) || 0));
+      const lastPlayedAt = typeof entry.lastPlayedAt === 'string' && Number.isFinite(Date.parse(entry.lastPlayedAt))
+        ? entry.lastPlayedAt
+        : null;
+      if(count > 0) stats[id] = { count, lastPlayedAt };
+    });
+    return stats;
+  } catch {
+    return {};
+  }
+}
+
+function recordGameLaunch(gameId){
+  if(!gameId || !getGamesHubIds().includes(gameId)) return false;
+  const stats = getGamesPlayStats();
+  const previous = stats[gameId];
+  stats[gameId] = {
+    count: Math.max(0, Math.floor(Number(previous?.count) || 0)) + 1,
+    lastPlayedAt: new Date().toISOString(),
   };
-  if(titleKeys[id]) return t(titleKeys[id]);
+  try{
+    safeStorage.setItem(getGamesPlayStatsStorageKey(), JSON.stringify(stats));
+  } catch {
+    return false;
+  }
+  try{
+    const gamesWindow = document.getElementById('win_games');
+    if(gamesWindow && state.windows.has('games') && state.games.view === 'list'){
+      if(state.games.page === 'top-games' || state.games.page === 'recently-played') renderGamesWindow({ fitWindow:false });
+      else if(state.games.page === 'home' && !state.games.searchQuery) renderGamesWindow({ fitWindow:false });
+      else updateGamesLibraryI18n(gamesWindow);
+    }
+  } catch {}
+  return true;
+}
+
+function formatGamePlayCount(count){
+  const normalized = Math.max(0, Math.floor(Number(count) || 0));
+  if(normalized === 1) return t('games.library.playedOnce');
+  return t('games.library.playedTimes').replace('{count}', String(normalized));
+}
+
+function formatGamePlayDate(value){
+  const date = new Date(value);
+  if(!Number.isFinite(date.getTime())) return '';
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayDelta = Math.round((startOfToday.getTime() - startOfDate.getTime()) / 86400000);
+  if(dayDelta === 0) return t('games.library.today');
+  if(dayDelta === 1) return t('games.library.yesterday');
+  const locale = state.lang === 'pt' ? 'pt-BR' : 'en-US';
+  return new Intl.DateTimeFormat(locale, { month:'long', day:'numeric', year:'numeric' }).format(date);
+}
+
+function getGameNameForSort(id){
+  if(GAME_TITLE_KEYS[id]) return t(GAME_TITLE_KEYS[id]);
   const app = getAppById(id);
   return app ? t(app.titleKey) : String(id || '');
+}
+
+function getGameLibraryIconSpec(id){
+  if(id === 'minesweeper'){
+    return {
+      id,
+      icon:'game',
+      iconFile:()=>isAquaIconThemeActive(state.settings.theme) ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.png',
+    };
+  }
+  const app = getAppById(id);
+  if(app) return app;
+  if(typeof getVirtualIconById === 'function'){
+    const virtual = getVirtualIconById(id);
+    if(virtual) return virtual;
+  }
+  const fsItem = getFsItem(id);
+  return { id, icon:'game', iconFile:GAME_LIBRARY_ICON_FILES[id] || fsItem?.iconFile || './assets/icons/Games.png' };
 }
 
 function sortGameIdsAlphabetically(ids){
@@ -2731,7 +3205,18 @@ function bindMobileOverlay(gameId, overlay){
   });
 }
 
-function openGameFromHub(id){
+function openGameFromHub(id, { forceLaunch=false }={}){
+  const alreadyRunning = id === 'dope-skate'
+    ? state.windows.has('dope-skate')
+    : state.windows.has('games') && state.games.view === id;
+  if(id !== 'dope-skate' && (forceLaunch || !alreadyRunning)) recordGameLaunch(id);
+  if(id && !getAppById(id) && getGamesHubIds().includes(id)){
+    rememberSeekerRecent({ kind:'game', id });
+  }
+  if(state.games.view === 'list'){
+    state.games.returnPage = GAMES_PAGE_IDS.includes(state.games.page) ? state.games.page : 'all-games';
+    state.games.returnSearchQuery = String(state.games.searchQuery || '');
+  }
   if(id === 'nz-portable'){
     state.games.view = 'nz-portable';
     state.games.selectedId = id;
@@ -2814,7 +3299,8 @@ function openGameFromHub(id){
 
 function backToGamesHub(){
   state.games.view = 'list';
-  state.games.selectedId = getFirstGameId();
+  state.games.page = GAMES_PAGE_IDS.includes(state.games.returnPage) ? state.games.returnPage : 'all-games';
+  state.games.searchQuery = String(state.games.returnSearchQuery || '');
   snakeStop();
   minesweeperStop();
   if(state.windows.has('dope-skate')){
@@ -9252,6 +9738,9 @@ function saveFolders(){
   try{
     safeStorage.setItem(FOLDER_KEY, JSON.stringify(state.folders));
   } catch {}
+  if(typeof document !== 'undefined' && document.getElementById('win_seeker')){
+    refreshOpenSeekerWindows();
+  }
 }
 
 function loadWallpaper(){
@@ -9833,7 +10322,6 @@ function applyOsProfile(theme){
 function applyOsTheme(){
   const current = getCurrentOsThemeChoice();
   APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
-  if(current !== 'blissaqua' && state.windows && state.windows.has('ical') && typeof closeApp === 'function') closeApp('ical');
   const theme = current === 'bliss98' ? 'bliss98' : 'blissos';
   state.settings.theme = theme;
   state.settings.blissosAqua = current === 'blissaqua';
@@ -9866,6 +10354,11 @@ function applyOsTheme(){
     applyBliss98Accent(state.settings.bliss98Accent || 'classic');
   }
   applyBlissOSAqua();
+  const icalWindow = document.getElementById('win_ical');
+  if(icalWindow && typeof initICalWindow === 'function'){
+    if(typeof disposeICalWindow === 'function') disposeICalWindow(icalWindow);
+    initICalWindow(icalWindow);
+  }
   applyDesktopIconsVisibility();
   if(getCurrentOsThemeChoice() !== 'blissaqua' && typeof closeAquaLaunchpad === 'function') closeAquaLaunchpad(true);
 }
@@ -10296,9 +10789,11 @@ function openIconById(id, opts = {}){
   }
   if(fsItem && fsItem.type === 'game-shortcut' && fsItem.gameId){
     const gameId = fsItem.gameId;
+    if(!getAppById(gameId)) rememberSeekerRecent({ kind:'game', id:gameId });
     if(gameId === 'dope-skate'){
       openGameFromHub(gameId);
     } else if(!state.windows.has('games')){
+      recordGameLaunch(gameId);
       state.games.view = gameId;
       state.games.selectedId = gameId;
       openAppFromDesktopIcon('games', sourceEl);
@@ -10309,6 +10804,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'snake'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'snake';
     state.games.selectedId = 'snake';
     if(isDesktopIcon && !state.windows.has('games')){
@@ -10320,6 +10817,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'nz-portable'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'nz-portable';
     state.games.selectedId = id;
     if(isDesktopIcon && !state.windows.has('games')) openAppFromDesktopIcon('games', sourceEl);
@@ -10328,6 +10827,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'vice-city'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'vice-city';
     state.games.selectedId = id;
     if(isDesktopIcon && !state.windows.has('games')){
@@ -10339,6 +10840,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'minesweeper'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'minesweeper';
     state.games.selectedId = 'minesweeper';
     if(isDesktopIcon && !state.windows.has('games')){
@@ -10395,14 +10898,16 @@ function isDesktopVisibleItem(item){
   if(!item || item.parentId != null) return false;
   if(item.id === 'trash' && state.settings.theme === 'blissos') return false;
   if(item.id !== 'trash' && state.trash.has(item.id)) return false;
-  if(item.type === 'game-shortcut') return true;
+  if(item.type === 'game-shortcut') return item.hiddenByDefault !== true;
   if(item.id !== 'vice-city' && (state.folders.games || []).includes(item.id)) return false;
   if(item.type === 'app'){
     const app = getAppById(item.appId || item.id);
     return !!app && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app);
   }
   if(item.type === 'virtual'){
-    return !!getVirtualIconById(item.appId || item.id);
+    const virtual = getVirtualIconById(item.appId || item.id);
+    if(virtual?.showOnDesktop === false) return false;
+    return !!virtual;
   }
   return true;
 }
@@ -11202,6 +11707,8 @@ function makeGameItemDraggable(itemEl, id){
     }
 
     if(dragging){
+      itemEl.dataset.dragged = '1';
+      window.setTimeout(()=>{ delete itemEl.dataset.dragged; }, 0);
       const dragEls = [itemEl];
       const iconPosCache = loadIconPositions();
       const topTarget = getDropTargetElement(e.clientX, e.clientY, dragEls);
@@ -11231,6 +11738,7 @@ function makeGameItemDraggable(itemEl, id){
             name: getGameNameForSort(id),
             iconFile: iconSrc,
             parentId: null,
+            hiddenByDefault:false,
             x: placed.x,
             y: placed.y,
           }, { save: false, syncIconPos: false });
@@ -11614,6 +12122,26 @@ function buildSeekerAppItem(app){
   };
 }
 
+function buildSeekerGameItem(gameId){
+  if(!gameId) return null;
+  const label = getGameNameForSort(gameId);
+  const iconSize = getSeekerContentIconSize();
+  const isAqua = typeof isAquaIconThemeActive === 'function' && isAquaIconThemeActive(state.settings.theme);
+  const iconFile = gameId === 'minesweeper'
+    ? (isAqua ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.png')
+    : (typeof getAquaLaunchpadGameIconFile === 'function'
+      ? getAquaLaunchpadGameIconFile(gameId)
+      : (getAppById(gameId)?.iconFile || './assets/icons/Games.png'));
+  return {
+    key: `game:${gameId}`,
+    kind: 'game',
+    id: gameId,
+    label,
+    subtitle: t('app.games'),
+    iconHtml: getThemedIconHtml({ id:gameId, icon:'game', iconFile }, label, iconSize),
+  };
+}
+
 function buildSeekerFsItem(fsItem){
   if(!fsItem) return null;
   const label = getFsItemLabel(fsItem);
@@ -11673,11 +12201,13 @@ function getSeekerDesktopItems(){
 }
 
 function getSeekerApplicationsItems(){
+  const gameIds = getGamesHubIds();
   const apps = APPS
-    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
+    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && !gameIds.includes(app.id) && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
-  return apps.sort((a, b) => a.label.localeCompare(b.label));
+  const games = gameIds.map(buildSeekerGameItem).filter(Boolean);
+  return apps.concat(games).sort((a, b) => a.label.localeCompare(b.label));
 }
 
 function getSeekerDocumentsItems(){
@@ -11774,6 +12304,10 @@ function resolveSeekerRecentEntry(entry){
     if(!poem) return null;
     return buildSeekerPoemItem(poem);
   }
+  if(entry.kind === 'game'){
+    if(!getGamesHubIds().includes(entry.id)) return null;
+    return buildSeekerGameItem(entry.id);
+  }
   return null;
 }
 
@@ -11810,7 +12344,7 @@ function getSeekerOpenWindowItems(){
 
 function getSeekerRecentKey(item){
   if(!item) return '';
-  if(item.kind === 'folder' || item.kind === 'txt' || item.kind === 'app' || item.kind === 'poem'){
+  if(item.kind === 'folder' || item.kind === 'txt' || item.kind === 'app' || item.kind === 'poem' || item.kind === 'game'){
     return `${item.kind}:${item.id}`;
   }
   return item.key || '';
@@ -12141,6 +12675,14 @@ function openSeekerItem(item){
   }
   if(item.kind === 'app'){
     openApp(item.id);
+    return;
+  }
+  if(item.kind === 'game'){
+    const opensGamesWindow = !getAppById(item.id);
+    const gamesWindowWasOpen = state.windows.has('games');
+    if(opensGamesWindow && !state.windows.has('games')) openApp('games');
+    openGameFromHub(item.id, { forceLaunch:opensGamesWindow && !gamesWindowWasOpen });
+    if(opensGamesWindow) focusWindow('games');
     return;
   }
   if(item.kind === 'virtual'){
@@ -12959,13 +13501,43 @@ function installLongPress(el, getTarget){
           'games.audio': 'Game audio controls',
           'games.volume': 'Game volume',
           'games.back': 'Back',
+          'games.nav.label': 'Games navigation',
+          'games.nav.pages': 'Games pages',
+          'games.nav.back': 'Back',
+          'games.nav.forward': 'Forward',
+          'games.page.home': 'Home',
+          'games.page.allGames': 'All Games',
+          'games.page.topGames': 'Top Games',
+          'games.page.recentlyPlayed': 'Recently Played',
+          'games.home.ribbonTitle': 'BLISS Game Center',
+          'games.home.welcomeBack': 'WELCOME BACK',
+          'games.home.player': 'Player',
+          'games.home.games': 'GAMES',
+          'games.home.played': 'PLAYED',
+          'games.home.sessions': 'SESSIONS',
+          'games.home.lastPlayedPrefix': 'Last played',
+          'games.home.noHistory': 'No games played yet',
+          'games.home.browseAll': 'Browse All Games',
+          'games.home.recentlyPlayed': 'Recently Played',
+          'games.home.decoration': 'Featured games',
+          'games.home.stats': 'Player statistics',
+          'games.search.placeholder': 'Search Games',
+          'games.search.noResults': 'No games match your search.',
+          'games.library.allGamesTitle': '{count} GAMES',
+          'games.library.searchTitle': '{count} RESULTS',
+          'games.library.topGamesTitle': 'TOP GAMES',
+          'games.library.recentTitle': 'RECENTLY PLAYED',
+          'games.library.notPlayed': 'Not played yet',
+          'games.library.lastPlayed': 'Last played: {date}',
+          'games.library.playedOnce': 'Played once',
+          'games.library.playedTimes': 'Played {count} times',
+          'games.library.emptyTop': 'No games have been played yet.',
+          'games.library.emptyRecent': 'No games played yet.',
+          'games.library.today': 'Today',
+          'games.library.yesterday': 'Yesterday',
           'games.fullscreen': 'Fullscreen',
           'games.fullscreen.exit': 'Exit Fullscreen',
           'games.empty': 'No games yet.',
-          'games.tab.hub': 'Games',
-          'games.tab.leaderboard': 'Leaderboard',
-          'games.leaderboard.total': 'Total Score',
-          'games.leaderboard.empty': 'No scores yet.',
           'minesweeper.title': 'Minesweeper',
           'minesweeper.tagline': '“Watch your step, one wrong move could be your last.”',
           'minesweeper.difficulty': 'Difficulty',
@@ -13661,13 +14233,43 @@ function installLongPress(el, getTarget){
           'games.audio': 'Controles de áudio do jogo',
           'games.volume': 'Volume do jogo',
           'games.back': 'Voltar',
+          'games.nav.label': 'Navegação dos jogos',
+          'games.nav.pages': 'Páginas dos jogos',
+          'games.nav.back': 'Voltar',
+          'games.nav.forward': 'Avançar',
+          'games.page.home': 'Início',
+          'games.page.allGames': 'Todos os jogos',
+          'games.page.topGames': 'Mais jogados',
+          'games.page.recentlyPlayed': 'Jogados recentemente',
+          'games.home.ribbonTitle': 'BLISS Game Center',
+          'games.home.welcomeBack': 'BEM-VINDO DE VOLTA',
+          'games.home.player': 'Jogador',
+          'games.home.games': 'JOGOS',
+          'games.home.played': 'JOGADOS',
+          'games.home.sessions': 'SESSÕES',
+          'games.home.lastPlayedPrefix': 'Último jogo',
+          'games.home.noHistory': 'Nenhum jogo executado ainda',
+          'games.home.browseAll': 'Ver todos os jogos',
+          'games.home.recentlyPlayed': 'Jogados recentemente',
+          'games.home.decoration': 'Jogos em destaque',
+          'games.home.stats': 'Estatísticas do jogador',
+          'games.search.placeholder': 'Pesquisar jogos',
+          'games.search.noResults': 'Nenhum jogo corresponde à pesquisa.',
+          'games.library.allGamesTitle': '{count} JOGOS',
+          'games.library.searchTitle': '{count} RESULTADOS',
+          'games.library.topGamesTitle': 'MAIS JOGADOS',
+          'games.library.recentTitle': 'JOGADOS RECENTEMENTE',
+          'games.library.notPlayed': 'Ainda não jogado',
+          'games.library.lastPlayed': 'Última execução: {date}',
+          'games.library.playedOnce': 'Jogado uma vez',
+          'games.library.playedTimes': 'Jogado {count} vezes',
+          'games.library.emptyTop': 'Nenhum jogo foi executado ainda.',
+          'games.library.emptyRecent': 'Nenhum jogo jogado ainda.',
+          'games.library.today': 'Hoje',
+          'games.library.yesterday': 'Ontem',
           'games.fullscreen': 'Tela cheia',
           'games.fullscreen.exit': 'Sair da tela cheia',
           'games.empty': 'Sem jogos ainda.',
-          'games.tab.hub': 'Jogos',
-          'games.tab.leaderboard': 'Leaderboard',
-          'games.leaderboard.total': 'Score total',
-          'games.leaderboard.empty': 'Sem scores ainda.',
           'minesweeper.title': 'Campo Minado',
           'minesweeper.tagline': '“Cuidado onde pisa, um passo em falso pode ser o ultimo.”',
           'minesweeper.difficulty': 'Dificuldade',
@@ -15721,12 +16323,16 @@ function installLongPress(el, getTarget){
         { id:'music', titleKey:'app.music', icon:'music', iconFile:'./assets/icons/Music.png' },
         { id:'mediaplayer', titleKey:'app.mediaplayer', icon:'music', iconFile:'./assets/icons/BLISS%20mediaplayer.png' },
         { id:'art', titleKey:'app.art', icon:'art', iconFile:'./assets/icons/Art.png' },
-        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/icons/Games.png' },
-        { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false },
+        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/icons/Games.png', windowControls:'transparent' },
+        { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false, windowControls:'transparent' },
         { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/icons/Videos.png' },
         { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/icons/About.png' },
-        { id:'ical', titleKey:'app.ical', icon:'ical', iconFile:'./assets/al%20images/iCal%20icon.png', onlyTheme:'blissaqua' },
-        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png' },
+        { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', iconFile:()=>{
+          const osTheme = getCurrentOsThemeChoice();
+          if(osTheme === 'blissaqua') return './assets/al%20images/iCal%20icon.png';
+          return osTheme === 'blissos' ? './assets/BlissOS/iCal.png' : './assets/icons/iCal.png';
+        } },
+        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png', windowControls:'transparent' },
         { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/icons/DIEV.png' },
         { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/icons/Settings.png' },
       ];
@@ -16816,196 +17422,41 @@ Eu sou o buffalo branco extinto`
               </div>
             `;
           }
-          if(state.games.view === 'leaderboard'){
-            const lb = getGamesLeaderboard();
-            const rows = lb.items.map(item => `
-              <div class="games-leaderboard-row">
-                <strong>${item.label}</strong>
-                <span>${item.best}</span>
-              </div>
-            `).join('');
-            return `
-              <div class="games-shell">
-                <div class="games-skin">
-                  <div class="games-surface">
-                    <div class="games-tabs">
-                      <button class="games-tab${state.games.view === 'list' ? ' active' : ''}" type="button" data-games-tab="hub" data-i18n="games.tab.hub">Games</button>
-                      <button class="games-tab${state.games.view === 'leaderboard' ? ' active' : ''}" type="button" data-games-tab="leaderboard" data-i18n="games.tab.leaderboard">Leaderboard</button>
-                    </div>
-                    <div class="games-leaderboard">
-                      <div class="games-leaderboard-row">
-                        <strong data-i18n="games.leaderboard.total">Total Score</strong>
-                        <span>${lb.total}</span>
-                      </div>
-                      ${rows || `<div class="tiny" data-i18n="games.leaderboard.empty">No scores yet.</div>`}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            `;
-          }
           const allGameIds = sortGameIdsAlphabetically(getGamesHubIds());
-          const favoriteGameIds = sortGameIdsAlphabetically(gameFavorites.filter(id => allGameIds.includes(id)));
-          const regularGameIds = allGameIds.filter(id => !favoriteGameIds.includes(id));
-          const renderGameItems = ids => ids.map(id => {
-            if(id === 'snake'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="snake">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'snake', iconFile:'./assets/icons/snake.png' }, t('games.snake'), 64)}
-                  </div>
-                  <span data-i18n="games.snake">Snake</span>
-                </button>
-              `;
-            }
-            if(id === 'doom'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="doom">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'doom', iconFile:'./assets/games/doom/doom.png' }, t('games.doom'), 64)}
-                  </div>
-                  <span data-i18n="games.doom">DOOM</span>
-                </button>
-              `;
-            }
-            if(id === 'vice-city'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="vice-city">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'vice-city', iconFile:'./assets/games/vc/vc.png' }, t('games.viceCity'), 64)}
-                  </div>
-                  <span data-i18n="games.viceCity">GTA Vice City</span>
-                </button>
-              `;
-            }
-            if(id === 'nz-portable'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="nz-portable">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'nz-portable', iconFile:'./assets/games/nzp.png' }, t('games.nzPortable'), 64)}
-                  </div>
-                  <span data-i18n="games.nzPortable">NZ Portable</span>
-                </button>
-              `;
-            }
-            if(id === 'dope-skate'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="dope-skate">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'dope-skate', iconFile:'./assets/icons/dope-skate.png' }, t('games.dopeSkate'), 64)}
-                  </div>
-                  <span data-i18n="games.dopeSkate">Dope Skate</span>
-                </button>
-              `;
-            }
-            if(id === 'sewer-skater'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="sewer-skater">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'sewer-skater', iconFile:'./assets/flashgames/sewer-skater/skatesewer.jpg' }, t('games.sewerSkater'), 64)}
-                  </div>
-                  <span data-i18n="games.sewerSkater">Sewer Skater</span>
-                </button>
-              `;
-            }
-            if(id === 'antbuster'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="antbuster">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'antbuster', iconFile:'./assets/flashgames/Antbuster/Antbuster.png' }, t('games.antbuster'), 64)}
-                  </div>
-                  <span data-i18n="games.antbuster">Antbuster</span>
-                </button>
-              `;
-            }
-            if(id === 'bowman-2'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="bowman-2">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'bowman-2', iconFile:'./assets/flashgames/Bowman 2/Bowman 2.png' }, t('games.bowman2'), 64)}
-                  </div>
-                  <span data-i18n="games.bowman2">Bowman 2</span>
-                </button>
-              `;
-            }
-            if(id === 'alien-hominid'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="alien-hominid">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'alien-hominid', iconFile:'./assets/flashgames/Alien Hominid/Alien Hominid.png' }, t('games.alienHominid'), 64)}
-                  </div>
-                  <span data-i18n="games.alienHominid">Alien Hominid</span>
-                </button>
-              `;
-            }
-            if(id === 'happy-wheels-demo'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="happy-wheels-demo">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'happy-wheels-demo', iconFile:'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png' }, t('games.happyWheelsDemo'), 64)}
-                  </div>
-                  <span data-i18n="games.happyWheelsDemo">Happy Wheels Demo</span>
-                </button>
-              `;
-            }
-            if(id === 'line-rider-beta-2'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="line-rider-beta-2">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'line-rider-beta-2', iconFile:'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png' }, t('games.lineRiderBeta2'), 64)}
-                  </div>
-                  <span data-i18n="games.lineRiderBeta2">Line Rider Beta 2</span>
-                </button>
-              `;
-            }
-            if(id === 'minesweeper'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="minesweeper">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'minesweeper', iconFile:()=>isAquaIconThemeActive(state.settings.theme) ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.svg' }, t('games.minesweeper'), 64)}
-                  </div>
-                  <span data-i18n="games.minesweeper">Minesweeper</span>
-                </button>
-              `;
-            }
-            const app = getAppById(id);
-            if(!app) return '';
-            const label = t(app.titleKey);
-            const iconHtml = getThemedIconHtml(app, label, 32);
-            return `
-              <button class="games-item games-card" type="button" data-game-id="${id}">
-                <div class="games-icon pixel">${iconHtml}</div>
-                <span>${label}</span>
-              </button>
-            `;
-          }).join('');
-          const favorites = favoriteGameIds.length ? `
-            <section class="games-favorites-section" aria-label="${t('games.context.favoritesHeading')}">
-              <h3 class="games-favorites-heading" data-i18n="games.context.favoritesHeading">${t('games.context.favoritesHeading')}</h3>
-              <div class="games-items-group ${state.games.layout === 'list' ? 'games-list' : 'games-grid'}${state.games.bigIcons && state.games.layout === 'grid' ? ' games-big' : ''}" data-game-items-group>
-                ${renderGameItems(favoriteGameIds)}
-              </div>
-              <div class="games-favorites-divider" aria-hidden="true"></div>
-            </section>
-          ` : '';
-          const regularItems = renderGameItems(regularGameIds);
+          const playStats = getGamesPlayStats();
+          const query = String(state.games.searchQuery || '').trim();
+          const normalizeSearchText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase(state.lang === 'pt' ? 'pt-BR' : 'en');
+          let pageContent = '';
 
-          return `
-            <div class="games-shell">
-              <div class="games-skin">
-                <div class="games-surface">
-                  <div class="games-tabs">
-                    <button class="games-tab${state.games.view === 'list' ? ' active' : ''}" type="button" data-games-tab="hub" data-i18n="games.tab.hub">Games</button>
-                    <button class="games-tab${state.games.view === 'leaderboard' ? ' active' : ''}" type="button" data-games-tab="leaderboard" data-i18n="games.tab.leaderboard">Leaderboard</button>
-                  </div>
-                  <div id="gamesList" class="games-hub-list">
-                    ${favorites}
-                    ${regularItems ? `<div class="games-items-group ${state.games.layout === 'list' ? 'games-list' : 'games-grid'}${state.games.bigIcons && state.games.layout === 'grid' ? ' games-big' : ''}" data-game-items-group>${regularItems}</div>` : (!favorites ? `<div class="tiny" data-i18n="games.empty">${t('games.empty')}</div>` : '')}
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
+          if(query){
+            const normalizedQuery = normalizeSearchText(query);
+            const matches = allGameIds.filter(id => normalizeSearchText(getGameNameForSort(id)).includes(normalizedQuery));
+            pageContent = renderGamesLibraryMarkup(matches, 'search', 'games.search.noResults');
+          } else if(state.games.page === 'all-games'){
+            pageContent = renderGamesLibraryMarkup(allGameIds, 'all-games');
+          } else if(state.games.page === 'top-games'){
+            const topGameIds = allGameIds
+              .filter(id => Number(playStats[id]?.count) > 0)
+              .sort((a, b)=>{
+                const countDifference = Number(playStats[b]?.count || 0) - Number(playStats[a]?.count || 0);
+                if(countDifference) return countDifference;
+                const timeDifference = Date.parse(playStats[b]?.lastPlayedAt || 0) - Date.parse(playStats[a]?.lastPlayedAt || 0);
+                return timeDifference || getGameNameForSort(a).localeCompare(getGameNameForSort(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true });
+              });
+            pageContent = renderGamesLibraryMarkup(topGameIds, 'top-games', 'games.library.emptyTop');
+          } else if(state.games.page === 'recently-played'){
+            const recentGameIds = allGameIds
+              .filter(id => Number(playStats[id]?.count) > 0 && Number.isFinite(Date.parse(playStats[id]?.lastPlayedAt || '')))
+              .sort((a, b)=>{
+                const timeDifference = Date.parse(playStats[b].lastPlayedAt) - Date.parse(playStats[a].lastPlayedAt);
+                return timeDifference || getGameNameForSort(a).localeCompare(getGameNameForSort(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true });
+              });
+            pageContent = renderGamesLibraryMarkup(recentGameIds, 'recently-played', 'games.library.emptyRecent');
+          } else {
+            pageContent = renderGamesHomeMarkup();
+          }
+
+          return `<div class="games-page-content" data-games-page-content="${query ? 'search' : state.games.page}">${pageContent}</div>`;
         },
         'dope-skate': () => {
           const prevView = state.games.view;
@@ -18178,7 +18629,7 @@ function exportContactBookVCard(contact){
 CONTENT.contact = renderContactBookContent;
 
 /* ===== Module: 10-ical.js ===== */
-/* Mac OS X Lion iCal recreation, isolated to Bliss Aqua. */
+/* Mac OS X Lion iCal recreation with OS-specific window controls. */
 let icalRuntime = null;
 let icalIconDateState = null;
 let icalIconDateTimer = 0;
@@ -18265,7 +18716,7 @@ function icalLoad(){try{const raw=localStorage.getItem(ICAL_STORAGE_KEY);return 
 function icalSave(){if(!icalRuntime)return;icalRuntime.data.preferences.view=icalRuntime.view;icalRuntime.data.preferences.date=icalRuntime.date;try{localStorage.setItem(ICAL_STORAGE_KEY,JSON.stringify(icalRuntime.data));}catch(e){console.warn('iCal data could not be persisted.',e);}}
 function getICalIconSvg(){return '<img src="./assets/al%20images/iCal%20icon.png" draggable="false" alt="">';}
 function renderICalApp(){
-  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment" role="tablist"><button data-ical-view="day">'+icalT('day')+'</button><button data-ical-view="week">'+icalT('week')+'</button><button data-ical-view="month">'+icalT('month')+'</button><button data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
+  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host" data-ical-controls="left"></div><div class="ical-controls-host ical-controls-trailing" data-ical-controls="right"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment" role="tablist"><button data-ical-view="day">'+icalT('day')+'</button><button data-ical-view="week">'+icalT('week')+'</button><button data-ical-view="month">'+icalT('month')+'</button><button data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
 }
 function icalCal(id){return icalRuntime.data.calendars.find(c=>c.id===id)||icalRuntime.data.calendars[0];}
 function icalVisible(){return new Set(icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id));}
@@ -18532,10 +18983,31 @@ function icalCheckAlerts(){
 }
 function initICalWindow(win){
   if(!win||!win.querySelector('[data-ical-app]'))return;
-  if(getCurrentOsThemeChoice()!=='blissaqua'){closeApp('ical');return;}
   if(icalRuntime?.dispose)icalRuntime.dispose();
-  const root=win.querySelector('[data-ical-app]'),controls=win.querySelector('.frame > .titlebar .title-controls'),host=root.querySelector('.ical-controls-host');
-  if(controls&&host){controls.classList.add('ical-window-controls');host.appendChild(controls);}
+  const root=win.querySelector('[data-ical-app]'),osTheme=getCurrentOsThemeChoice();
+  root.classList.remove('ical-bliss98','ical-blissos');
+  if(osTheme==='bliss98'||osTheme==='blissos')root.classList.add('ical-'+osTheme);
+  const leftHost=root.querySelector('[data-ical-controls="left"]'),rightHost=root.querySelector('[data-ical-controls="right"]');
+  const controls=Array.from(win.querySelectorAll('.title-controls .wctl'));
+  leftHost?.replaceChildren();
+  rightHost?.replaceChildren();
+  const placeControls=(host,buttons)=>{
+    if(!host||!buttons.length)return;
+    const group=document.createElement('div');
+    group.className='title-controls ical-window-controls';
+    buttons.forEach(button=>group.appendChild(button));
+    host.appendChild(group);
+  };
+  const closeControl=controls.find(button=>button.dataset.action==='close');
+  const otherControls=controls.filter(button=>button.dataset.action!=='close');
+  if(osTheme==='bliss98'){
+    placeControls(rightHost,controls);
+  }else if(osTheme==='blissos'){
+    placeControls(leftHost,closeControl?[closeControl]:[]);
+    placeControls(rightHost,otherControls);
+  }else{
+    placeControls(leftHost,controls);
+  }
   const toolbar=root.querySelector('.ical-toolbar'),search=root.querySelector('.ical-search');
   if(toolbar&&!root.querySelector('.ical-navigation')){const nav=document.createElement('div');nav.className='ical-navigation';nav.innerHTML='<button data-ical-action="prev" aria-label="'+icalT('previous')+'">‹</button><button data-ical-action="today">'+icalT('today')+'</button><button data-ical-action="next" aria-label="'+icalT('next')+'">›</button>';toolbar.insertBefore(nav,search);}
   if(!root.querySelector('[data-ical-toast]')){const toast=document.createElement('div');toast.className='ical-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.dataset.icalToast='';root.appendChild(toast);}
@@ -20845,6 +21317,26 @@ function renderIcons(){
         return { left, top, width, height };
       }
 
+      function getGamesHubWindowRect(area, preferredRect = null){
+        const aspect = 1140 / 788;
+        const margin = state.isMobile ? 12 : 16;
+        const maxWidth = Math.max(1, Math.floor(area.width - margin * 2));
+        const maxHeight = Math.max(1, Math.floor(area.height - margin * 2));
+        const widthLimit = Math.max(1, Math.min(maxWidth, maxHeight * aspect));
+        const minWidth = Math.min(state.isMobile ? 280 : 1140, widthLimit);
+        let preferredWidth = state.isMobile ? widthLimit : minWidth;
+        if(preferredRect && Number.isFinite(preferredRect.width) && Number.isFinite(preferredRect.height)){
+          preferredWidth = Math.min(preferredRect.width, preferredRect.height * aspect);
+        }
+        const width = clamp(preferredWidth, minWidth, widthLimit);
+        const height = width / aspect;
+        const preferredLeft = Number.isFinite(preferredRect?.left) ? preferredRect.left : (area.width - width) / 2;
+        const preferredTop = Number.isFinite(preferredRect?.top) ? preferredRect.top : (area.height - height) / 2;
+        const left = clamp(preferredLeft, margin, Math.max(margin, area.width - width - margin));
+        const top = clamp(preferredTop, margin, Math.max(margin, area.height - height - margin));
+        return { left, top, width, height };
+      }
+
       function getContentOverflow(contentEl){
   if(!contentEl){
     return { x: 0, y: 0, hasOverflow: false };
@@ -21120,7 +21612,8 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
         const fitMinW = clamp(dataMinW, softMinW, maxWidth);
         const fitMinH = clamp(dataMinH, softMinH, maxHeight);
         let { targetW, targetH } = getWindowContentTargetSize(winEl, appId);
-        if(!desktopMaximizeMode){
+        const gamesHub = appId === 'games' && content.dataset.gamesView === 'list';
+        if(!desktopMaximizeMode && !gamesHub){
           ({ targetW, targetH } = applyNiceSquareish(targetW, targetH));
         }
         let width = Math.max(targetW, fitMinW);
@@ -21128,7 +21621,7 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
 
         width = clamp(width, fitMinW, maxWidth);
         height = clamp(height, fitMinH, maxHeight);
-        if(!desktopMaximizeMode){
+        if(!desktopMaximizeMode && !gamesHub){
           const ratio = width / Math.max(1, height);
           const inverse = 1 / SMART_WINDOW.ratio;
           if(ratio > SMART_WINDOW.ratio){
@@ -21144,7 +21637,7 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
         normalized.width = Math.min(normalized.width, maxWidth);
         normalized.height = Math.min(normalized.height, maxHeight);
         const fitKey = content.dataset.fitKey || '';
-        if(fitKey){
+        if(fitKey && !gamesHub){
           if(!w.fitCache) w.fitCache = {};
           const cached = w.fitCache[fitKey];
           if(cached){
@@ -21276,11 +21769,21 @@ function relayoutWindowsToViewport(){
     const winEl = document.getElementById(`win_${appId}`);
     if(!winEl || winEl.classList.contains('mobile-game')) return;
 
+    const gamesHub = appId === 'games' && winEl.querySelector('.content')?.dataset.gamesView === 'list';
+
     if(w.fit && !w.minimized && !winEl.classList.contains('hidden')){
-      const fitRect = appId === 'contact'
+      const fitRect = gamesHub
+        ? getGamesHubWindowRect(bounds.area)
+        : appId === 'contact'
         ? getContactBookFitRect()
         : (appId === 'ical' ? getICalFitRect() : getMobileMaximizedRect());
       assignWindowRect(winEl, w, fitRect);
+      return;
+    }
+
+    if(gamesHub){
+      const rect = getGamesHubWindowRect(bounds.area, state.isMobile ? null : w);
+      assignWindowRect(winEl, w, rect);
       return;
     }
 
@@ -21619,6 +22122,8 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
             width: Math.max(240, Math.floor(area.width)),
             height: Math.max(200, Math.floor(area.height)),
           }, area, 0);
+        } else if(appId === 'games' && state.games.view === 'list'){
+          rect = getGamesHubWindowRect(area, savedRect);
         } else if(appId === 'mediaplayer'){
           rect = normalizeWindowRect(getMediaPlayerRect(), area, 16);
         } else if(appId === 'contact' && !savedRect){
@@ -21698,6 +22203,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         state.windows.set(appId, wstate);
         createWindowElement(wstate);
         const winEl = document.getElementById(`win_${appId}`);
+        if(appId === 'dope-skate' && winEl && typeof recordGameLaunch === 'function') recordGameLaunch(appId);
         if(!deferReveal){
           focusWindowAndRefreshTaskbar(appId);
         }
@@ -21988,8 +22494,16 @@ function toggleFitWindow(appId) {
 
       function createWindowElement(wstate){
         const appId = wstate.id;
+        if(appId === 'games' && state.games.view === 'list'){
+          state.games.page = 'home';
+          state.games.pageHistory = ['home'];
+          state.games.pageHistoryIndex = 0;
+          state.games.searchQuery = '';
+        }
+        const appDefinition = APPS.find(app => app.id === appId);
         const el = document.createElement('div');
         el.className = 'window';
+        el.dataset.windowControls = wstate.windowControls || appDefinition?.windowControls || 'default';
         if(appId === 'music' && state.isMobile) el.classList.add('music-mobile-window');
         if(wstate.kind) el.classList.add(`win-${wstate.kind}`);
         el.id = `win_${appId}`;
@@ -22007,7 +22521,8 @@ function toggleFitWindow(appId) {
 
         el.innerHTML = `
           <div class="frame bevel">
-            <div class="titlebar"${appId === 'contact' || appId === 'ical' ? '' : ' data-drag="1"'}>
+            ${appId === 'games' ? '<div class="games-header">' : ''}
+            <div class="titlebar${appId === 'games' ? ' games-window-titlebar' : ''}"${appId === 'contact' || appId === 'ical' ? '' : ' data-drag="1"'}>
               <div class="title-left">
                 <span class="win-title-icon" data-win-title-icon="1" style="width:16px;height:16px;display:inline-flex;">${getThemedIconHtml(wstate, wstate.title, 16)}</span>
                 <strong>${wstate.title}</strong>
@@ -22018,7 +22533,27 @@ function toggleFitWindow(appId) {
                 <div class="wctl bevel" title="${t('win.close')}" data-action="close">×</div>
               </div>
             </div>
-            ${appId === 'trash'
+            ${appId === 'games' ? `<nav class="games-toolbar" aria-label="${t('games.nav.label')}" data-games-toolbar>
+                <div class="games-toolbar-nav">
+                  <button class="games-history-button" type="button" data-games-history="back" data-i18n-title="games.nav.back" data-i18n-aria="games.nav.back" disabled>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5" /></svg>
+                  </button>
+                  <button class="games-history-button" type="button" data-games-history="forward" data-i18n-title="games.nav.forward" data-i18n-aria="games.nav.forward" disabled>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5.5 2.5 5.5 5.5-5.5 5.5" /></svg>
+                  </button>
+                </div>
+                <div class="games-segment-control" role="tablist" data-i18n-aria="games.nav.pages">
+                  <button class="games-nav-tab active" type="button" role="tab" data-games-page="home" aria-selected="true" aria-current="page" data-i18n="games.page.home">Home</button>
+                  <button class="games-nav-tab" type="button" role="tab" data-games-page="all-games" aria-selected="false" data-i18n="games.page.allGames">All Games</button>
+                  <button class="games-nav-tab" type="button" role="tab" data-games-page="top-games" aria-selected="false" data-i18n="games.page.topGames">Top Games</button>
+                  <button class="games-nav-tab" type="button" role="tab" data-games-page="recently-played" aria-selected="false" data-i18n="games.page.recentlyPlayed">Recently Played</button>
+                </div>
+                <label class="games-search">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m12.5 12.5 4 4" /></svg>
+                  <input type="search" data-games-search data-i18n-placeholder="games.search.placeholder" placeholder="Search Games" data-i18n-aria="games.search.placeholder" />
+                </label>
+              </nav>`
+              : appId === 'trash'
               ? `<div class="trash-actions">
                   <button class="btn bevel" type="button" data-trash-action="empty">${t('dialog.trash.emptyAction')}</button>
                 </div>`
@@ -22029,12 +22564,13 @@ function toggleFitWindow(appId) {
                   <span data-menu="help" data-i18n="menubar.help">${t('menubar.help')}</span>
                 </div>
                 <div class="menu-drop hidden"></div>`}
+            ${appId === 'games' ? '</div>' : ''}
             <div class="content">${bodyHTML}</div>
-            <div class="statusbar">
+            ${appId === 'games' ? '' : `<div class="statusbar">
               <span data-i18n="status.ready">${t('status.ready')}</span>
               <span class="status-center" data-i18n="about.footer">${t('about.footer')}</span>
               <span>BLISS 98</span>
-            </div>
+            </div>`}
           </div>
           <div class="resize" title="${t('win.resize')}"></div>
         `;
@@ -22135,7 +22671,7 @@ function toggleFitWindow(appId) {
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
         // Illustrated windows own a fixed-ratio canvas; generic content fitting
         // must not squeeze their artwork into a different shape.
-        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode());
+        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'games' && state.isMobile && state.games.view === 'list') || (appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode());
         if(!skipOpenAutoFit){
           installAutoFitObserver(el, appId);
         }
@@ -22325,6 +22861,49 @@ function toggleFitWindow(appId) {
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
 
+          const content = winEl.querySelector('.content');
+          const gamesHub = appId === 'games' && content?.dataset.gamesView === 'list';
+          if(gamesHub){
+            const aspect = 1140 / 788;
+            const margin = state.isMobile ? 12 : 16;
+            const maxW = Math.max(1, Math.min(area.width - margin * 2, (area.height - margin * 2) * aspect));
+            const minW = Math.min(state.isMobile ? 280 : 1140, maxW);
+            const xDirection = dir.includes('e') ? 1 : (dir.includes('w') ? -1 : 0);
+            const yDirection = dir.includes('s') ? 1 : (dir.includes('n') ? -1 : 0);
+            const deltaFromX = dx * xDirection;
+            const deltaFromY = dy * yDirection * aspect;
+            let deltaW = xDirection && yDirection
+              ? (Math.abs(deltaFromX) >= Math.abs(deltaFromY) ? deltaFromX : deltaFromY)
+              : (xDirection ? deltaFromX : deltaFromY);
+            if(!Number.isFinite(deltaW)) deltaW = 0;
+
+            const newW = clamp(startW + deltaW, minW, maxW);
+            const newH = newW / aspect;
+            const startLRel = startL - area.left;
+            const startTRel = startT - area.top;
+            let newL = dir.includes('w')
+              ? startLRel + startW - newW
+              : (dir.includes('e') ? startLRel : startLRel + (startW - newW) / 2);
+            let newT = dir.includes('n')
+              ? startTRel + startH - newH
+              : (dir.includes('s') ? startTRel : startTRel + (startH - newH) / 2);
+            newL = clamp(newL, margin, Math.max(margin, area.width - newW - margin));
+            newT = clamp(newT, margin, Math.max(margin, area.height - newH - margin));
+
+            winEl.style.width = newW + 'px';
+            winEl.style.height = newH + 'px';
+            winEl.style.left = newL + 'px';
+            winEl.style.top = newT + 'px';
+            const w = state.windows.get(appId);
+            if(w){
+              w.width = newW;
+              w.height = newH;
+              w.left = newL;
+              w.top = newT;
+            }
+            return;
+          }
+
           if(appId === 'contact' || (appId === 'ical' && !state.isMobile)){
             const aspect = getFixedAspectForWindow(appId);
             const maxW = Math.max(1, Math.min(area.width, area.height * aspect));
@@ -22369,7 +22948,6 @@ function toggleFitWindow(appId) {
           const MIN_H = appId === 'ical' ? 300 : (state.isMobile ? 180 : 200);
           const areaW = Math.max(0, area.width);
           const areaH = Math.max(0, area.height);
-          const content = winEl.querySelector('.content');
           const configuredMaxW = Number(content && content.dataset.fitMaxW);
           const configuredMaxH = Number(content && content.dataset.fitMaxH);
           const maxMovieW = Number.isFinite(configuredMaxW) && configuredMaxW > 0 ? configuredMaxW : Infinity;
@@ -24929,10 +25507,6 @@ function renderBlissOSAppMenu(){
           state.poetry.readLang = state.lang;
           renderPoetryWindow();
         }
-        if(e.key === 'Enter' && state.activeWindowId === 'games' && state.games.view === 'list' && state.games.selectedId){
-          openGameFromHub(state.games.selectedId);
-        }
-
         // Keyboard context menu (Shift+F10)
         if(e.shiftKey && e.key === 'F10'){
           if($('#desktop').classList.contains('hidden')) return;
@@ -25362,16 +25936,6 @@ function renderBlissOSAppMenu(){
             if(!themeCustomBtn.classList.contains('disabled')) applyCustomTheme();
           }
         }
-        const gamesTabBtn = target.closest('[data-games-tab]');
-        if(gamesTabBtn && gamesTabBtn.dataset && gamesTabBtn.dataset.gamesTab){
-          const tab = gamesTabBtn.dataset.gamesTab;
-          const nextView = (tab === 'leaderboard') ? 'leaderboard' : 'list';
-          if(state.games.view !== nextView){
-            playSfx('tabChange');
-          }
-          state.games.view = nextView;
-          renderGamesWindow();
-        }
         const videosAction = target.closest('[data-videos-action]');
         if(videosAction && videosAction.dataset && videosAction.dataset.videosAction){
           const act = videosAction.dataset.videosAction;
@@ -25445,6 +26009,9 @@ let aquaLaunchpadSwipe = null;
 let aquaLaunchpadSuppressClickUntil = 0;
 let aquaLaunchpadSuppressBackgroundClickUntil = 0;
 let aquaLaunchpadFolderClosePointerId = null;
+let aquaLaunchpadFolderAnimationId = '';
+let aquaLaunchpadFolderPageIndex = 0;
+let aquaLaunchpadFolderClosingId = '';
 let aquaLaunchpadSuppressClickIds = new Set();
 let aquaLaunchpadSuppressClickFolderIds = new Set();
 let aquaLaunchpadEdgeTimer = null;
@@ -25467,6 +26034,8 @@ function getAquaLaunchpadText(key){
     empty: portuguese ? 'Nenhum app disponível.' : 'No apps available.',
     page: portuguese ? 'Página' : 'Page',
     of: portuguese ? 'de' : 'of',
+    previous: portuguese ? 'Anterior' : 'Previous',
+    next: portuguese ? 'Próxima' : 'Next',
   };
   return labels[key] || key;
 }
@@ -25504,7 +26073,7 @@ function getAquaLaunchpadCatalog(){
   );
 }
 
-function getAquaLaunchpadEntryIcon(entry, size=96){
+function getAquaLaunchpadEntryIcon(entry, size=104){
   if(!entry) return iconSVG('game', state.settings.theme);
   const label = escapeHTML(entry.label || entry.id);
   const html = entry.kind === 'app'
@@ -25637,19 +26206,120 @@ function getAquaLaunchpadEntry(id){
   return aquaLaunchpadCatalog.find(entry => entry.id === id) || null;
 }
 
+function getAquaLaunchpadTokenLabel(token){
+  const folderId = getAquaLaunchpadFolderIdFromToken(token);
+  if(folderId) return getAquaLaunchpadFolder(folderId)?.name || getAquaLaunchpadText('folder');
+  return getAquaLaunchpadEntry(token)?.label || token;
+}
+
+function hideAquaLaunchpadContextMenu(root=aquaLaunchpadRoot, restoreFocus=false){
+  const menu = root?.querySelector('.aqua-launchpad-context-menu');
+  if(!menu || menu.hidden) return;
+  menu.hidden = true;
+  if(restoreFocus) root.querySelector('.aqua-launchpad-panel')?.focus({ preventScroll:true });
+}
+
+function showAquaLaunchpadContextMenu(root, x, y){
+  const menu = root?.querySelector('.aqua-launchpad-context-menu');
+  if(!menu) return;
+  menu.hidden = false;
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  const rect = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - rect.height - 8))}px`;
+  menu.querySelector('[data-lp-context-action]')?.focus({ preventScroll:true });
+}
+
+function arrangeAquaLaunchpadIconsAlphabetically(){
+  if(!aquaLaunchpadLayout) return;
+  const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
+  const compare = (a, b)=>getAquaLaunchpadTokenLabel(a).localeCompare(getAquaLaunchpadTokenLabel(b), locale, { sensitivity:'base', numeric:true }) || a.localeCompare(b);
+  aquaLaunchpadLayout.order.sort(compare);
+  aquaLaunchpadLayout.folders.forEach(folder=>{
+    folder.items.sort((a, b)=>{
+      const labelA = getAquaLaunchpadEntry(a)?.label || a;
+      const labelB = getAquaLaunchpadEntry(b)?.label || b;
+      return labelA.localeCompare(labelB, locale, { sensitivity:'base', numeric:true }) || a.localeCompare(b);
+    });
+  });
+  aquaLaunchpadLayout.page = 0;
+  aquaLaunchpadLayout.openFolderId = '';
+  saveAquaLaunchpadLayout();
+  renderAquaLaunchpad(true);
+}
+
 function getAquaLaunchpadColumns(){
   if(window.innerWidth <= 680) return 4;
   if(window.innerWidth <= 1120) return 6;
   return 8;
 }
 
-function getAquaLaunchpadPageCapacity(){
-  const columns = getAquaLaunchpadColumns();
-  const mobile = window.innerWidth <= 680;
-  const usableHeight = Math.max(260, window.innerHeight - (mobile ? 190 : 170));
-  const rowHeight = mobile ? 140 : (window.innerWidth <= 1120 ? 174 : 188);
-  const rows = Math.max(2, Math.min(4, Math.floor(usableHeight / rowHeight)));
-  return columns * rows;
+function getAquaLaunchpadLayoutMetrics(){
+  const width = window.innerWidth;
+  const mobile = width <= 680;
+  const tablet = width > 680 && width <= 1120;
+  const compactLandscape = window.innerHeight <= 620 && width > window.innerHeight;
+  const stage = aquaLaunchpadRoot?.querySelector('[data-lp-stage]');
+  const stageRect = stage?.getBoundingClientRect();
+  const stageTop = stageRect && stageRect.height ? stageRect.top : 0;
+  const stageBottom = stageRect && stageRect.height ? stageRect.bottom : window.innerHeight;
+  const pageMain = aquaLaunchpadRoot?.querySelector('.aqua-launchpad-page-main');
+  const pageMainStyle = pageMain ? getComputedStyle(pageMain) : null;
+  const topPadding = pageMainStyle ? parseFloat(pageMainStyle.paddingTop) || 0 : compactLandscape ? 18 : (mobile ? 34 : tablet ? 40 : 44);
+  const bottomPadding = pageMainStyle
+    ? parseFloat(pageMainStyle.paddingBottom) || 0
+    : compactLandscape ? 82 : mobile ? (parseFloat(getComputedStyle(aquaLaunchpadRoot || document.body).getPropertyValue('--mobile-desktop-bottom-inset')) || 96) + 48 : tablet ? 140 : 148;
+  const dock = document.getElementById('blissosDock');
+  const dockRect = dock?.getBoundingClientRect();
+  const dockStyle = dock ? getComputedStyle(dock) : null;
+  const dockVisible = dockRect && dockRect.height > 0 && !dock.hidden && !dock.classList.contains('hidden') && dockStyle?.display !== 'none' && dockStyle?.visibility !== 'hidden';
+  const contentBottom = Math.min(stageBottom - bottomPadding, dockVisible ? dockRect.top - 16 : stageBottom - bottomPadding);
+  const availableHeight = Math.max(0, Math.floor(contentBottom - (stageTop + topPadding) - 2));
+
+  const existingTile = aquaLaunchpadRoot?.querySelector('.aqua-launchpad-grid-row .aqua-launchpad-tile');
+  const measuredTileHeight = existingTile
+    ? Array.from(aquaLaunchpadRoot.querySelectorAll('.aqua-launchpad-grid-row .aqua-launchpad-tile'))
+      .reduce((maxHeight, tile)=>Math.max(maxHeight, tile.getBoundingClientRect().height || 0), 0)
+    : 0;
+  const iconSize = compactLandscape ? 44 : mobile ? 68 : tablet ? 88 : 104;
+  const labelSize = compactLandscape ? 9 : mobile ? 10 : 12;
+  const tileHeight = measuredTileHeight ? Math.ceil(measuredTileHeight) : Math.max(compactLandscape ? 68 : mobile ? 96 : tablet ? 118 : 100, iconSize + (compactLandscape ? 4 : mobile ? 6 : 8) + labelSize * 1.25 + 4);
+  const basePageGap = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-page-row-gap')) || (compactLandscape ? 32 : mobile ? 68 : tablet ? 80 : 88) : (compactLandscape ? 32 : mobile ? 68 : tablet ? 80 : 88);
+  const baseRowExtraGap = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-grid-row-extra-gap')) || 0 : 0;
+  const rowSpacing = basePageGap + baseRowExtraGap;
+  const itemRowGap = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-folder-item-row-gap')) || (compactLandscape ? 6 : mobile ? 10 : tablet ? 12 : 14) : (compactLandscape ? 6 : mobile ? 10 : tablet ? 12 : 14);
+  const drawerOverhead = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-folder-body-overhead')) || (compactLandscape ? 55 : 69) : (compactLandscape ? 55 : 69);
+  return { mobile, tablet, compactLandscape, columns:getAquaLaunchpadColumns(), availableHeight, tileHeight, rowSpacing, itemRowGap, drawerOverhead };
+}
+
+function getAquaLaunchpadPageCapacity(metrics=getAquaLaunchpadLayoutMetrics()){
+  const baseRows = Math.floor((metrics.availableHeight + metrics.rowSpacing) / (metrics.tileHeight + metrics.rowSpacing));
+  const rowsWithFolderRoom = Math.floor((metrics.availableHeight - metrics.drawerOverhead - metrics.tileHeight) / metrics.tileHeight);
+  const rows = Math.max(1, Math.min(5, baseRows, rowsWithFolderRoom > 0 ? rowsWithFolderRoom : 1));
+  return metrics.columns * rows;
+}
+
+function getAquaLaunchpadFolderLayout(folder, rootRowCount, metrics, itemIds=folder.items){
+  const safeRows = Math.max(1, rootRowCount);
+  const folderItems = Array.isArray(itemIds) ? itemIds : [];
+  const itemCount = folderItems.length;
+  const naturalRows = Math.max(1, Math.ceil(itemCount / metrics.columns));
+  const naturalBodyHeight = metrics.drawerOverhead + naturalRows * metrics.tileHeight + (naturalRows - 1) * metrics.itemRowGap;
+  const folderDrawerGap = Math.max(3, Math.min(7, metrics.tileHeight * 0.05));
+  const rootRowGaps = Math.max(0, safeRows - 1);
+  const roomForPageGap = metrics.availableHeight - safeRows * metrics.tileHeight - naturalBodyHeight - folderDrawerGap;
+  const openRowGap = Math.max(0, Math.min(metrics.rowSpacing, roomForPageGap / Math.max(1, rootRowGaps)));
+  const bodyMaxHeight = Math.max(0, metrics.availableHeight - safeRows * metrics.tileHeight - rootRowGaps * openRowGap - folderDrawerGap);
+  const rowsPerDrawerPage = Math.max(1, Math.floor((bodyMaxHeight - metrics.drawerOverhead + metrics.itemRowGap) / (metrics.tileHeight + metrics.itemRowGap)));
+  const itemsPerPage = Math.max(1, rowsPerDrawerPage * metrics.columns);
+  const pageCount = Math.max(1, Math.ceil(itemCount / itemsPerPage));
+  const pageIndex = Math.max(0, Math.min(pageCount - 1, aquaLaunchpadFolderPageIndex));
+  aquaLaunchpadFolderPageIndex = pageIndex;
+  const visibleItems = folderItems.slice(pageIndex * itemsPerPage, (pageIndex + 1) * itemsPerPage);
+  const visibleRows = Math.max(1, Math.ceil(visibleItems.length / metrics.columns));
+  const bodyHeight = Math.min(bodyMaxHeight, metrics.drawerOverhead + visibleRows * metrics.tileHeight + (visibleRows - 1) * metrics.itemRowGap);
+  return { openRowGap, folderDrawerGap, bodyHeight, itemsPerPage, pageCount, pageIndex, visibleItems, columns:metrics.columns };
 }
 
 function getAquaLaunchpadItemMarkup(id, parentFolderId='', dimmed=false){
@@ -25681,21 +26351,56 @@ function getAquaLaunchpadFolderMarkup(folder, dimmed=false){
   `;
 }
 
-function getAquaLaunchpadFolderDrawerMarkup(folder, items=folder.items){
+function getAquaLaunchpadFolderDrawerMarkup(folder, items=folder.items, animateOpening=false, pageLayout=null){
   const label = escapeHTML(folder.name || getAquaLaunchpadText('folder'));
   const editing = aquaLaunchpadEditingFolderId === folder.id;
   const heading = editing
     ? `<input class="aqua-launchpad-folder-name-input" type="text" maxlength="32" value="${label}" data-lp-folder-name="${escapeHTML(folder.id)}" aria-label="${escapeHTML(getAquaLaunchpadText('renameFolder'))}" />`
     : `<button class="aqua-launchpad-folder-name" type="button" data-lp-folder-edit="${escapeHTML(folder.id)}" aria-label="${escapeHTML(getAquaLaunchpadText('renameFolder'))}">${label}</button>`;
+  const currentPage = pageLayout?.pageIndex || 0;
+  const pageCount = pageLayout?.pageCount || 1;
+  const pageControls = pageCount > 1 ? `
+    <div class="aqua-launchpad-folder-pagination" aria-label="${escapeHTML(getAquaLaunchpadText('page'))} ${currentPage + 1} ${escapeHTML(getAquaLaunchpadText('of'))} ${pageCount}">
+      <button type="button" data-lp-folder-page="-1" aria-label="${escapeHTML(getAquaLaunchpadText('previous'))}"${currentPage <= 0 ? ' disabled' : ''}>‹</button>
+      <span>${currentPage + 1} / ${pageCount}</span>
+      <button type="button" data-lp-folder-page="1" aria-label="${escapeHTML(getAquaLaunchpadText('next'))}"${currentPage >= pageCount - 1 ? ' disabled' : ''}>›</button>
+    </div>` : '';
+  const pageItems = pageLayout?.visibleItems || items;
+  const columns = pageLayout?.columns || getAquaLaunchpadColumns();
+  const bodyHeight = pageLayout?.bodyHeight || 0;
   return `
-    <section class="aqua-launchpad-folder-drawer" data-lp-folder-drawer="${escapeHTML(folder.id)}" aria-label="${label}">
-      <span class="aqua-launchpad-folder-arrow" aria-hidden="true"></span>
-      <div class="aqua-launchpad-folder-drawer-body">
-        <div class="aqua-launchpad-folder-heading">${heading}</div>
-        <div class="aqua-launchpad-folder-items">${items.map(id => getAquaLaunchpadItemMarkup(id, folder.id)).join('')}</div>
+    <section class="aqua-launchpad-folder-drawer" data-lp-folder-drawer="${escapeHTML(folder.id)}" data-lp-page-size="${pageLayout?.itemsPerPage || items.length}" data-lp-page-count="${pageCount}" aria-label="${label}">
+      <div class="aqua-launchpad-folder-drawer-body${animateOpening ? ' is-opening' : ''}" style="--lp-folder-drawer-height:${bodyHeight}px">
+        <svg class="aqua-launchpad-folder-outline" viewBox="0 0 100 19" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H27 L50 0 L73 18 H100" /></svg>
+        <div class="aqua-launchpad-folder-heading" style="--lp-columns:${columns}">${heading}${pageControls}</div>
+        <div class="aqua-launchpad-folder-items" style="--lp-columns:${columns}">${pageItems.map(id => getAquaLaunchpadItemMarkup(id, folder.id)).join('')}</div>
       </div>
     </section>
   `;
+}
+
+function positionAquaLaunchpadFolderDrawer(folderId){
+  if(!folderId || !aquaLaunchpadRoot) return;
+  const drawer = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder-drawer]'))
+    .find(element => element.dataset.lpFolderDrawer === folderId);
+  const folderTile = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder]'))
+    .find(element => element.dataset.lpFolder === folderId);
+  const body = drawer?.querySelector('.aqua-launchpad-folder-drawer-body');
+  if(!drawer || !folderTile || !body) return;
+
+  const tileRect = folderTile.getBoundingClientRect();
+  const bodyRect = body.getBoundingClientRect();
+  const centerX = tileRect.left + tileRect.width / 2 - bodyRect.left;
+  const centerPercent = Math.max(0, Math.min(100, centerX / Math.max(1, bodyRect.width) * 100));
+  const halfWidthPercent = 23 / Math.max(1, bodyRect.width) * 100;
+  body.style.setProperty('--lp-folder-arrow-left', `${centerX}px`);
+  body.querySelector('.aqua-launchpad-folder-outline path')?.setAttribute('d', `M0 18 H${Math.max(0, centerPercent - halfWidthPercent)} L${centerPercent} 0 L${Math.min(100, centerPercent + halfWidthPercent)} 18 H100`);
+  if(body.classList.contains('is-opening')){
+    body.addEventListener('animationend', event=>{
+      if(event.target !== body || event.animationName !== 'aquaLaunchpadDrawerExpand') return;
+      body.classList.remove('is-opening');
+    }, { once:true });
+  }
 }
 
 function getAquaLaunchpadRootTokenMarkup(token){
@@ -25723,6 +26428,9 @@ function ensureAquaLaunchpadRoot(){
       </div>
       <nav class="aqua-launchpad-pages" data-lp-pages aria-label="${escapeHTML(getAquaLaunchpadText('page'))}"></nav>
       <div class="aqua-launchpad-page-status" data-lp-page-status aria-live="polite"></div>
+      <div class="aqua-launchpad-context-menu" role="menu" aria-label="Launchpad options" hidden>
+        <button type="button" role="menuitem" data-lp-context-action="arrange">Arrange Icons</button>
+      </div>
     </section>
   `;
   const desktop = document.getElementById('desktop');
@@ -25744,25 +26452,30 @@ function ensureAquaLaunchpadRoot(){
 function renderAquaLaunchpad(animateReflow=false){
   if(!aquaLaunchpadRoot || !aquaLaunchpadLayout || !isAquaLaunchpadThemeActive()) return;
   const previousRects = new Map();
-  const previousScrollTops = new Map();
+  const previousRowRects = new Map();
   const previousTrack = aquaLaunchpadRoot.querySelector('[data-lp-track]');
-  if(animateReflow && previousTrack && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const openingFolder = !!aquaLaunchpadFolderAnimationId && !reducedMotion;
+  if(animateReflow && previousTrack && !reducedMotion){
     previousTrack.querySelectorAll('.aqua-launchpad-tile').forEach(tile=>{
       const key = getAquaLaunchpadTileMotionKey(tile);
       if(key) previousRects.set(key, tile.getBoundingClientRect());
     });
-  }
-  if(animateReflow && previousTrack){
-    previousTrack.querySelectorAll('[data-lp-page]').forEach(page=>{
-      previousScrollTops.set(page.dataset.lpPage, page.scrollTop);
+    previousTrack.querySelectorAll('.aqua-launchpad-row-group').forEach(group=>{
+      previousRowRects.set(`${group.closest('[data-lp-page]')?.dataset.lpPage || 0}:${group.dataset.lpRowIndex}`, group.getBoundingClientRect());
     });
   }
   const displayOrder = aquaLaunchpadDrag?.active && Array.isArray(aquaLaunchpadDrag.previewRootOrder)
     ? aquaLaunchpadDrag.previewRootOrder
     : aquaLaunchpadLayout.order;
-  const capacity = getAquaLaunchpadPageCapacity();
+  const layoutMetrics = getAquaLaunchpadLayoutMetrics();
+  const capacity = getAquaLaunchpadPageCapacity(layoutMetrics);
   const pageCount = Math.max(1, Math.ceil(displayOrder.length / capacity));
   aquaLaunchpadLayout.page = Math.min(Math.max(0, aquaLaunchpadLayout.page), pageCount - 1);
+  if(aquaLaunchpadLayout.openFolderId){
+    const folderIndex = displayOrder.indexOf(getAquaLaunchpadFolderToken(aquaLaunchpadLayout.openFolderId));
+    if(folderIndex >= 0) aquaLaunchpadLayout.page = Math.floor(folderIndex / capacity);
+  }
   const columns = getAquaLaunchpadColumns();
   const track = aquaLaunchpadRoot.querySelector('[data-lp-track]');
   const pages = aquaLaunchpadRoot.querySelector('[data-lp-pages]');
@@ -25773,30 +26486,58 @@ function renderAquaLaunchpad(animateReflow=false){
   track.innerHTML = Array.from({ length:pageCount }, (_, pageIndex)=>{
     const pageTokens = displayOrder.slice(pageIndex * capacity, (pageIndex + 1) * capacity);
     let pageMarkup = '';
+    const rootRowCount = Math.ceil(pageTokens.length / columns);
+    const openFolderToken = aquaLaunchpadLayout.openFolderId ? getAquaLaunchpadFolderToken(aquaLaunchpadLayout.openFolderId) : '';
+    const openFolderOnPage = !!openFolderToken && pageTokens.includes(openFolderToken);
+    const openFolder = openFolderOnPage ? getAquaLaunchpadFolder(aquaLaunchpadLayout.openFolderId) : null;
+    const previewFolderItems = aquaLaunchpadDrag?.active && openFolder && aquaLaunchpadDrag.previewFolderParent === openFolder.id && Array.isArray(aquaLaunchpadDrag.previewFolderItems)
+      ? aquaLaunchpadDrag.previewFolderItems
+      : openFolder?.items || [];
+    const folderPageLayout = openFolder ? getAquaLaunchpadFolderLayout(openFolder, rootRowCount, layoutMetrics, previewFolderItems) : null;
+    const pageMainClass = openFolderOnPage ? 'aqua-launchpad-page-main has-open-folder' : 'aqua-launchpad-page-main';
+    const pageMainStyle = folderPageLayout ? ` style="--lp-open-row-gap:${folderPageLayout.openRowGap}px"` : '';
     for(let start = 0; start < pageTokens.length; start += columns){
       const rowTokens = pageTokens.slice(start, start + columns);
-      pageMarkup += `<div class="aqua-launchpad-grid-row" style="--lp-columns:${columns}">${rowTokens.map(getAquaLaunchpadRootTokenMarkup).join('')}</div>`;
+      const rowIndex = Math.floor(start / columns);
       const hasOpenFolder = rowTokens.some(token => getAquaLaunchpadFolderIdFromToken(token) === aquaLaunchpadLayout.openFolderId);
+      const groupClass = hasOpenFolder ? 'aqua-launchpad-row-group has-open-folder' : 'aqua-launchpad-row-group';
+      const groupStyle = hasOpenFolder && folderPageLayout ? ` style="--lp-folder-drawer-gap:${folderPageLayout.folderDrawerGap}px"` : '';
+      pageMarkup += `<div class="${groupClass}" data-lp-row-index="${rowIndex}"${groupStyle}><div class="aqua-launchpad-grid-row" style="--lp-columns:${columns}">${rowTokens.map(getAquaLaunchpadRootTokenMarkup).join('')}</div>`;
       if(hasOpenFolder){
         const folder = getAquaLaunchpadFolder(aquaLaunchpadLayout.openFolderId);
         if(folder){
-          const drawerItems = aquaLaunchpadDrag?.active && aquaLaunchpadDrag.previewFolderParent === folder.id && Array.isArray(aquaLaunchpadDrag.previewFolderItems)
-            ? aquaLaunchpadDrag.previewFolderItems
-            : folder.items;
-          pageMarkup += getAquaLaunchpadFolderDrawerMarkup(folder, drawerItems);
+          pageMarkup += getAquaLaunchpadFolderDrawerMarkup(folder, previewFolderItems, aquaLaunchpadFolderAnimationId === folder.id, folderPageLayout);
         }
       }
+      pageMarkup += '</div>';
     }
     if(!pageTokens.length) pageMarkup = `<p class="aqua-launchpad-empty">${escapeHTML(getAquaLaunchpadText('empty'))}</p>`;
-    return `<section class="aqua-launchpad-page" data-lp-page="${pageIndex}" aria-label="${escapeHTML(getAquaLaunchpadText('page'))} ${pageIndex + 1}"><div class="aqua-launchpad-page-main">${pageMarkup}</div></section>`;
+    return `<section class="aqua-launchpad-page" data-lp-page="${pageIndex}" aria-label="${escapeHTML(getAquaLaunchpadText('page'))} ${pageIndex + 1}"><div class="${pageMainClass}"${pageMainStyle}>${pageMarkup}</div></section>`;
   }).join('');
 
-  previousScrollTops.forEach((scrollTop, pageIndex)=>{
-    const page = track.querySelector(`[data-lp-page="${pageIndex}"]`);
-    if(page) page.scrollTop = scrollTop;
-  });
-
-  if(previousRects.size){
+  if(openingFolder){
+    track.querySelectorAll('.aqua-launchpad-tile.is-dimmed').forEach(tile=>{
+      if(typeof tile.animate !== 'function') return;
+      tile.animate([{ opacity:1 },{ opacity:0.08 }], {
+        duration:180,
+        easing:'ease-out',
+      });
+    });
+  }
+  if(openingFolder && previousRowRects.size){
+    track.querySelectorAll('.aqua-launchpad-row-group').forEach(group=>{
+      const key = `${group.closest('[data-lp-page]')?.dataset.lpPage || 0}:${group.dataset.lpRowIndex}`;
+      const oldRect = previousRowRects.get(key);
+      if(!oldRect || typeof group.animate !== 'function') return;
+      const nextRect = group.getBoundingClientRect();
+      const dy = oldRect.top - nextRect.top;
+      if(Math.abs(dy) < 1) return;
+      group.animate([{ transform:`translateY(${dy}px)` },{ transform:'translateY(0)' }], {
+        duration:300,
+        easing:'cubic-bezier(.2,.72,.25,1)',
+      });
+    });
+  } else if(previousRects.size){
     track.querySelectorAll('.aqua-launchpad-tile').forEach(tile=>{
       const oldRect = previousRects.get(getAquaLaunchpadTileMotionKey(tile));
       if(!oldRect || typeof tile.animate !== 'function') return;
@@ -25816,13 +26557,10 @@ function renderAquaLaunchpad(animateReflow=false){
   ).join('');
   const openFolderId = aquaLaunchpadLayout.openFolderId;
   if(openFolderId){
-    const drawer = Array.from(track.querySelectorAll('[data-lp-folder-drawer]')).find(element => element.dataset.lpFolderDrawer === openFolderId);
-    const folderTile = Array.from(track.querySelectorAll('[data-lp-folder]')).find(element => element.dataset.lpFolder === openFolderId);
-    if(drawer && folderTile){
-      const tileRect = folderTile.getBoundingClientRect();
-      const drawerRect = drawer.getBoundingClientRect();
-      drawer.style.setProperty('--lp-folder-arrow-left', `${tileRect.left + tileRect.width / 2 - drawerRect.left}px`);
-    }
+    positionAquaLaunchpadFolderDrawer(openFolderId);
+    aquaLaunchpadFolderAnimationId = '';
+  } else {
+    aquaLaunchpadFolderAnimationId = '';
   }
   if(aquaLaunchpadDrag?.active){
     const draggedTile = aquaLaunchpadDrag.folderId
@@ -25881,11 +26619,15 @@ function openAquaLaunchpad(){
 function closeAquaLaunchpad(immediate=false){
   const root = aquaLaunchpadRoot;
   if(!root || root.hidden) return;
+  hideAquaLaunchpadContextMenu(root);
   clearAquaLaunchpadDragState();
   if(aquaLaunchpadLayout?.openFolderId){
     aquaLaunchpadLayout.openFolderId = '';
     saveAquaLaunchpadLayout();
   }
+  aquaLaunchpadFolderAnimationId = '';
+  aquaLaunchpadFolderClosingId = '';
+  aquaLaunchpadFolderPageIndex = 0;
   aquaLaunchpadEditingFolderId = '';
   root.classList.remove('is-open');
   root.setAttribute('aria-hidden', 'true');
@@ -25918,6 +26660,9 @@ function setAquaLaunchpadPage(pageIndex, persist=true){
   if(aquaLaunchpadLayout.openFolderId){
     aquaLaunchpadLayout.openFolderId = '';
     aquaLaunchpadEditingFolderId = '';
+    aquaLaunchpadFolderAnimationId = '';
+    aquaLaunchpadFolderClosingId = '';
+    aquaLaunchpadFolderPageIndex = 0;
   }
   if(persist) saveAquaLaunchpadLayout();
   renderAquaLaunchpad();
@@ -25925,20 +26670,31 @@ function setAquaLaunchpadPage(pageIndex, persist=true){
 
 function closeAquaLaunchpadFolder(folderId=aquaLaunchpadLayout?.openFolderId, render=true){
   if(!folderId || !aquaLaunchpadLayout || aquaLaunchpadLayout.openFolderId !== folderId) return false;
+  const existingDrawer = Array.from(aquaLaunchpadRoot?.querySelectorAll('[data-lp-folder-drawer]') || [])
+    .find(element => element.dataset.lpFolderDrawer === folderId);
+  const existingBody = existingDrawer?.querySelector('.aqua-launchpad-folder-drawer-body');
+  if(render && existingBody && !existingBody.classList.contains('is-closing') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    aquaLaunchpadFolderClosingId = folderId;
+    existingBody.classList.add('is-closing');
+    const pageMain = existingDrawer.closest('.aqua-launchpad-page-main');
+    pageMain?.classList.remove('has-open-folder');
+    existingDrawer.closest('.aqua-launchpad-row-group')?.classList.remove('has-open-folder');
+    aquaLaunchpadRoot?.querySelectorAll('.aqua-launchpad-tile.is-dimmed').forEach(tile=>tile.classList.remove('is-dimmed'));
+    const finishFolderClose = event=>{
+      if(event.target !== existingBody || event.animationName !== 'aquaLaunchpadDrawerCollapse') return;
+      existingBody.removeEventListener('animationend', finishFolderClose);
+      closeAquaLaunchpadFolder(folderId, true);
+    };
+    existingBody.addEventListener('animationend', finishFolderClose);
+    return true;
+  }
+  aquaLaunchpadFolderAnimationId = '';
+  aquaLaunchpadFolderClosingId = '';
+  aquaLaunchpadFolderPageIndex = 0;
   aquaLaunchpadLayout.openFolderId = '';
   aquaLaunchpadEditingFolderId = '';
   saveAquaLaunchpadLayout();
-  if(render){
-    renderAquaLaunchpad();
-  } else if(aquaLaunchpadRoot){
-    const drawer = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder-drawer]'))
-      .find(element => element.dataset.lpFolderDrawer === folderId);
-    drawer?.remove();
-    aquaLaunchpadRoot.querySelectorAll('.aqua-launchpad-tile.is-dimmed').forEach(tile=>tile.classList.remove('is-dimmed'));
-    const folderTile = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder]'))
-      .find(element => element.dataset.lpFolder === folderId);
-    folderTile?.setAttribute('aria-expanded', 'false');
-  }
+  renderAquaLaunchpad(!render);
   return true;
 }
 
@@ -26372,6 +27128,14 @@ function commitAquaLaunchpadDrop(drag, target, x, y){
 }
 
 function bindAquaLaunchpadEvents(root){
+  root.addEventListener('contextmenu', event=>{
+    if(!isAquaLaunchpadThemeActive() || !root.classList.contains('is-open')) return;
+    if(event.target.closest('input, textarea, [contenteditable="true"]')) return;
+    event.preventDefault();
+    if(event.target.closest('.aqua-launchpad-context-menu')) return;
+    showAquaLaunchpadContextMenu(root, event.clientX, event.clientY);
+  });
+
   root.addEventListener('click', event=>{
     if(Date.now() < aquaLaunchpadSuppressClickUntil){
       const clickedTile = event.target.closest('[data-lp-id]');
@@ -26396,11 +27160,28 @@ function bindAquaLaunchpadEvents(root){
       return;
     }
     const target = event.target;
+    if(aquaLaunchpadFolderClosingId) return;
+    const contextAction = target.closest('[data-lp-context-action]');
+    if(contextAction){
+      const action = contextAction.dataset.lpContextAction;
+      hideAquaLaunchpadContextMenu(root, true);
+      if(action === 'arrange') arrangeAquaLaunchpadIconsAlphabetically();
+      return;
+    }
+    if(!target.closest('.aqua-launchpad-context-menu')) hideAquaLaunchpadContextMenu(root);
     const pageButton = target.closest('[data-lp-page-go]');
     if(pageButton){
       setAquaLaunchpadPage(pageButton.dataset.lpPageGo);
       if(aquaLaunchpadLayout?.openFolderId) closeAquaLaunchpadFolder();
       aquaLaunchpadRoot.querySelector(`[data-lp-page-go="${aquaLaunchpadLayout.page}"]`)?.focus({ preventScroll:true });
+      return;
+    }
+    const folderPageButton = target.closest('[data-lp-folder-page]');
+    if(folderPageButton){
+      const drawer = folderPageButton.closest('[data-lp-folder-drawer]');
+      const pageCount = Math.max(1, Number(drawer?.dataset.lpPageCount) || 1);
+      aquaLaunchpadFolderPageIndex = Math.max(0, Math.min(pageCount - 1, aquaLaunchpadFolderPageIndex + (Number(folderPageButton.dataset.lpFolderPage) || 0)));
+      renderAquaLaunchpad(true);
       return;
     }
     if(aquaLaunchpadLayout?.openFolderId){
@@ -26430,9 +27211,12 @@ function bindAquaLaunchpadEvents(root){
       const id = folderButton.dataset.lpFolder;
       if(aquaLaunchpadLayout.openFolderId === id) closeAquaLaunchpadFolder(id);
       else {
+        aquaLaunchpadFolderPageIndex = 0;
+        aquaLaunchpadFolderClosingId = '';
         aquaLaunchpadLayout.openFolderId = id;
+        aquaLaunchpadFolderAnimationId = id;
         saveAquaLaunchpadLayout();
-        renderAquaLaunchpad();
+        renderAquaLaunchpad(true);
       }
       aquaLaunchpadEditingFolderId = '';
       return;
@@ -26475,15 +27259,34 @@ function bindAquaLaunchpadEvents(root){
   });
 
   root.addEventListener('keydown', event=>{
+    if(['PageDown','PageUp','Home','End'].includes(event.key) || (event.key === ' ' && !event.target.closest('button, input, textarea, [contenteditable="true"]'))){
+      event.preventDefault();
+    }
     if(event.key === 'Escape'){
       event.preventDefault();
       event.stopPropagation();
+      const contextMenu = root.querySelector('.aqua-launchpad-context-menu');
+      if(contextMenu && !contextMenu.hidden){
+        hideAquaLaunchpadContextMenu(root, true);
+        return;
+      }
       if(aquaLaunchpadLayout?.openFolderId){
         closeAquaLaunchpadFolder();
         root.querySelector('.aqua-launchpad-panel')?.focus({ preventScroll:true });
         return;
       }
       closeAquaLaunchpad();
+      return;
+    }
+    const contextMenu = event.target.closest('.aqua-launchpad-context-menu');
+    if(contextMenu){
+      if(event.key === 'ArrowDown' || event.key === 'ArrowUp'){
+        const items = Array.from(contextMenu.querySelectorAll('[data-lp-context-action]'));
+        const currentIndex = items.indexOf(event.target.closest('[data-lp-context-action]'));
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        event.preventDefault();
+        items[(currentIndex + direction + items.length) % items.length]?.focus({ preventScroll:true });
+      }
       return;
     }
     if(event.key === 'Enter' && event.target.matches('[data-lp-folder-name]')){
@@ -26500,9 +27303,12 @@ function bindAquaLaunchpadEvents(root){
   });
 
   root.addEventListener('wheel', event=>{
-    if(Math.abs(event.deltaX) < 18 || Math.abs(event.deltaX) < Math.abs(event.deltaY)) return;
+    if(Math.abs(event.deltaX) >= 18 && Math.abs(event.deltaX) > Math.abs(event.deltaY)){
+      event.preventDefault();
+      setAquaLaunchpadPage(aquaLaunchpadLayout.page + (event.deltaX > 0 ? 1 : -1));
+      return;
+    }
     event.preventDefault();
-    setAquaLaunchpadPage(aquaLaunchpadLayout.page + (event.deltaX > 0 ? 1 : -1));
   }, { passive:false });
 
   root.addEventListener('dragstart', event=>{
@@ -26523,7 +27329,7 @@ function bindAquaLaunchpadEvents(root){
         aquaLaunchpadFolderClosePointerId = event.pointerId;
         aquaLaunchpadSuppressBackgroundClickUntil = Number.MAX_SAFE_INTEGER;
         event.preventDefault();
-        closeAquaLaunchpadFolder(openFolderId, false);
+        closeAquaLaunchpadFolder(openFolderId, true);
         return;
       }
       event.preventDefault();
@@ -26679,7 +27485,12 @@ function bindAquaLaunchpadEvents(root){
 }
 
 window.addEventListener('resize', ()=>{
-  if(aquaLaunchpadRoot && !aquaLaunchpadRoot.hidden) renderAquaLaunchpad();
+  if(!aquaLaunchpadRoot || aquaLaunchpadRoot.hidden) return;
+  if(aquaLaunchpadFolderClosingId){
+    closeAquaLaunchpadFolder(aquaLaunchpadFolderClosingId, true);
+    return;
+  }
+  renderAquaLaunchpad();
 }, { passive:true });
 
 /* ===== Module: 07-init.js ===== */
@@ -26701,6 +27512,7 @@ window.addEventListener('resize', ()=>{
         if(!state.windows.has('games')) openApp('games');
         state.games.view = autoGame;
         state.games.selectedId = autoGame;
+        rememberSeekerRecent({ kind:'game', id:autoGame }, { refresh:false });
         renderGamesWindow();
         focusWindow('games');
       }
@@ -26778,7 +27590,12 @@ window.addEventListener('resize', ()=>{
         if(isFirstDesktopStart) safeStorage.setItem(INITIAL_DESKTOP_ARRANGE_KEY, '1');
         state.arrangeDesktopOnFirstStart = isFirstDesktopStart || hasPendingInitialArrange;
         initDesktopFs();
-        if(isFirstDesktopStart) addGameToDesktop('doom');
+        const legacyDoomDesktopShortcut = getFsItem('game-shortcut-doom');
+        if(legacyDoomDesktopShortcut && legacyDoomDesktopShortcut.parentId == null && !state.trash.has(legacyDoomDesktopShortcut.id) && legacyDoomDesktopShortcut.hiddenByDefault !== true){
+          upsertFsItem({ ...legacyDoomDesktopShortcut, hiddenByDefault:true }, { save:false, syncIconPos:false });
+          saveDesktopFs();
+          renderIcons();
+        }
         const savedDock = loadDockItems();
         const shouldUpgradeDockDefaults = savedDock == null || isLegacyDefaultDockItems(savedDock);
         state.dockItems = normalizeDockItems(shouldUpgradeDockDefaults ? getDefaultDockItems() : savedDock);

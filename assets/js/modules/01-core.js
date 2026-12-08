@@ -115,6 +115,12 @@
         },
         games: {
           view: 'list',
+          page: 'home',
+          pageHistory: ['home'],
+          pageHistoryIndex: 0,
+          searchQuery: '',
+          returnPage: 'all-games',
+          returnSearchQuery: '',
           selectedId: null,
           layout: 'grid',
           bigIcons: false,
@@ -456,9 +462,9 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
       ];
 
       const VIRTUAL_ICONS = [
-        { id:'snake', titleKey:'games.snake', iconFile:'./assets/icons/snake.png' },
-        { id:'vice-city', titleKey:'games.viceCity', iconFile:'./assets/games/vc/vc.png' },
-        { id:'nz-portable', titleKey:'games.nzPortable', iconFile:'./assets/games/nzp.png' }
+        { id:'snake', titleKey:'games.snake', iconFile:'./assets/icons/snake.png', showOnDesktop:false },
+        { id:'vice-city', titleKey:'games.viceCity', iconFile:'./assets/games/vc/vc.png', showOnDesktop:false },
+        { id:'nz-portable', titleKey:'games.nzPortable', iconFile:'./assets/games/nzp.png', showOnDesktop:false }
       ];
 
       function initSfx(){
@@ -1228,7 +1234,7 @@ function getDefaultIconLayout(){
   const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
   const available = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
   const virtualAvailable = VIRTUAL_ICONS.filter(icon =>
-    icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
+    icon.showOnDesktop !== false && icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
   ).map(icon => icon.id);
   const availableIds = new Set(available.map(app => app.id).concat(virtualAvailable));
   const allAvailableIds = available.map(app => app.id).concat(virtualAvailable);

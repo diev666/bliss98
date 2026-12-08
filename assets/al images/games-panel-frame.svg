@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" fill="none">
+  <title>BLISS Games ornamental panel frame</title>
+  <g stroke="#D8BD4C" stroke-linejoin="round">
+    <path id="panel-outline" stroke-width="1.4" d="M12 28 H72 V20 Q200 -6 328 20 V28 H388 Q392 28 392 32 V408 Q392 412 388 412 H328 V420 Q200 446 72 420 V412 H12 Q8 412 8 408 V32 Q8 28 12 28 Z"/>
+    <path stroke-width="1.2" d="M16 34 H78 V25 Q200 0 322 25 V34 H384 Q386 34 386 36 V404 Q386 406 384 406 H322 V415 Q200 440 78 415 V406 H16 Q14 406 14 404 V36 Q14 34 16 34 Z"/>
+  </g>
+</svg>

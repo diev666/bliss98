@@ -16,6 +16,7 @@
         if(!state.windows.has('games')) openApp('games');
         state.games.view = autoGame;
         state.games.selectedId = autoGame;
+        rememberSeekerRecent({ kind:'game', id:autoGame }, { refresh:false });
         renderGamesWindow();
         focusWindow('games');
       }
@@ -93,7 +94,12 @@
         if(isFirstDesktopStart) safeStorage.setItem(INITIAL_DESKTOP_ARRANGE_KEY, '1');
         state.arrangeDesktopOnFirstStart = isFirstDesktopStart || hasPendingInitialArrange;
         initDesktopFs();
-        if(isFirstDesktopStart) addGameToDesktop('doom');
+        const legacyDoomDesktopShortcut = getFsItem('game-shortcut-doom');
+        if(legacyDoomDesktopShortcut && legacyDoomDesktopShortcut.parentId == null && !state.trash.has(legacyDoomDesktopShortcut.id) && legacyDoomDesktopShortcut.hiddenByDefault !== true){
+          upsertFsItem({ ...legacyDoomDesktopShortcut, hiddenByDefault:true }, { save:false, syncIconPos:false });
+          saveDesktopFs();
+          renderIcons();
+        }
         const savedDock = loadDockItems();
         const shouldUpgradeDockDefaults = savedDock == null || isLegacyDefaultDockItems(savedDock);
         state.dockItems = normalizeDockItems(shouldUpgradeDockDefaults ? getDefaultDockItems() : savedDock);

@@ -6,12 +6,16 @@
         { id:'music', titleKey:'app.music', icon:'music', iconFile:'./assets/icons/Music.png' },
         { id:'mediaplayer', titleKey:'app.mediaplayer', icon:'music', iconFile:'./assets/icons/BLISS%20mediaplayer.png' },
         { id:'art', titleKey:'app.art', icon:'art', iconFile:'./assets/icons/Art.png' },
-        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/icons/Games.png' },
-        { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false },
+        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/icons/Games.png', windowControls:'transparent' },
+        { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false, windowControls:'transparent' },
         { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/icons/Videos.png' },
         { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/icons/About.png' },
-        { id:'ical', titleKey:'app.ical', icon:'ical', iconFile:'./assets/al%20images/iCal%20icon.png', onlyTheme:'blissaqua' },
-        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png' },
+        { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', iconFile:()=>{
+          const osTheme = getCurrentOsThemeChoice();
+          if(osTheme === 'blissaqua') return './assets/al%20images/iCal%20icon.png';
+          return osTheme === 'blissos' ? './assets/BlissOS/iCal.png' : './assets/icons/iCal.png';
+        } },
+        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png', windowControls:'transparent' },
         { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/icons/DIEV.png' },
         { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/icons/Settings.png' },
       ];
@@ -1101,196 +1105,41 @@ Eu sou o buffalo branco extinto`
               </div>
             `;
           }
-          if(state.games.view === 'leaderboard'){
-            const lb = getGamesLeaderboard();
-            const rows = lb.items.map(item => `
-              <div class="games-leaderboard-row">
-                <strong>${item.label}</strong>
-                <span>${item.best}</span>
-              </div>
-            `).join('');
-            return `
-              <div class="games-shell">
-                <div class="games-skin">
-                  <div class="games-surface">
-                    <div class="games-tabs">
-                      <button class="games-tab${state.games.view === 'list' ? ' active' : ''}" type="button" data-games-tab="hub" data-i18n="games.tab.hub">Games</button>
-                      <button class="games-tab${state.games.view === 'leaderboard' ? ' active' : ''}" type="button" data-games-tab="leaderboard" data-i18n="games.tab.leaderboard">Leaderboard</button>
-                    </div>
-                    <div class="games-leaderboard">
-                      <div class="games-leaderboard-row">
-                        <strong data-i18n="games.leaderboard.total">Total Score</strong>
-                        <span>${lb.total}</span>
-                      </div>
-                      ${rows || `<div class="tiny" data-i18n="games.leaderboard.empty">No scores yet.</div>`}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            `;
-          }
           const allGameIds = sortGameIdsAlphabetically(getGamesHubIds());
-          const favoriteGameIds = sortGameIdsAlphabetically(gameFavorites.filter(id => allGameIds.includes(id)));
-          const regularGameIds = allGameIds.filter(id => !favoriteGameIds.includes(id));
-          const renderGameItems = ids => ids.map(id => {
-            if(id === 'snake'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="snake">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'snake', iconFile:'./assets/icons/snake.png' }, t('games.snake'), 64)}
-                  </div>
-                  <span data-i18n="games.snake">Snake</span>
-                </button>
-              `;
-            }
-            if(id === 'doom'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="doom">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'doom', iconFile:'./assets/games/doom/doom.png' }, t('games.doom'), 64)}
-                  </div>
-                  <span data-i18n="games.doom">DOOM</span>
-                </button>
-              `;
-            }
-            if(id === 'vice-city'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="vice-city">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'vice-city', iconFile:'./assets/games/vc/vc.png' }, t('games.viceCity'), 64)}
-                  </div>
-                  <span data-i18n="games.viceCity">GTA Vice City</span>
-                </button>
-              `;
-            }
-            if(id === 'nz-portable'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="nz-portable">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'nz-portable', iconFile:'./assets/games/nzp.png' }, t('games.nzPortable'), 64)}
-                  </div>
-                  <span data-i18n="games.nzPortable">NZ Portable</span>
-                </button>
-              `;
-            }
-            if(id === 'dope-skate'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="dope-skate">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'dope-skate', iconFile:'./assets/icons/dope-skate.png' }, t('games.dopeSkate'), 64)}
-                  </div>
-                  <span data-i18n="games.dopeSkate">Dope Skate</span>
-                </button>
-              `;
-            }
-            if(id === 'sewer-skater'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="sewer-skater">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'sewer-skater', iconFile:'./assets/flashgames/sewer-skater/skatesewer.jpg' }, t('games.sewerSkater'), 64)}
-                  </div>
-                  <span data-i18n="games.sewerSkater">Sewer Skater</span>
-                </button>
-              `;
-            }
-            if(id === 'antbuster'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="antbuster">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'antbuster', iconFile:'./assets/flashgames/Antbuster/Antbuster.png' }, t('games.antbuster'), 64)}
-                  </div>
-                  <span data-i18n="games.antbuster">Antbuster</span>
-                </button>
-              `;
-            }
-            if(id === 'bowman-2'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="bowman-2">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'bowman-2', iconFile:'./assets/flashgames/Bowman 2/Bowman 2.png' }, t('games.bowman2'), 64)}
-                  </div>
-                  <span data-i18n="games.bowman2">Bowman 2</span>
-                </button>
-              `;
-            }
-            if(id === 'alien-hominid'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="alien-hominid">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'alien-hominid', iconFile:'./assets/flashgames/Alien Hominid/Alien Hominid.png' }, t('games.alienHominid'), 64)}
-                  </div>
-                  <span data-i18n="games.alienHominid">Alien Hominid</span>
-                </button>
-              `;
-            }
-            if(id === 'happy-wheels-demo'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="happy-wheels-demo">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'happy-wheels-demo', iconFile:'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png' }, t('games.happyWheelsDemo'), 64)}
-                  </div>
-                  <span data-i18n="games.happyWheelsDemo">Happy Wheels Demo</span>
-                </button>
-              `;
-            }
-            if(id === 'line-rider-beta-2'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="line-rider-beta-2">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'line-rider-beta-2', iconFile:'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png' }, t('games.lineRiderBeta2'), 64)}
-                  </div>
-                  <span data-i18n="games.lineRiderBeta2">Line Rider Beta 2</span>
-                </button>
-              `;
-            }
-            if(id === 'minesweeper'){
-              return `
-                <button class="games-item games-card" type="button" data-game-id="minesweeper">
-                  <div class="games-icon pixel">
-                    ${getThemedIconHtml({ icon:'game', id:'minesweeper', iconFile:()=>isAquaIconThemeActive(state.settings.theme) ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.svg' }, t('games.minesweeper'), 64)}
-                  </div>
-                  <span data-i18n="games.minesweeper">Minesweeper</span>
-                </button>
-              `;
-            }
-            const app = getAppById(id);
-            if(!app) return '';
-            const label = t(app.titleKey);
-            const iconHtml = getThemedIconHtml(app, label, 32);
-            return `
-              <button class="games-item games-card" type="button" data-game-id="${id}">
-                <div class="games-icon pixel">${iconHtml}</div>
-                <span>${label}</span>
-              </button>
-            `;
-          }).join('');
-          const favorites = favoriteGameIds.length ? `
-            <section class="games-favorites-section" aria-label="${t('games.context.favoritesHeading')}">
-              <h3 class="games-favorites-heading" data-i18n="games.context.favoritesHeading">${t('games.context.favoritesHeading')}</h3>
-              <div class="games-items-group ${state.games.layout === 'list' ? 'games-list' : 'games-grid'}${state.games.bigIcons && state.games.layout === 'grid' ? ' games-big' : ''}" data-game-items-group>
-                ${renderGameItems(favoriteGameIds)}
-              </div>
-              <div class="games-favorites-divider" aria-hidden="true"></div>
-            </section>
-          ` : '';
-          const regularItems = renderGameItems(regularGameIds);
+          const playStats = getGamesPlayStats();
+          const query = String(state.games.searchQuery || '').trim();
+          const normalizeSearchText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase(state.lang === 'pt' ? 'pt-BR' : 'en');
+          let pageContent = '';
 
-          return `
-            <div class="games-shell">
-              <div class="games-skin">
-                <div class="games-surface">
-                  <div class="games-tabs">
-                    <button class="games-tab${state.games.view === 'list' ? ' active' : ''}" type="button" data-games-tab="hub" data-i18n="games.tab.hub">Games</button>
-                    <button class="games-tab${state.games.view === 'leaderboard' ? ' active' : ''}" type="button" data-games-tab="leaderboard" data-i18n="games.tab.leaderboard">Leaderboard</button>
-                  </div>
-                  <div id="gamesList" class="games-hub-list">
-                    ${favorites}
-                    ${regularItems ? `<div class="games-items-group ${state.games.layout === 'list' ? 'games-list' : 'games-grid'}${state.games.bigIcons && state.games.layout === 'grid' ? ' games-big' : ''}" data-game-items-group>${regularItems}</div>` : (!favorites ? `<div class="tiny" data-i18n="games.empty">${t('games.empty')}</div>` : '')}
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
+          if(query){
+            const normalizedQuery = normalizeSearchText(query);
+            const matches = allGameIds.filter(id => normalizeSearchText(getGameNameForSort(id)).includes(normalizedQuery));
+            pageContent = renderGamesLibraryMarkup(matches, 'search', 'games.search.noResults');
+          } else if(state.games.page === 'all-games'){
+            pageContent = renderGamesLibraryMarkup(allGameIds, 'all-games');
+          } else if(state.games.page === 'top-games'){
+            const topGameIds = allGameIds
+              .filter(id => Number(playStats[id]?.count) > 0)
+              .sort((a, b)=>{
+                const countDifference = Number(playStats[b]?.count || 0) - Number(playStats[a]?.count || 0);
+                if(countDifference) return countDifference;
+                const timeDifference = Date.parse(playStats[b]?.lastPlayedAt || 0) - Date.parse(playStats[a]?.lastPlayedAt || 0);
+                return timeDifference || getGameNameForSort(a).localeCompare(getGameNameForSort(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true });
+              });
+            pageContent = renderGamesLibraryMarkup(topGameIds, 'top-games', 'games.library.emptyTop');
+          } else if(state.games.page === 'recently-played'){
+            const recentGameIds = allGameIds
+              .filter(id => Number(playStats[id]?.count) > 0 && Number.isFinite(Date.parse(playStats[id]?.lastPlayedAt || '')))
+              .sort((a, b)=>{
+                const timeDifference = Date.parse(playStats[b].lastPlayedAt) - Date.parse(playStats[a].lastPlayedAt);
+                return timeDifference || getGameNameForSort(a).localeCompare(getGameNameForSort(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true });
+              });
+            pageContent = renderGamesLibraryMarkup(recentGameIds, 'recently-played', 'games.library.emptyRecent');
+          } else {
+            pageContent = renderGamesHomeMarkup();
+          }
+
+          return `<div class="games-page-content" data-games-page-content="${query ? 'search' : state.games.page}">${pageContent}</div>`;
         },
         'dope-skate': () => {
           const prevView = state.games.view;

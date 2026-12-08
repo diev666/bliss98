@@ -1,4 +1,4 @@
-/* Mac OS X Lion iCal recreation, isolated to Bliss Aqua. */
+/* Mac OS X Lion iCal recreation with OS-specific window controls. */
 let icalRuntime = null;
 let icalIconDateState = null;
 let icalIconDateTimer = 0;
@@ -85,7 +85,7 @@ function icalLoad(){try{const raw=localStorage.getItem(ICAL_STORAGE_KEY);return 
 function icalSave(){if(!icalRuntime)return;icalRuntime.data.preferences.view=icalRuntime.view;icalRuntime.data.preferences.date=icalRuntime.date;try{localStorage.setItem(ICAL_STORAGE_KEY,JSON.stringify(icalRuntime.data));}catch(e){console.warn('iCal data could not be persisted.',e);}}
 function getICalIconSvg(){return '<img src="./assets/al%20images/iCal%20icon.png" draggable="false" alt="">';}
 function renderICalApp(){
-  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment" role="tablist"><button data-ical-view="day">'+icalT('day')+'</button><button data-ical-view="week">'+icalT('week')+'</button><button data-ical-view="month">'+icalT('month')+'</button><button data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
+  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host" data-ical-controls="left"></div><div class="ical-controls-host ical-controls-trailing" data-ical-controls="right"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment" role="tablist"><button data-ical-view="day">'+icalT('day')+'</button><button data-ical-view="week">'+icalT('week')+'</button><button data-ical-view="month">'+icalT('month')+'</button><button data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
 }
 function icalCal(id){return icalRuntime.data.calendars.find(c=>c.id===id)||icalRuntime.data.calendars[0];}
 function icalVisible(){return new Set(icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id));}
@@ -352,10 +352,31 @@ function icalCheckAlerts(){
 }
 function initICalWindow(win){
   if(!win||!win.querySelector('[data-ical-app]'))return;
-  if(getCurrentOsThemeChoice()!=='blissaqua'){closeApp('ical');return;}
   if(icalRuntime?.dispose)icalRuntime.dispose();
-  const root=win.querySelector('[data-ical-app]'),controls=win.querySelector('.frame > .titlebar .title-controls'),host=root.querySelector('.ical-controls-host');
-  if(controls&&host){controls.classList.add('ical-window-controls');host.appendChild(controls);}
+  const root=win.querySelector('[data-ical-app]'),osTheme=getCurrentOsThemeChoice();
+  root.classList.remove('ical-bliss98','ical-blissos');
+  if(osTheme==='bliss98'||osTheme==='blissos')root.classList.add('ical-'+osTheme);
+  const leftHost=root.querySelector('[data-ical-controls="left"]'),rightHost=root.querySelector('[data-ical-controls="right"]');
+  const controls=Array.from(win.querySelectorAll('.title-controls .wctl'));
+  leftHost?.replaceChildren();
+  rightHost?.replaceChildren();
+  const placeControls=(host,buttons)=>{
+    if(!host||!buttons.length)return;
+    const group=document.createElement('div');
+    group.className='title-controls ical-window-controls';
+    buttons.forEach(button=>group.appendChild(button));
+    host.appendChild(group);
+  };
+  const closeControl=controls.find(button=>button.dataset.action==='close');
+  const otherControls=controls.filter(button=>button.dataset.action!=='close');
+  if(osTheme==='bliss98'){
+    placeControls(rightHost,controls);
+  }else if(osTheme==='blissos'){
+    placeControls(leftHost,closeControl?[closeControl]:[]);
+    placeControls(rightHost,otherControls);
+  }else{
+    placeControls(leftHost,controls);
+  }
   const toolbar=root.querySelector('.ical-toolbar'),search=root.querySelector('.ical-search');
   if(toolbar&&!root.querySelector('.ical-navigation')){const nav=document.createElement('div');nav.className='ical-navigation';nav.innerHTML='<button data-ical-action="prev" aria-label="'+icalT('previous')+'">‹</button><button data-ical-action="today">'+icalT('today')+'</button><button data-ical-action="next" aria-label="'+icalT('next')+'">›</button>';toolbar.insertBefore(nav,search);}
   if(!root.querySelector('[data-ical-toast]')){const toast=document.createElement('div');toast.className='ical-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.dataset.icalToast='';root.appendChild(toast);}

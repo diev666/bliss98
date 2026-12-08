@@ -1208,6 +1208,26 @@ function renderIcons(){
         return { left, top, width, height };
       }
 
+      function getGamesHubWindowRect(area, preferredRect = null){
+        const aspect = 1140 / 788;
+        const margin = state.isMobile ? 12 : 16;
+        const maxWidth = Math.max(1, Math.floor(area.width - margin * 2));
+        const maxHeight = Math.max(1, Math.floor(area.height - margin * 2));
+        const widthLimit = Math.max(1, Math.min(maxWidth, maxHeight * aspect));
+        const minWidth = Math.min(state.isMobile ? 280 : 1140, widthLimit);
+        let preferredWidth = state.isMobile ? widthLimit : minWidth;
+        if(preferredRect && Number.isFinite(preferredRect.width) && Number.isFinite(preferredRect.height)){
+          preferredWidth = Math.min(preferredRect.width, preferredRect.height * aspect);
+        }
+        const width = clamp(preferredWidth, minWidth, widthLimit);
+        const height = width / aspect;
+        const preferredLeft = Number.isFinite(preferredRect?.left) ? preferredRect.left : (area.width - width) / 2;
+        const preferredTop = Number.isFinite(preferredRect?.top) ? preferredRect.top : (area.height - height) / 2;
+        const left = clamp(preferredLeft, margin, Math.max(margin, area.width - width - margin));
+        const top = clamp(preferredTop, margin, Math.max(margin, area.height - height - margin));
+        return { left, top, width, height };
+      }
+
       function getContentOverflow(contentEl){
   if(!contentEl){
     return { x: 0, y: 0, hasOverflow: false };
@@ -1483,7 +1503,8 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
         const fitMinW = clamp(dataMinW, softMinW, maxWidth);
         const fitMinH = clamp(dataMinH, softMinH, maxHeight);
         let { targetW, targetH } = getWindowContentTargetSize(winEl, appId);
-        if(!desktopMaximizeMode){
+        const gamesHub = appId === 'games' && content.dataset.gamesView === 'list';
+        if(!desktopMaximizeMode && !gamesHub){
           ({ targetW, targetH } = applyNiceSquareish(targetW, targetH));
         }
         let width = Math.max(targetW, fitMinW);
@@ -1491,7 +1512,7 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
 
         width = clamp(width, fitMinW, maxWidth);
         height = clamp(height, fitMinH, maxHeight);
-        if(!desktopMaximizeMode){
+        if(!desktopMaximizeMode && !gamesHub){
           const ratio = width / Math.max(1, height);
           const inverse = 1 / SMART_WINDOW.ratio;
           if(ratio > SMART_WINDOW.ratio){
@@ -1507,7 +1528,7 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
         normalized.width = Math.min(normalized.width, maxWidth);
         normalized.height = Math.min(normalized.height, maxHeight);
         const fitKey = content.dataset.fitKey || '';
-        if(fitKey){
+        if(fitKey && !gamesHub){
           if(!w.fitCache) w.fitCache = {};
           const cached = w.fitCache[fitKey];
           if(cached){
@@ -1639,11 +1660,21 @@ function relayoutWindowsToViewport(){
     const winEl = document.getElementById(`win_${appId}`);
     if(!winEl || winEl.classList.contains('mobile-game')) return;
 
+    const gamesHub = appId === 'games' && winEl.querySelector('.content')?.dataset.gamesView === 'list';
+
     if(w.fit && !w.minimized && !winEl.classList.contains('hidden')){
-      const fitRect = appId === 'contact'
+      const fitRect = gamesHub
+        ? getGamesHubWindowRect(bounds.area)
+        : appId === 'contact'
         ? getContactBookFitRect()
         : (appId === 'ical' ? getICalFitRect() : getMobileMaximizedRect());
       assignWindowRect(winEl, w, fitRect);
+      return;
+    }
+
+    if(gamesHub){
+      const rect = getGamesHubWindowRect(bounds.area, state.isMobile ? null : w);
+      assignWindowRect(winEl, w, rect);
       return;
     }
 
@@ -1982,6 +2013,8 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
             width: Math.max(240, Math.floor(area.width)),
             height: Math.max(200, Math.floor(area.height)),
           }, area, 0);
+        } else if(appId === 'games' && state.games.view === 'list'){
+          rect = getGamesHubWindowRect(area, savedRect);
         } else if(appId === 'mediaplayer'){
           rect = normalizeWindowRect(getMediaPlayerRect(), area, 16);
         } else if(appId === 'contact' && !savedRect){
@@ -2061,6 +2094,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         state.windows.set(appId, wstate);
         createWindowElement(wstate);
         const winEl = document.getElementById(`win_${appId}`);
+        if(appId === 'dope-skate' && winEl && typeof recordGameLaunch === 'function') recordGameLaunch(appId);
         if(!deferReveal){
           focusWindowAndRefreshTaskbar(appId);
         }
@@ -2351,8 +2385,16 @@ function toggleFitWindow(appId) {
 
       function createWindowElement(wstate){
         const appId = wstate.id;
+        if(appId === 'games' && state.games.view === 'list'){
+          state.games.page = 'home';
+          state.games.pageHistory = ['home'];
+          state.games.pageHistoryIndex = 0;
+          state.games.searchQuery = '';
+        }
+        const appDefinition = APPS.find(app => app.id === appId);
         const el = document.createElement('div');
         el.className = 'window';
+        el.dataset.windowControls = wstate.windowControls || appDefinition?.windowControls || 'default';
         if(appId === 'music' && state.isMobile) el.classList.add('music-mobile-window');
         if(wstate.kind) el.classList.add(`win-${wstate.kind}`);
         el.id = `win_${appId}`;
@@ -2370,7 +2412,8 @@ function toggleFitWindow(appId) {
 
         el.innerHTML = `
           <div class="frame bevel">
-            <div class="titlebar"${appId === 'contact' || appId === 'ical' ? '' : ' data-drag="1"'}>
+            ${appId === 'games' ? '<div class="games-header">' : ''}
+            <div class="titlebar${appId === 'games' ? ' games-window-titlebar' : ''}"${appId === 'contact' || appId === 'ical' ? '' : ' data-drag="1"'}>
               <div class="title-left">
                 <span class="win-title-icon" data-win-title-icon="1" style="width:16px;height:16px;display:inline-flex;">${getThemedIconHtml(wstate, wstate.title, 16)}</span>
                 <strong>${wstate.title}</strong>
@@ -2381,7 +2424,27 @@ function toggleFitWindow(appId) {
                 <div class="wctl bevel" title="${t('win.close')}" data-action="close">×</div>
               </div>
             </div>
-            ${appId === 'trash'
+            ${appId === 'games' ? `<nav class="games-toolbar" aria-label="${t('games.nav.label')}" data-games-toolbar>
+                <div class="games-toolbar-nav">
+                  <button class="games-history-button" type="button" data-games-history="back" data-i18n-title="games.nav.back" data-i18n-aria="games.nav.back" disabled>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5" /></svg>
+                  </button>
+                  <button class="games-history-button" type="button" data-games-history="forward" data-i18n-title="games.nav.forward" data-i18n-aria="games.nav.forward" disabled>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5.5 2.5 5.5 5.5-5.5 5.5" /></svg>
+                  </button>
+                </div>
+                <div class="games-segment-control" role="tablist" data-i18n-aria="games.nav.pages">
+                  <button class="games-nav-tab active" type="button" role="tab" data-games-page="home" aria-selected="true" aria-current="page" data-i18n="games.page.home">Home</button>
+                  <button class="games-nav-tab" type="button" role="tab" data-games-page="all-games" aria-selected="false" data-i18n="games.page.allGames">All Games</button>
+                  <button class="games-nav-tab" type="button" role="tab" data-games-page="top-games" aria-selected="false" data-i18n="games.page.topGames">Top Games</button>
+                  <button class="games-nav-tab" type="button" role="tab" data-games-page="recently-played" aria-selected="false" data-i18n="games.page.recentlyPlayed">Recently Played</button>
+                </div>
+                <label class="games-search">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m12.5 12.5 4 4" /></svg>
+                  <input type="search" data-games-search data-i18n-placeholder="games.search.placeholder" placeholder="Search Games" data-i18n-aria="games.search.placeholder" />
+                </label>
+              </nav>`
+              : appId === 'trash'
               ? `<div class="trash-actions">
                   <button class="btn bevel" type="button" data-trash-action="empty">${t('dialog.trash.emptyAction')}</button>
                 </div>`
@@ -2392,12 +2455,13 @@ function toggleFitWindow(appId) {
                   <span data-menu="help" data-i18n="menubar.help">${t('menubar.help')}</span>
                 </div>
                 <div class="menu-drop hidden"></div>`}
+            ${appId === 'games' ? '</div>' : ''}
             <div class="content">${bodyHTML}</div>
-            <div class="statusbar">
+            ${appId === 'games' ? '' : `<div class="statusbar">
               <span data-i18n="status.ready">${t('status.ready')}</span>
               <span class="status-center" data-i18n="about.footer">${t('about.footer')}</span>
               <span>BLISS 98</span>
-            </div>
+            </div>`}
           </div>
           <div class="resize" title="${t('win.resize')}"></div>
         `;
@@ -2498,7 +2562,7 @@ function toggleFitWindow(appId) {
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
         // Illustrated windows own a fixed-ratio canvas; generic content fitting
         // must not squeeze their artwork into a different shape.
-        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode());
+        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'games' && state.isMobile && state.games.view === 'list') || (appId === 'dope-skate' && typeof isMobileGameMode === 'function' && isMobileGameMode());
         if(!skipOpenAutoFit){
           installAutoFitObserver(el, appId);
         }
@@ -2688,6 +2752,49 @@ function toggleFitWindow(appId) {
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
 
+          const content = winEl.querySelector('.content');
+          const gamesHub = appId === 'games' && content?.dataset.gamesView === 'list';
+          if(gamesHub){
+            const aspect = 1140 / 788;
+            const margin = state.isMobile ? 12 : 16;
+            const maxW = Math.max(1, Math.min(area.width - margin * 2, (area.height - margin * 2) * aspect));
+            const minW = Math.min(state.isMobile ? 280 : 1140, maxW);
+            const xDirection = dir.includes('e') ? 1 : (dir.includes('w') ? -1 : 0);
+            const yDirection = dir.includes('s') ? 1 : (dir.includes('n') ? -1 : 0);
+            const deltaFromX = dx * xDirection;
+            const deltaFromY = dy * yDirection * aspect;
+            let deltaW = xDirection && yDirection
+              ? (Math.abs(deltaFromX) >= Math.abs(deltaFromY) ? deltaFromX : deltaFromY)
+              : (xDirection ? deltaFromX : deltaFromY);
+            if(!Number.isFinite(deltaW)) deltaW = 0;
+
+            const newW = clamp(startW + deltaW, minW, maxW);
+            const newH = newW / aspect;
+            const startLRel = startL - area.left;
+            const startTRel = startT - area.top;
+            let newL = dir.includes('w')
+              ? startLRel + startW - newW
+              : (dir.includes('e') ? startLRel : startLRel + (startW - newW) / 2);
+            let newT = dir.includes('n')
+              ? startTRel + startH - newH
+              : (dir.includes('s') ? startTRel : startTRel + (startH - newH) / 2);
+            newL = clamp(newL, margin, Math.max(margin, area.width - newW - margin));
+            newT = clamp(newT, margin, Math.max(margin, area.height - newH - margin));
+
+            winEl.style.width = newW + 'px';
+            winEl.style.height = newH + 'px';
+            winEl.style.left = newL + 'px';
+            winEl.style.top = newT + 'px';
+            const w = state.windows.get(appId);
+            if(w){
+              w.width = newW;
+              w.height = newH;
+              w.left = newL;
+              w.top = newT;
+            }
+            return;
+          }
+
           if(appId === 'contact' || (appId === 'ical' && !state.isMobile)){
             const aspect = getFixedAspectForWindow(appId);
             const maxW = Math.max(1, Math.min(area.width, area.height * aspect));
@@ -2732,7 +2839,6 @@ function toggleFitWindow(appId) {
           const MIN_H = appId === 'ical' ? 300 : (state.isMobile ? 180 : 200);
           const areaW = Math.max(0, area.width);
           const areaH = Math.max(0, area.height);
-          const content = winEl.querySelector('.content');
           const configuredMaxW = Number(content && content.dataset.fitMaxW);
           const configuredMaxH = Number(content && content.dataset.fitMaxH);
           const maxMovieW = Number.isFinite(configuredMaxW) && configuredMaxW > 0 ? configuredMaxW : Infinity;
@@ -5292,10 +5398,6 @@ function renderBlissOSAppMenu(){
           state.poetry.readLang = state.lang;
           renderPoetryWindow();
         }
-        if(e.key === 'Enter' && state.activeWindowId === 'games' && state.games.view === 'list' && state.games.selectedId){
-          openGameFromHub(state.games.selectedId);
-        }
-
         // Keyboard context menu (Shift+F10)
         if(e.shiftKey && e.key === 'F10'){
           if($('#desktop').classList.contains('hidden')) return;
@@ -5724,16 +5826,6 @@ function renderBlissOSAppMenu(){
           if(act === 'load'){
             if(!themeCustomBtn.classList.contains('disabled')) applyCustomTheme();
           }
-        }
-        const gamesTabBtn = target.closest('[data-games-tab]');
-        if(gamesTabBtn && gamesTabBtn.dataset && gamesTabBtn.dataset.gamesTab){
-          const tab = gamesTabBtn.dataset.gamesTab;
-          const nextView = (tab === 'leaderboard') ? 'leaderboard' : 'list';
-          if(state.games.view !== nextView){
-            playSfx('tabChange');
-          }
-          state.games.view = nextView;
-          renderGamesWindow();
         }
         const videosAction = target.closest('[data-videos-action]');
         if(videosAction && videosAction.dataset && videosAction.dataset.videosAction){

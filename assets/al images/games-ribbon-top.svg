@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" fill="none" stroke="#D8BD4C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>BLISS Games — Upper Ribbon</title>
+  <!-- Main arched ribbon face -->
+  <path d="M125 76 Q500 -52 875 76 L850 163 Q500 42 150 163 Z"/>
+  <!-- Left folded tail, with hidden edges omitted -->
+  <path d="M130 94 Q65 114 18 108 L65 152 L23 207 Q109 181 190 190 Q211 191 211 179 L211 144"/>
+  <path d="M150 163 Q156 178 190 173 Q211 172 211 179"/>
+  <!-- Right folded tail, mirrored for symmetry -->
+  <path d="M870 94 Q935 114 982 108 L935 152 L977 207 Q891 181 810 190 Q789 191 789 179 L789 144"/>
+  <path d="M850 163 Q844 178 810 173 Q789 172 789 179"/>
+</svg>

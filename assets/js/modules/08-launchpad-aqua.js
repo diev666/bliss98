@@ -23,6 +23,9 @@ let aquaLaunchpadSwipe = null;
 let aquaLaunchpadSuppressClickUntil = 0;
 let aquaLaunchpadSuppressBackgroundClickUntil = 0;
 let aquaLaunchpadFolderClosePointerId = null;
+let aquaLaunchpadFolderAnimationId = '';
+let aquaLaunchpadFolderPageIndex = 0;
+let aquaLaunchpadFolderClosingId = '';
 let aquaLaunchpadSuppressClickIds = new Set();
 let aquaLaunchpadSuppressClickFolderIds = new Set();
 let aquaLaunchpadEdgeTimer = null;
@@ -45,6 +48,8 @@ function getAquaLaunchpadText(key){
     empty: portuguese ? 'Nenhum app disponível.' : 'No apps available.',
     page: portuguese ? 'Página' : 'Page',
     of: portuguese ? 'de' : 'of',
+    previous: portuguese ? 'Anterior' : 'Previous',
+    next: portuguese ? 'Próxima' : 'Next',
   };
   return labels[key] || key;
 }
@@ -82,7 +87,7 @@ function getAquaLaunchpadCatalog(){
   );
 }
 
-function getAquaLaunchpadEntryIcon(entry, size=96){
+function getAquaLaunchpadEntryIcon(entry, size=104){
   if(!entry) return iconSVG('game', state.settings.theme);
   const label = escapeHTML(entry.label || entry.id);
   const html = entry.kind === 'app'
@@ -215,19 +220,120 @@ function getAquaLaunchpadEntry(id){
   return aquaLaunchpadCatalog.find(entry => entry.id === id) || null;
 }
 
+function getAquaLaunchpadTokenLabel(token){
+  const folderId = getAquaLaunchpadFolderIdFromToken(token);
+  if(folderId) return getAquaLaunchpadFolder(folderId)?.name || getAquaLaunchpadText('folder');
+  return getAquaLaunchpadEntry(token)?.label || token;
+}
+
+function hideAquaLaunchpadContextMenu(root=aquaLaunchpadRoot, restoreFocus=false){
+  const menu = root?.querySelector('.aqua-launchpad-context-menu');
+  if(!menu || menu.hidden) return;
+  menu.hidden = true;
+  if(restoreFocus) root.querySelector('.aqua-launchpad-panel')?.focus({ preventScroll:true });
+}
+
+function showAquaLaunchpadContextMenu(root, x, y){
+  const menu = root?.querySelector('.aqua-launchpad-context-menu');
+  if(!menu) return;
+  menu.hidden = false;
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  const rect = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - rect.height - 8))}px`;
+  menu.querySelector('[data-lp-context-action]')?.focus({ preventScroll:true });
+}
+
+function arrangeAquaLaunchpadIconsAlphabetically(){
+  if(!aquaLaunchpadLayout) return;
+  const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
+  const compare = (a, b)=>getAquaLaunchpadTokenLabel(a).localeCompare(getAquaLaunchpadTokenLabel(b), locale, { sensitivity:'base', numeric:true }) || a.localeCompare(b);
+  aquaLaunchpadLayout.order.sort(compare);
+  aquaLaunchpadLayout.folders.forEach(folder=>{
+    folder.items.sort((a, b)=>{
+      const labelA = getAquaLaunchpadEntry(a)?.label || a;
+      const labelB = getAquaLaunchpadEntry(b)?.label || b;
+      return labelA.localeCompare(labelB, locale, { sensitivity:'base', numeric:true }) || a.localeCompare(b);
+    });
+  });
+  aquaLaunchpadLayout.page = 0;
+  aquaLaunchpadLayout.openFolderId = '';
+  saveAquaLaunchpadLayout();
+  renderAquaLaunchpad(true);
+}
+
 function getAquaLaunchpadColumns(){
   if(window.innerWidth <= 680) return 4;
   if(window.innerWidth <= 1120) return 6;
   return 8;
 }
 
-function getAquaLaunchpadPageCapacity(){
-  const columns = getAquaLaunchpadColumns();
-  const mobile = window.innerWidth <= 680;
-  const usableHeight = Math.max(260, window.innerHeight - (mobile ? 190 : 170));
-  const rowHeight = mobile ? 140 : (window.innerWidth <= 1120 ? 174 : 188);
-  const rows = Math.max(2, Math.min(4, Math.floor(usableHeight / rowHeight)));
-  return columns * rows;
+function getAquaLaunchpadLayoutMetrics(){
+  const width = window.innerWidth;
+  const mobile = width <= 680;
+  const tablet = width > 680 && width <= 1120;
+  const compactLandscape = window.innerHeight <= 620 && width > window.innerHeight;
+  const stage = aquaLaunchpadRoot?.querySelector('[data-lp-stage]');
+  const stageRect = stage?.getBoundingClientRect();
+  const stageTop = stageRect && stageRect.height ? stageRect.top : 0;
+  const stageBottom = stageRect && stageRect.height ? stageRect.bottom : window.innerHeight;
+  const pageMain = aquaLaunchpadRoot?.querySelector('.aqua-launchpad-page-main');
+  const pageMainStyle = pageMain ? getComputedStyle(pageMain) : null;
+  const topPadding = pageMainStyle ? parseFloat(pageMainStyle.paddingTop) || 0 : compactLandscape ? 18 : (mobile ? 34 : tablet ? 40 : 44);
+  const bottomPadding = pageMainStyle
+    ? parseFloat(pageMainStyle.paddingBottom) || 0
+    : compactLandscape ? 82 : mobile ? (parseFloat(getComputedStyle(aquaLaunchpadRoot || document.body).getPropertyValue('--mobile-desktop-bottom-inset')) || 96) + 48 : tablet ? 140 : 148;
+  const dock = document.getElementById('blissosDock');
+  const dockRect = dock?.getBoundingClientRect();
+  const dockStyle = dock ? getComputedStyle(dock) : null;
+  const dockVisible = dockRect && dockRect.height > 0 && !dock.hidden && !dock.classList.contains('hidden') && dockStyle?.display !== 'none' && dockStyle?.visibility !== 'hidden';
+  const contentBottom = Math.min(stageBottom - bottomPadding, dockVisible ? dockRect.top - 16 : stageBottom - bottomPadding);
+  const availableHeight = Math.max(0, Math.floor(contentBottom - (stageTop + topPadding) - 2));
+
+  const existingTile = aquaLaunchpadRoot?.querySelector('.aqua-launchpad-grid-row .aqua-launchpad-tile');
+  const measuredTileHeight = existingTile
+    ? Array.from(aquaLaunchpadRoot.querySelectorAll('.aqua-launchpad-grid-row .aqua-launchpad-tile'))
+      .reduce((maxHeight, tile)=>Math.max(maxHeight, tile.getBoundingClientRect().height || 0), 0)
+    : 0;
+  const iconSize = compactLandscape ? 44 : mobile ? 68 : tablet ? 88 : 104;
+  const labelSize = compactLandscape ? 9 : mobile ? 10 : 12;
+  const tileHeight = measuredTileHeight ? Math.ceil(measuredTileHeight) : Math.max(compactLandscape ? 68 : mobile ? 96 : tablet ? 118 : 100, iconSize + (compactLandscape ? 4 : mobile ? 6 : 8) + labelSize * 1.25 + 4);
+  const basePageGap = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-page-row-gap')) || (compactLandscape ? 32 : mobile ? 68 : tablet ? 80 : 88) : (compactLandscape ? 32 : mobile ? 68 : tablet ? 80 : 88);
+  const baseRowExtraGap = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-grid-row-extra-gap')) || 0 : 0;
+  const rowSpacing = basePageGap + baseRowExtraGap;
+  const itemRowGap = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-folder-item-row-gap')) || (compactLandscape ? 6 : mobile ? 10 : tablet ? 12 : 14) : (compactLandscape ? 6 : mobile ? 10 : tablet ? 12 : 14);
+  const drawerOverhead = pageMainStyle ? parseFloat(pageMainStyle.getPropertyValue('--lp-folder-body-overhead')) || (compactLandscape ? 55 : 69) : (compactLandscape ? 55 : 69);
+  return { mobile, tablet, compactLandscape, columns:getAquaLaunchpadColumns(), availableHeight, tileHeight, rowSpacing, itemRowGap, drawerOverhead };
+}
+
+function getAquaLaunchpadPageCapacity(metrics=getAquaLaunchpadLayoutMetrics()){
+  const baseRows = Math.floor((metrics.availableHeight + metrics.rowSpacing) / (metrics.tileHeight + metrics.rowSpacing));
+  const rowsWithFolderRoom = Math.floor((metrics.availableHeight - metrics.drawerOverhead - metrics.tileHeight) / metrics.tileHeight);
+  const rows = Math.max(1, Math.min(5, baseRows, rowsWithFolderRoom > 0 ? rowsWithFolderRoom : 1));
+  return metrics.columns * rows;
+}
+
+function getAquaLaunchpadFolderLayout(folder, rootRowCount, metrics, itemIds=folder.items){
+  const safeRows = Math.max(1, rootRowCount);
+  const folderItems = Array.isArray(itemIds) ? itemIds : [];
+  const itemCount = folderItems.length;
+  const naturalRows = Math.max(1, Math.ceil(itemCount / metrics.columns));
+  const naturalBodyHeight = metrics.drawerOverhead + naturalRows * metrics.tileHeight + (naturalRows - 1) * metrics.itemRowGap;
+  const folderDrawerGap = Math.max(3, Math.min(7, metrics.tileHeight * 0.05));
+  const rootRowGaps = Math.max(0, safeRows - 1);
+  const roomForPageGap = metrics.availableHeight - safeRows * metrics.tileHeight - naturalBodyHeight - folderDrawerGap;
+  const openRowGap = Math.max(0, Math.min(metrics.rowSpacing, roomForPageGap / Math.max(1, rootRowGaps)));
+  const bodyMaxHeight = Math.max(0, metrics.availableHeight - safeRows * metrics.tileHeight - rootRowGaps * openRowGap - folderDrawerGap);
+  const rowsPerDrawerPage = Math.max(1, Math.floor((bodyMaxHeight - metrics.drawerOverhead + metrics.itemRowGap) / (metrics.tileHeight + metrics.itemRowGap)));
+  const itemsPerPage = Math.max(1, rowsPerDrawerPage * metrics.columns);
+  const pageCount = Math.max(1, Math.ceil(itemCount / itemsPerPage));
+  const pageIndex = Math.max(0, Math.min(pageCount - 1, aquaLaunchpadFolderPageIndex));
+  aquaLaunchpadFolderPageIndex = pageIndex;
+  const visibleItems = folderItems.slice(pageIndex * itemsPerPage, (pageIndex + 1) * itemsPerPage);
+  const visibleRows = Math.max(1, Math.ceil(visibleItems.length / metrics.columns));
+  const bodyHeight = Math.min(bodyMaxHeight, metrics.drawerOverhead + visibleRows * metrics.tileHeight + (visibleRows - 1) * metrics.itemRowGap);
+  return { openRowGap, folderDrawerGap, bodyHeight, itemsPerPage, pageCount, pageIndex, visibleItems, columns:metrics.columns };
 }
 
 function getAquaLaunchpadItemMarkup(id, parentFolderId='', dimmed=false){
@@ -259,21 +365,56 @@ function getAquaLaunchpadFolderMarkup(folder, dimmed=false){
   `;
 }
 
-function getAquaLaunchpadFolderDrawerMarkup(folder, items=folder.items){
+function getAquaLaunchpadFolderDrawerMarkup(folder, items=folder.items, animateOpening=false, pageLayout=null){
   const label = escapeHTML(folder.name || getAquaLaunchpadText('folder'));
   const editing = aquaLaunchpadEditingFolderId === folder.id;
   const heading = editing
     ? `<input class="aqua-launchpad-folder-name-input" type="text" maxlength="32" value="${label}" data-lp-folder-name="${escapeHTML(folder.id)}" aria-label="${escapeHTML(getAquaLaunchpadText('renameFolder'))}" />`
     : `<button class="aqua-launchpad-folder-name" type="button" data-lp-folder-edit="${escapeHTML(folder.id)}" aria-label="${escapeHTML(getAquaLaunchpadText('renameFolder'))}">${label}</button>`;
+  const currentPage = pageLayout?.pageIndex || 0;
+  const pageCount = pageLayout?.pageCount || 1;
+  const pageControls = pageCount > 1 ? `
+    <div class="aqua-launchpad-folder-pagination" aria-label="${escapeHTML(getAquaLaunchpadText('page'))} ${currentPage + 1} ${escapeHTML(getAquaLaunchpadText('of'))} ${pageCount}">
+      <button type="button" data-lp-folder-page="-1" aria-label="${escapeHTML(getAquaLaunchpadText('previous'))}"${currentPage <= 0 ? ' disabled' : ''}>‹</button>
+      <span>${currentPage + 1} / ${pageCount}</span>
+      <button type="button" data-lp-folder-page="1" aria-label="${escapeHTML(getAquaLaunchpadText('next'))}"${currentPage >= pageCount - 1 ? ' disabled' : ''}>›</button>
+    </div>` : '';
+  const pageItems = pageLayout?.visibleItems || items;
+  const columns = pageLayout?.columns || getAquaLaunchpadColumns();
+  const bodyHeight = pageLayout?.bodyHeight || 0;
   return `
-    <section class="aqua-launchpad-folder-drawer" data-lp-folder-drawer="${escapeHTML(folder.id)}" aria-label="${label}">
-      <span class="aqua-launchpad-folder-arrow" aria-hidden="true"></span>
-      <div class="aqua-launchpad-folder-drawer-body">
-        <div class="aqua-launchpad-folder-heading">${heading}</div>
-        <div class="aqua-launchpad-folder-items">${items.map(id => getAquaLaunchpadItemMarkup(id, folder.id)).join('')}</div>
+    <section class="aqua-launchpad-folder-drawer" data-lp-folder-drawer="${escapeHTML(folder.id)}" data-lp-page-size="${pageLayout?.itemsPerPage || items.length}" data-lp-page-count="${pageCount}" aria-label="${label}">
+      <div class="aqua-launchpad-folder-drawer-body${animateOpening ? ' is-opening' : ''}" style="--lp-folder-drawer-height:${bodyHeight}px">
+        <svg class="aqua-launchpad-folder-outline" viewBox="0 0 100 19" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H27 L50 0 L73 18 H100" /></svg>
+        <div class="aqua-launchpad-folder-heading" style="--lp-columns:${columns}">${heading}${pageControls}</div>
+        <div class="aqua-launchpad-folder-items" style="--lp-columns:${columns}">${pageItems.map(id => getAquaLaunchpadItemMarkup(id, folder.id)).join('')}</div>
       </div>
     </section>
   `;
+}
+
+function positionAquaLaunchpadFolderDrawer(folderId){
+  if(!folderId || !aquaLaunchpadRoot) return;
+  const drawer = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder-drawer]'))
+    .find(element => element.dataset.lpFolderDrawer === folderId);
+  const folderTile = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder]'))
+    .find(element => element.dataset.lpFolder === folderId);
+  const body = drawer?.querySelector('.aqua-launchpad-folder-drawer-body');
+  if(!drawer || !folderTile || !body) return;
+
+  const tileRect = folderTile.getBoundingClientRect();
+  const bodyRect = body.getBoundingClientRect();
+  const centerX = tileRect.left + tileRect.width / 2 - bodyRect.left;
+  const centerPercent = Math.max(0, Math.min(100, centerX / Math.max(1, bodyRect.width) * 100));
+  const halfWidthPercent = 23 / Math.max(1, bodyRect.width) * 100;
+  body.style.setProperty('--lp-folder-arrow-left', `${centerX}px`);
+  body.querySelector('.aqua-launchpad-folder-outline path')?.setAttribute('d', `M0 18 H${Math.max(0, centerPercent - halfWidthPercent)} L${centerPercent} 0 L${Math.min(100, centerPercent + halfWidthPercent)} 18 H100`);
+  if(body.classList.contains('is-opening')){
+    body.addEventListener('animationend', event=>{
+      if(event.target !== body || event.animationName !== 'aquaLaunchpadDrawerExpand') return;
+      body.classList.remove('is-opening');
+    }, { once:true });
+  }
 }
 
 function getAquaLaunchpadRootTokenMarkup(token){
@@ -301,6 +442,9 @@ function ensureAquaLaunchpadRoot(){
       </div>
       <nav class="aqua-launchpad-pages" data-lp-pages aria-label="${escapeHTML(getAquaLaunchpadText('page'))}"></nav>
       <div class="aqua-launchpad-page-status" data-lp-page-status aria-live="polite"></div>
+      <div class="aqua-launchpad-context-menu" role="menu" aria-label="Launchpad options" hidden>
+        <button type="button" role="menuitem" data-lp-context-action="arrange">Arrange Icons</button>
+      </div>
     </section>
   `;
   const desktop = document.getElementById('desktop');
@@ -322,25 +466,30 @@ function ensureAquaLaunchpadRoot(){
 function renderAquaLaunchpad(animateReflow=false){
   if(!aquaLaunchpadRoot || !aquaLaunchpadLayout || !isAquaLaunchpadThemeActive()) return;
   const previousRects = new Map();
-  const previousScrollTops = new Map();
+  const previousRowRects = new Map();
   const previousTrack = aquaLaunchpadRoot.querySelector('[data-lp-track]');
-  if(animateReflow && previousTrack && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const openingFolder = !!aquaLaunchpadFolderAnimationId && !reducedMotion;
+  if(animateReflow && previousTrack && !reducedMotion){
     previousTrack.querySelectorAll('.aqua-launchpad-tile').forEach(tile=>{
       const key = getAquaLaunchpadTileMotionKey(tile);
       if(key) previousRects.set(key, tile.getBoundingClientRect());
     });
-  }
-  if(animateReflow && previousTrack){
-    previousTrack.querySelectorAll('[data-lp-page]').forEach(page=>{
-      previousScrollTops.set(page.dataset.lpPage, page.scrollTop);
+    previousTrack.querySelectorAll('.aqua-launchpad-row-group').forEach(group=>{
+      previousRowRects.set(`${group.closest('[data-lp-page]')?.dataset.lpPage || 0}:${group.dataset.lpRowIndex}`, group.getBoundingClientRect());
     });
   }
   const displayOrder = aquaLaunchpadDrag?.active && Array.isArray(aquaLaunchpadDrag.previewRootOrder)
     ? aquaLaunchpadDrag.previewRootOrder
     : aquaLaunchpadLayout.order;
-  const capacity = getAquaLaunchpadPageCapacity();
+  const layoutMetrics = getAquaLaunchpadLayoutMetrics();
+  const capacity = getAquaLaunchpadPageCapacity(layoutMetrics);
   const pageCount = Math.max(1, Math.ceil(displayOrder.length / capacity));
   aquaLaunchpadLayout.page = Math.min(Math.max(0, aquaLaunchpadLayout.page), pageCount - 1);
+  if(aquaLaunchpadLayout.openFolderId){
+    const folderIndex = displayOrder.indexOf(getAquaLaunchpadFolderToken(aquaLaunchpadLayout.openFolderId));
+    if(folderIndex >= 0) aquaLaunchpadLayout.page = Math.floor(folderIndex / capacity);
+  }
   const columns = getAquaLaunchpadColumns();
   const track = aquaLaunchpadRoot.querySelector('[data-lp-track]');
   const pages = aquaLaunchpadRoot.querySelector('[data-lp-pages]');
@@ -351,30 +500,58 @@ function renderAquaLaunchpad(animateReflow=false){
   track.innerHTML = Array.from({ length:pageCount }, (_, pageIndex)=>{
     const pageTokens = displayOrder.slice(pageIndex * capacity, (pageIndex + 1) * capacity);
     let pageMarkup = '';
+    const rootRowCount = Math.ceil(pageTokens.length / columns);
+    const openFolderToken = aquaLaunchpadLayout.openFolderId ? getAquaLaunchpadFolderToken(aquaLaunchpadLayout.openFolderId) : '';
+    const openFolderOnPage = !!openFolderToken && pageTokens.includes(openFolderToken);
+    const openFolder = openFolderOnPage ? getAquaLaunchpadFolder(aquaLaunchpadLayout.openFolderId) : null;
+    const previewFolderItems = aquaLaunchpadDrag?.active && openFolder && aquaLaunchpadDrag.previewFolderParent === openFolder.id && Array.isArray(aquaLaunchpadDrag.previewFolderItems)
+      ? aquaLaunchpadDrag.previewFolderItems
+      : openFolder?.items || [];
+    const folderPageLayout = openFolder ? getAquaLaunchpadFolderLayout(openFolder, rootRowCount, layoutMetrics, previewFolderItems) : null;
+    const pageMainClass = openFolderOnPage ? 'aqua-launchpad-page-main has-open-folder' : 'aqua-launchpad-page-main';
+    const pageMainStyle = folderPageLayout ? ` style="--lp-open-row-gap:${folderPageLayout.openRowGap}px"` : '';
     for(let start = 0; start < pageTokens.length; start += columns){
       const rowTokens = pageTokens.slice(start, start + columns);
-      pageMarkup += `<div class="aqua-launchpad-grid-row" style="--lp-columns:${columns}">${rowTokens.map(getAquaLaunchpadRootTokenMarkup).join('')}</div>`;
+      const rowIndex = Math.floor(start / columns);
       const hasOpenFolder = rowTokens.some(token => getAquaLaunchpadFolderIdFromToken(token) === aquaLaunchpadLayout.openFolderId);
+      const groupClass = hasOpenFolder ? 'aqua-launchpad-row-group has-open-folder' : 'aqua-launchpad-row-group';
+      const groupStyle = hasOpenFolder && folderPageLayout ? ` style="--lp-folder-drawer-gap:${folderPageLayout.folderDrawerGap}px"` : '';
+      pageMarkup += `<div class="${groupClass}" data-lp-row-index="${rowIndex}"${groupStyle}><div class="aqua-launchpad-grid-row" style="--lp-columns:${columns}">${rowTokens.map(getAquaLaunchpadRootTokenMarkup).join('')}</div>`;
       if(hasOpenFolder){
         const folder = getAquaLaunchpadFolder(aquaLaunchpadLayout.openFolderId);
         if(folder){
-          const drawerItems = aquaLaunchpadDrag?.active && aquaLaunchpadDrag.previewFolderParent === folder.id && Array.isArray(aquaLaunchpadDrag.previewFolderItems)
-            ? aquaLaunchpadDrag.previewFolderItems
-            : folder.items;
-          pageMarkup += getAquaLaunchpadFolderDrawerMarkup(folder, drawerItems);
+          pageMarkup += getAquaLaunchpadFolderDrawerMarkup(folder, previewFolderItems, aquaLaunchpadFolderAnimationId === folder.id, folderPageLayout);
         }
       }
+      pageMarkup += '</div>';
     }
     if(!pageTokens.length) pageMarkup = `<p class="aqua-launchpad-empty">${escapeHTML(getAquaLaunchpadText('empty'))}</p>`;
-    return `<section class="aqua-launchpad-page" data-lp-page="${pageIndex}" aria-label="${escapeHTML(getAquaLaunchpadText('page'))} ${pageIndex + 1}"><div class="aqua-launchpad-page-main">${pageMarkup}</div></section>`;
+    return `<section class="aqua-launchpad-page" data-lp-page="${pageIndex}" aria-label="${escapeHTML(getAquaLaunchpadText('page'))} ${pageIndex + 1}"><div class="${pageMainClass}"${pageMainStyle}>${pageMarkup}</div></section>`;
   }).join('');
 
-  previousScrollTops.forEach((scrollTop, pageIndex)=>{
-    const page = track.querySelector(`[data-lp-page="${pageIndex}"]`);
-    if(page) page.scrollTop = scrollTop;
-  });
-
-  if(previousRects.size){
+  if(openingFolder){
+    track.querySelectorAll('.aqua-launchpad-tile.is-dimmed').forEach(tile=>{
+      if(typeof tile.animate !== 'function') return;
+      tile.animate([{ opacity:1 },{ opacity:0.08 }], {
+        duration:180,
+        easing:'ease-out',
+      });
+    });
+  }
+  if(openingFolder && previousRowRects.size){
+    track.querySelectorAll('.aqua-launchpad-row-group').forEach(group=>{
+      const key = `${group.closest('[data-lp-page]')?.dataset.lpPage || 0}:${group.dataset.lpRowIndex}`;
+      const oldRect = previousRowRects.get(key);
+      if(!oldRect || typeof group.animate !== 'function') return;
+      const nextRect = group.getBoundingClientRect();
+      const dy = oldRect.top - nextRect.top;
+      if(Math.abs(dy) < 1) return;
+      group.animate([{ transform:`translateY(${dy}px)` },{ transform:'translateY(0)' }], {
+        duration:300,
+        easing:'cubic-bezier(.2,.72,.25,1)',
+      });
+    });
+  } else if(previousRects.size){
     track.querySelectorAll('.aqua-launchpad-tile').forEach(tile=>{
       const oldRect = previousRects.get(getAquaLaunchpadTileMotionKey(tile));
       if(!oldRect || typeof tile.animate !== 'function') return;
@@ -394,13 +571,10 @@ function renderAquaLaunchpad(animateReflow=false){
   ).join('');
   const openFolderId = aquaLaunchpadLayout.openFolderId;
   if(openFolderId){
-    const drawer = Array.from(track.querySelectorAll('[data-lp-folder-drawer]')).find(element => element.dataset.lpFolderDrawer === openFolderId);
-    const folderTile = Array.from(track.querySelectorAll('[data-lp-folder]')).find(element => element.dataset.lpFolder === openFolderId);
-    if(drawer && folderTile){
-      const tileRect = folderTile.getBoundingClientRect();
-      const drawerRect = drawer.getBoundingClientRect();
-      drawer.style.setProperty('--lp-folder-arrow-left', `${tileRect.left + tileRect.width / 2 - drawerRect.left}px`);
-    }
+    positionAquaLaunchpadFolderDrawer(openFolderId);
+    aquaLaunchpadFolderAnimationId = '';
+  } else {
+    aquaLaunchpadFolderAnimationId = '';
   }
   if(aquaLaunchpadDrag?.active){
     const draggedTile = aquaLaunchpadDrag.folderId
@@ -459,11 +633,15 @@ function openAquaLaunchpad(){
 function closeAquaLaunchpad(immediate=false){
   const root = aquaLaunchpadRoot;
   if(!root || root.hidden) return;
+  hideAquaLaunchpadContextMenu(root);
   clearAquaLaunchpadDragState();
   if(aquaLaunchpadLayout?.openFolderId){
     aquaLaunchpadLayout.openFolderId = '';
     saveAquaLaunchpadLayout();
   }
+  aquaLaunchpadFolderAnimationId = '';
+  aquaLaunchpadFolderClosingId = '';
+  aquaLaunchpadFolderPageIndex = 0;
   aquaLaunchpadEditingFolderId = '';
   root.classList.remove('is-open');
   root.setAttribute('aria-hidden', 'true');
@@ -496,6 +674,9 @@ function setAquaLaunchpadPage(pageIndex, persist=true){
   if(aquaLaunchpadLayout.openFolderId){
     aquaLaunchpadLayout.openFolderId = '';
     aquaLaunchpadEditingFolderId = '';
+    aquaLaunchpadFolderAnimationId = '';
+    aquaLaunchpadFolderClosingId = '';
+    aquaLaunchpadFolderPageIndex = 0;
   }
   if(persist) saveAquaLaunchpadLayout();
   renderAquaLaunchpad();
@@ -503,20 +684,31 @@ function setAquaLaunchpadPage(pageIndex, persist=true){
 
 function closeAquaLaunchpadFolder(folderId=aquaLaunchpadLayout?.openFolderId, render=true){
   if(!folderId || !aquaLaunchpadLayout || aquaLaunchpadLayout.openFolderId !== folderId) return false;
+  const existingDrawer = Array.from(aquaLaunchpadRoot?.querySelectorAll('[data-lp-folder-drawer]') || [])
+    .find(element => element.dataset.lpFolderDrawer === folderId);
+  const existingBody = existingDrawer?.querySelector('.aqua-launchpad-folder-drawer-body');
+  if(render && existingBody && !existingBody.classList.contains('is-closing') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    aquaLaunchpadFolderClosingId = folderId;
+    existingBody.classList.add('is-closing');
+    const pageMain = existingDrawer.closest('.aqua-launchpad-page-main');
+    pageMain?.classList.remove('has-open-folder');
+    existingDrawer.closest('.aqua-launchpad-row-group')?.classList.remove('has-open-folder');
+    aquaLaunchpadRoot?.querySelectorAll('.aqua-launchpad-tile.is-dimmed').forEach(tile=>tile.classList.remove('is-dimmed'));
+    const finishFolderClose = event=>{
+      if(event.target !== existingBody || event.animationName !== 'aquaLaunchpadDrawerCollapse') return;
+      existingBody.removeEventListener('animationend', finishFolderClose);
+      closeAquaLaunchpadFolder(folderId, true);
+    };
+    existingBody.addEventListener('animationend', finishFolderClose);
+    return true;
+  }
+  aquaLaunchpadFolderAnimationId = '';
+  aquaLaunchpadFolderClosingId = '';
+  aquaLaunchpadFolderPageIndex = 0;
   aquaLaunchpadLayout.openFolderId = '';
   aquaLaunchpadEditingFolderId = '';
   saveAquaLaunchpadLayout();
-  if(render){
-    renderAquaLaunchpad();
-  } else if(aquaLaunchpadRoot){
-    const drawer = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder-drawer]'))
-      .find(element => element.dataset.lpFolderDrawer === folderId);
-    drawer?.remove();
-    aquaLaunchpadRoot.querySelectorAll('.aqua-launchpad-tile.is-dimmed').forEach(tile=>tile.classList.remove('is-dimmed'));
-    const folderTile = Array.from(aquaLaunchpadRoot.querySelectorAll('[data-lp-folder]'))
-      .find(element => element.dataset.lpFolder === folderId);
-    folderTile?.setAttribute('aria-expanded', 'false');
-  }
+  renderAquaLaunchpad(!render);
   return true;
 }
 
@@ -950,6 +1142,14 @@ function commitAquaLaunchpadDrop(drag, target, x, y){
 }
 
 function bindAquaLaunchpadEvents(root){
+  root.addEventListener('contextmenu', event=>{
+    if(!isAquaLaunchpadThemeActive() || !root.classList.contains('is-open')) return;
+    if(event.target.closest('input, textarea, [contenteditable="true"]')) return;
+    event.preventDefault();
+    if(event.target.closest('.aqua-launchpad-context-menu')) return;
+    showAquaLaunchpadContextMenu(root, event.clientX, event.clientY);
+  });
+
   root.addEventListener('click', event=>{
     if(Date.now() < aquaLaunchpadSuppressClickUntil){
       const clickedTile = event.target.closest('[data-lp-id]');
@@ -974,11 +1174,28 @@ function bindAquaLaunchpadEvents(root){
       return;
     }
     const target = event.target;
+    if(aquaLaunchpadFolderClosingId) return;
+    const contextAction = target.closest('[data-lp-context-action]');
+    if(contextAction){
+      const action = contextAction.dataset.lpContextAction;
+      hideAquaLaunchpadContextMenu(root, true);
+      if(action === 'arrange') arrangeAquaLaunchpadIconsAlphabetically();
+      return;
+    }
+    if(!target.closest('.aqua-launchpad-context-menu')) hideAquaLaunchpadContextMenu(root);
     const pageButton = target.closest('[data-lp-page-go]');
     if(pageButton){
       setAquaLaunchpadPage(pageButton.dataset.lpPageGo);
       if(aquaLaunchpadLayout?.openFolderId) closeAquaLaunchpadFolder();
       aquaLaunchpadRoot.querySelector(`[data-lp-page-go="${aquaLaunchpadLayout.page}"]`)?.focus({ preventScroll:true });
+      return;
+    }
+    const folderPageButton = target.closest('[data-lp-folder-page]');
+    if(folderPageButton){
+      const drawer = folderPageButton.closest('[data-lp-folder-drawer]');
+      const pageCount = Math.max(1, Number(drawer?.dataset.lpPageCount) || 1);
+      aquaLaunchpadFolderPageIndex = Math.max(0, Math.min(pageCount - 1, aquaLaunchpadFolderPageIndex + (Number(folderPageButton.dataset.lpFolderPage) || 0)));
+      renderAquaLaunchpad(true);
       return;
     }
     if(aquaLaunchpadLayout?.openFolderId){
@@ -1008,9 +1225,12 @@ function bindAquaLaunchpadEvents(root){
       const id = folderButton.dataset.lpFolder;
       if(aquaLaunchpadLayout.openFolderId === id) closeAquaLaunchpadFolder(id);
       else {
+        aquaLaunchpadFolderPageIndex = 0;
+        aquaLaunchpadFolderClosingId = '';
         aquaLaunchpadLayout.openFolderId = id;
+        aquaLaunchpadFolderAnimationId = id;
         saveAquaLaunchpadLayout();
-        renderAquaLaunchpad();
+        renderAquaLaunchpad(true);
       }
       aquaLaunchpadEditingFolderId = '';
       return;
@@ -1053,15 +1273,34 @@ function bindAquaLaunchpadEvents(root){
   });
 
   root.addEventListener('keydown', event=>{
+    if(['PageDown','PageUp','Home','End'].includes(event.key) || (event.key === ' ' && !event.target.closest('button, input, textarea, [contenteditable="true"]'))){
+      event.preventDefault();
+    }
     if(event.key === 'Escape'){
       event.preventDefault();
       event.stopPropagation();
+      const contextMenu = root.querySelector('.aqua-launchpad-context-menu');
+      if(contextMenu && !contextMenu.hidden){
+        hideAquaLaunchpadContextMenu(root, true);
+        return;
+      }
       if(aquaLaunchpadLayout?.openFolderId){
         closeAquaLaunchpadFolder();
         root.querySelector('.aqua-launchpad-panel')?.focus({ preventScroll:true });
         return;
       }
       closeAquaLaunchpad();
+      return;
+    }
+    const contextMenu = event.target.closest('.aqua-launchpad-context-menu');
+    if(contextMenu){
+      if(event.key === 'ArrowDown' || event.key === 'ArrowUp'){
+        const items = Array.from(contextMenu.querySelectorAll('[data-lp-context-action]'));
+        const currentIndex = items.indexOf(event.target.closest('[data-lp-context-action]'));
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        event.preventDefault();
+        items[(currentIndex + direction + items.length) % items.length]?.focus({ preventScroll:true });
+      }
       return;
     }
     if(event.key === 'Enter' && event.target.matches('[data-lp-folder-name]')){
@@ -1078,9 +1317,12 @@ function bindAquaLaunchpadEvents(root){
   });
 
   root.addEventListener('wheel', event=>{
-    if(Math.abs(event.deltaX) < 18 || Math.abs(event.deltaX) < Math.abs(event.deltaY)) return;
+    if(Math.abs(event.deltaX) >= 18 && Math.abs(event.deltaX) > Math.abs(event.deltaY)){
+      event.preventDefault();
+      setAquaLaunchpadPage(aquaLaunchpadLayout.page + (event.deltaX > 0 ? 1 : -1));
+      return;
+    }
     event.preventDefault();
-    setAquaLaunchpadPage(aquaLaunchpadLayout.page + (event.deltaX > 0 ? 1 : -1));
   }, { passive:false });
 
   root.addEventListener('dragstart', event=>{
@@ -1101,7 +1343,7 @@ function bindAquaLaunchpadEvents(root){
         aquaLaunchpadFolderClosePointerId = event.pointerId;
         aquaLaunchpadSuppressBackgroundClickUntil = Number.MAX_SAFE_INTEGER;
         event.preventDefault();
-        closeAquaLaunchpadFolder(openFolderId, false);
+        closeAquaLaunchpadFolder(openFolderId, true);
         return;
       }
       event.preventDefault();
@@ -1257,5 +1499,10 @@ function bindAquaLaunchpadEvents(root){
 }
 
 window.addEventListener('resize', ()=>{
-  if(aquaLaunchpadRoot && !aquaLaunchpadRoot.hidden) renderAquaLaunchpad();
+  if(!aquaLaunchpadRoot || aquaLaunchpadRoot.hidden) return;
+  if(aquaLaunchpadFolderClosingId){
+    closeAquaLaunchpadFolder(aquaLaunchpadFolderClosingId, true);
+    return;
+  }
+  renderAquaLaunchpad();
 }, { passive:true });

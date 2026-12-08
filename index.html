@@ -271,13 +271,13 @@
   /* Prefer immediate activation; avoid iOS “first tap = hover, second tap = click” */
   button, a, input, select, textarea,
   .btn, .menu-item, .ctx-item,
-  .games-tab, .games-item, .music-item,
+  .games-item, .music-item,
   .blissos-menu-item, .blissos-menu-brand, .blissos-appmenu,
   .wctl, .settings-tab,
   [data-set-theme], [data-set-lang], [data-set-wallpaper], [data-set-animations], [data-set-appopenanim],
   [data-set-scanlines], [data-set-darkmode], [data-set-fullscreen], [data-set-blissos-darkmode], [data-set-blissos-aqua], [data-toggle-fullscreen], [data-toggle-blissos-darkmode], [data-toggle-blissos-aqua], [data-set-retro],
   [data-set-clock], [data-set-oldcrt], [data-set-os-theme], [data-set-titlebar], [data-set-bliss98-accent],
-  [data-theme-custom], [data-games-tab], [data-music-id], [data-poem-id], [data-trash-id],
+  [data-theme-custom], [data-games-page], [data-music-id], [data-poem-id], [data-trash-id],
   [data-trash-action], [data-modal-action], [data-menu-action], [data-txt-action],
   [data-blissos-action], [data-blissos-open-app], [data-blissos-settings-tab],
   [data-blissos-appmenu-action], [data-blissos-appmenu-app], [data-poetry-action],
@@ -286,7 +286,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   /* Make clickable rows feel clickable */
-  .menu-item, .ctx-item, .games-tab, .games-item, .music-item{ cursor:pointer; }
+  .menu-item, .ctx-item, .games-item, .music-item{ cursor:pointer; }
 }
 
 /* Only apply :hover styles on devices that actually support hover */
@@ -6841,7 +6841,7 @@
         color:#f7efe4;
         text-shadow:0 1px 0 rgba(0,0,0,0.4);
       }
-      :is(#win_games, #win_dope-skate) .titlebar .wctl{
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) :is(#win_games, #win_dope-skate) .titlebar .wctl{
         background:rgba(0,0,0,0.25) !important;
         border:1px solid rgba(255,255,255,0.18) !important;
         color:#f7efe4 !important;
@@ -7331,26 +7331,6 @@
       .games-context-item:disabled{ opacity:.55; cursor:default; }
       .games-context-check{ display:inline-block; width:16px; text-align:center; }
       .games-context-separator{ height:1px; margin:3px 2px; background:#bd8b4e; box-shadow:0 1px rgba(255,228,182,0.12); }
-      .games-tabs{
-        display:flex;
-        gap:8px;
-        margin-bottom:12px;
-        flex-wrap:wrap;
-      }
-      .games-tab{
-        border:none;
-        padding:6px 12px;
-        border-radius:999px;
-        background:linear-gradient(180deg, #f2d397, #c7903c);
-        color:#2d1a09;
-        font-weight:600;
-        cursor:pointer;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45), 0 4px 8px rgba(0,0,0,0.2);
-      }
-      .games-tab.active{
-        background:linear-gradient(180deg, #ffe6b5, #cf8f36);
-        color:#2b1a0a;
-      }
       .games-card{
         background:rgba(0,0,0,0.22);
         border-radius:14px;
@@ -7359,24 +7339,6 @@
       }
       .games-card:hover{
         box-shadow: inset 0 0 0 1px rgba(255,255,255,0.24), 0 8px 16px rgba(0,0,0,0.2);
-      }
-      .games-leaderboard{
-        display:flex;
-        flex-direction:column;
-        gap:10px;
-        padding:8px;
-        border-radius:12px;
-        background:rgba(0,0,0,0.25);
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
-        color:#f4f0e6;
-      }
-      .games-leaderboard-row{
-        display:flex;
-        justify-content:space-between;
-        gap:10px;
-        padding:6px 8px;
-        background:rgba(255,255,255,0.06);
-        border-radius:8px;
       }
       .games-grid.games-big{
         grid-template-columns: repeat(auto-fill, 140px);
@@ -14230,7 +14192,7 @@
         --blissos-content:#f5f6f8;
         --content-bg:#f5f6f8;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) :is(#win_games, #win_dope-skate) .titlebar{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_dope-skate .titlebar{
         background:
           linear-gradient(180deg, rgba(150,98,50,0.2), rgba(39,20,10,0.34)),
           url("./assets/al%20images/wood.jpg") center / cover !important;
@@ -14240,7 +14202,7 @@
       }
 
       /* Keep game controls in the wood palette instead of the site-wide Aqua button skin. */
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) :is(.btn:not(.wctl), .games-tab){
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl){
         border:1px solid rgba(55,31,15,0.82) !important;
         background:
           linear-gradient(180deg, rgba(255,239,198,0.2), rgba(39,20,10,0.34)),
@@ -14253,7 +14215,7 @@
         text-shadow:0 1px 2px rgba(0,0,0,0.92), 0 0 4px rgba(0,0,0,0.58) !important;
         transition:filter 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) :is(.btn:not(.wctl), .games-tab):hover:not(:disabled){
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl):hover:not(:disabled){
         background:
           linear-gradient(180deg, rgba(255,246,219,0.34), rgba(48,25,11,0.24)),
           url("./assets/al%20images/wood.jpg") center / cover !important;
@@ -14263,15 +14225,7 @@
           0 3px 5px rgba(20,12,6,0.4) !important;
         filter:brightness(1.06) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .games-tab.active{
-        background:
-          linear-gradient(180deg, rgba(255,229,171,0.34), rgba(59,30,12,0.28)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
-        box-shadow:
-          inset 0 2px 4px rgba(35,17,6,0.3),
-          inset 0 1px 0 rgba(255,241,206,0.32) !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) :is(.btn:not(.wctl), .games-tab):active,
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl):active,
       body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn[aria-pressed="true"]{
         background:
           linear-gradient(180deg, rgba(24,12,5,0.34), rgba(55,28,11,0.12)),
@@ -14281,7 +14235,7 @@
           inset 0 1px 0 rgba(255,235,194,0.24) !important;
         filter:brightness(0.94) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) :is(.btn:not(.wctl), .games-tab)::before{
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl)::before{
         background:linear-gradient(180deg, rgba(255,244,213,0.46), rgba(255,224,163,0.14), rgba(255,255,255,0)) !important;
       }
 
@@ -14365,67 +14319,12 @@
         text-shadow:0 2px 3px rgba(0,0,0,0.98), 0 0 6px rgba(0,0,0,0.9), 1px 1px 0 #251409 !important;
       }
 
-      /* Match the Games traffic lights to the 14px controls used by other Aqua windows. */
+      /* Keep the Games controls aligned with the shared Aqua traffic-light component. */
       body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls{
         top:6.5px !important;
         height:14px !important;
         align-items:center;
         gap:4px;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl{
-        box-sizing:border-box;
-        flex:0 0 14px !important;
-        width:14px !important;
-        min-width:14px !important;
-        height:14px !important;
-        padding:0 !important;
-        border:0 !important;
-        border-radius:50% !important;
-        color:transparent !important;
-        font-size:0 !important;
-        line-height:0 !important;
-        text-indent:-9999px !important;
-        overflow:hidden;
-        transform:none !important;
-        filter:none;
-        box-shadow:0 1px 0 rgba(255,255,255,0.58) !important;
-        transition:background-color .12s ease, filter .12s ease, box-shadow .12s ease;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl[data-action="close"]{
-        order:1;
-        background:#FD4E4E !important;
-        background-image:none !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl[data-action="min"]{
-        order:2;
-        background:#F3BB55 !important;
-        background-image:none !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl[data-action="max"]{
-        order:3;
-        background:#96D16F !important;
-        background-image:none !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls:is(:hover, :focus-within) .wctl{
-        filter:brightness(1.12) saturate(1.08) !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls:is(:hover, :focus-within) .wctl[data-action="close"]{
-        background:#FD4E4E !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls:is(:hover, :focus-within) .wctl[data-action="min"]{
-        background:#F3BB55 !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls:is(:hover, :focus-within) .wctl[data-action="max"]{
-        background:#96D16F !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl:active[data-action="close"]{
-        background:#c72f2b !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl:active[data-action="min"]{
-        background:#c7862c !important;
-      }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls .wctl:active[data-action="max"]{
-        background:#4a8e33 !important;
       }
 
       /* Use crisp, bold symbols on every Aqua traffic light while its controls are hovered or focused. */
@@ -14515,26 +14414,29 @@
         --aqua-launchpad-folder-surface:rgba(36,41,49,.88);
         position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden;isolation:isolate;
         color:#fff;font-family:"Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;
-        background-color:rgba(150,184,225,.3);
-        background-image:radial-gradient(circle at 50% 45%,rgba(207,224,248,.14) 0%,rgba(80,120,180,.18) 100%);
+        background-color:rgba(128,158,199,.35);
+        background-image:radial-gradient(circle at 50% 45%,rgba(190,208,234,.12) 0%,rgba(58,84,126,.23) 100%);
         background-size:cover;
         -webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12);
-        opacity:0;pointer-events:none;overscroll-behavior:contain;transition:opacity 260ms ease;
+        opacity:0;pointer-events:none;overscroll-behavior:none;transition:opacity 260ms ease;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad.is-open{opacity:1;pointer-events:auto;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad.is-closing{opacity:0;pointer-events:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-panel{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;outline:0;background:transparent!important;box-shadow:none!important;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-stage{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-stage{position:absolute;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-track{display:flex;width:100%;height:100%;transition:transform 460ms cubic-bezier(.22,.72,.18,1);will-change:transform;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page{flex:0 0 100%;width:100%;height:100%;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page::-webkit-scrollbar{display:none;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{box-sizing:border-box;min-height:100%;padding:44px 6vw 148px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:64px;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page{flex:0 0 100%;width:100%;height:100%;min-width:0;overflow:hidden;overscroll-behavior:contain;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{--lp-page-row-gap:88px;--lp-grid-row-extra-gap:0px;--lp-folder-body-overhead:69px;--lp-folder-item-row-gap:14px;box-sizing:border-box;width:100%;height:100%;min-height:0;overflow:hidden;padding:44px 6vw 148px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:var(--lp-page-row-gap);transition:gap 300ms cubic-bezier(.2,.72,.25,1);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main.has-open-folder{gap:var(--lp-open-row-gap,0px);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-row-group{box-sizing:border-box;width:100%;min-width:0;display:flex;flex:0 0 auto;flex-direction:column;gap:0;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-row-group.has-open-folder{gap:var(--lp-folder-drawer-gap,0px);transition:gap 300ms cubic-bezier(.2,.72,.25,1);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{display:grid;grid-template-columns:repeat(var(--lp-columns),minmax(0,1fr));column-gap:16px;row-gap:24px;align-items:start;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row + .aqua-launchpad-grid-row{margin-top:12px;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{box-sizing:border-box;position:relative;min-width:0;min-height:100px;padding:0 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;border:0!important;border-radius:0;outline:0!important;color:#fff;background:transparent!important;box-shadow:none!important;text-shadow:0 1px 2px rgba(0,0,0,.9);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;transition:opacity 180ms ease,filter 140ms ease;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:hover,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:focus,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:focus-visible,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:active{border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:hover .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:focus .aqua-launchpad-icon{transform:translateY(-1px);filter:drop-shadow(0 7px 11px rgba(0,0,0,.5));}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:active .aqua-launchpad-icon{transform:scale(.96);}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.is-dimmed{opacity:.32;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.is-dimmed{opacity:.08;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.is-dragging{opacity:.32;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.is-held .aqua-launchpad-icon{transform:scale(.96);filter:brightness(.7) drop-shadow(0 6px 10px rgba(0,0,0,.52));}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.is-held .aqua-launchpad-icon img,
@@ -14547,50 +14449,85 @@
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:active .aqua-launchpad-icon svg{filter:brightness(.8) saturate(.8);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile:active .aqua-launchpad-folder-preview{transform:scale(.96);filter:brightness(.7);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile.lp-drop-target .aqua-launchpad-icon{transform:scale(1.1);filter:drop-shadow(0 0 14px rgba(208,229,255,.88));}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon{flex:0 0 96px;width:96px;height:96px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform 140ms ease,filter 140ms ease;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{display:block;width:96px;height:96px;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto!important;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon{flex:0 0 104px;width:104px;height:104px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform 140ms ease,filter 140ms ease;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{display:block;width:104px;height:104px;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto!important;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-label{display:block;width:100%;max-width:100%;overflow:hidden;color:#fff;font-size:12px;font-weight:500;line-height:1.25;text-align:center;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9);}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{box-sizing:border-box;width:68px;height:68px;padding:7px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:3px;overflow:hidden;border:1.5px solid rgba(255,255,255,.48);border-radius:15px;background-color:rgba(36,41,49,.82);background-image:var(--aqua-launchpad-texture),linear-gradient(145deg,rgba(66,73,84,.58),rgba(22,26,33,.92));background-size:180px auto,auto;background-blend-mode:soft-light,normal;box-shadow:0 7px 16px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.2);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{box-sizing:border-box;width:104px;height:104px;padding:11px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;overflow:hidden;border:3px solid rgba(255,255,255,.88);border-radius:20px;background-color:rgba(76,82,91,.92);background-image:var(--aqua-launchpad-texture),linear-gradient(145deg,rgba(134,142,154,.76),rgba(69,76,86,.94));background-size:232px auto,auto;background-blend-mode:soft-light,normal;box-shadow:0 8px 18px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.34);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview-item{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview-item img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview-item svg{width:100%!important;height:100%!important;object-fit:contain;-webkit-user-drag:none;user-select:none;pointer-events:none;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{position:relative;box-sizing:border-box;flex:0 0 auto;width:calc(100% + 12vw);margin: -14px 0 0 -6vw;padding:0!important;border:0!important;overflow:visible!important;z-index:1;--lp-folder-drawer-surface:rgba(36,41,49,.92);background:transparent!important;box-shadow:none!important;animation:none!important;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{box-sizing:border-box;width:100%;max-height:0;overflow:hidden;padding:0 clamp(10px,1.6vw,22px);border-top:1px solid transparent;background-color:rgba(36,41,49,.82);background-image:var(--aqua-launchpad-texture),linear-gradient(180deg,rgba(52,59,69,.54),rgba(26,30,37,.68));background-size:420px auto,auto;background-blend-mode:soft-light,normal;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.035);animation:aquaLaunchpadDrawerExpand 320ms cubic-bezier(.2,.72,.25,1) forwards;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-arrow{position:absolute;top:-7px;left:var(--lp-folder-arrow-left,50%);width:14px;height:14px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.28);border-left:1px solid rgba(255,255,255,.28);background-color:rgba(36,41,49,.82);background-image:var(--aqua-launchpad-texture),linear-gradient(135deg,rgba(52,59,69,.54),rgba(35,40,48,.68));background-size:420px auto,auto;background-blend-mode:soft-light,normal;transform:translateX(-50%) rotate(45deg);z-index:3;pointer-events:none;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-heading{min-height:36px;display:flex;align-items:center;justify-content:flex-start;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name{max-width:min(48ch,75vw);overflow:hidden;padding:3px 0;border:0!important;outline:0!important;color:#fff;background:transparent!important;box-shadow:none!important;font:500 18px/1.25 "Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:text;text-shadow:0 1px 2px rgba(0,0,0,.8);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-tile[aria-expanded="true"] .aqua-launchpad-label{visibility:hidden;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{position:relative;box-sizing:border-box;flex:0 0 auto;width:calc(100% + 12vw);margin:0 0 0 -6vw;padding:0!important;border:0!important;overflow:visible!important;z-index:1;background:transparent!important;box-shadow:none!important;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{--lp-folder-arrow-left:50%;--lp-folder-padding-top:18px;--lp-folder-padding-bottom:10px;position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-height:var(--lp-folder-drawer-height,720px);overflow:hidden;overscroll-behavior:contain;padding:var(--lp-folder-padding-top) 6vw var(--lp-folder-padding-bottom);border:0;border-bottom:1px solid rgba(255,255,255,.38);border-radius:0;background-color:rgba(64,72,84,.95);background-image:var(--aqua-launchpad-texture),linear-gradient(180deg,rgba(115,126,143,.72),rgba(47,55,67,.94));background-size:420px auto,auto;background-blend-mode:soft-light,normal;box-shadow:0 8px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);clip-path:polygon(0 18px,calc(var(--lp-folder-arrow-left,50%) - 23px) 18px,var(--lp-folder-arrow-left,50%) 0,calc(var(--lp-folder-arrow-left,50%) + 23px) 18px,100% 18px,100% 100%,0 100%);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body.is-opening{max-height:0;padding-top:0;padding-bottom:0;border-bottom-color:transparent;animation:aquaLaunchpadDrawerExpand 300ms cubic-bezier(.2,.72,.25,1) forwards;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body.is-closing{max-height:0;padding-top:0;padding-bottom:0;border-bottom-color:transparent;animation:aquaLaunchpadDrawerCollapse 300ms cubic-bezier(.2,.72,.25,1) forwards;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-outline{position:absolute;top:0;left:0;width:100%;height:19px;overflow:visible;pointer-events:none;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-outline path{fill:none;stroke:rgba(255,255,255,.42);stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-heading{min-height:36px;display:grid;grid-template-columns:repeat(var(--lp-columns,8),minmax(0,1fr));align-items:center;column-gap:16px;}
+       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-pagination{grid-column:-2 / -1;justify-self:end;display:flex;flex:0 0 auto;align-items:center;gap:7px;color:rgba(255,255,255,.9);font:12px/1 "Lucida Grande","Lucida Sans Unicode",Geneva,Arial,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-pagination button{width:25px;height:25px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:50%;color:#fff;background:rgba(18,24,33,.4);box-shadow:inset 0 1px rgba(255,255,255,.18);font:18px/1 Arial,sans-serif;cursor:pointer;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-pagination button:disabled{opacity:.38;cursor:default;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name{grid-column:1;justify-self:center;width:max-content;min-width:0;max-width:min(48ch,100%);overflow:hidden;padding:3px 0;border:0!important;outline:0!important;color:#fff;background:transparent!important;box-shadow:none!important;font:600 21px/1.2 "Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;text-align:center;text-overflow:ellipsis;white-space:nowrap;cursor:text;text-shadow:0 1px 2px rgba(0,0,0,.8);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name:hover,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name:focus{border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name-input{box-sizing:border-box;width:auto;max-width:min(48ch,75vw);padding:4px 10px;border:0;border-radius:7px;outline:0;color:#fff;background:rgba(9,12,18,.42);box-shadow:none;font:500 18px/1.25 "Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:12px 16px;padding:3px 0 14px;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{flex:0 0 88px;min-height:86px;gap:5px;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon svg{width:54px;height:54px;flex-basis:54px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name-input{grid-column:1;justify-self:center;box-sizing:border-box;width:max-content;min-width:0;max-width:min(48ch,100%);padding:4px 10px;border:0;border-radius:7px;outline:0;color:#fff;background:rgba(9,12,18,.42);box-shadow:none;font:500 18px/1.25 "Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;text-align:center;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{display:grid;grid-template-columns:repeat(var(--lp-columns,8),minmax(0,1fr));align-items:start;column-gap:16px;row-gap:var(--lp-folder-item-row-gap,14px);margin-top:4px;padding:0 0 10px;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{width:100%;min-height:131px;gap:8px;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon svg{width:104px;height:104px;flex-basis:104px;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-label{font-size:11px;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-pages{position:absolute;left:50%;bottom:84px;z-index:2;display:flex;align-items:center;justify-content:center;gap:9px;min-height:20px;transform:translateX(-50%);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-dot{width:8px;height:8px;padding:0;border:0;border-radius:50%;outline:0;background:rgba(255,255,255,.42);box-shadow:0 1px 3px rgba(0,0,0,.75);cursor:pointer;transition:transform 140ms ease,background-color 140ms ease;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-dot:hover,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-dot:focus-visible{transform:scale(1.3);outline:0;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-dot.active{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.75);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu{box-sizing:border-box;position:absolute;z-index:2147483003;min-width:184px;display:flex;flex-direction:column;gap:2px;padding:5px;border:1px solid rgba(65,78,96,.58);border-radius:8px;background:linear-gradient(180deg,rgba(250,252,255,.98),rgba(222,230,241,.97));box-shadow:0 8px 22px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu[hidden]{display:none!important;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu button{min-height:32px;padding:6px 10px;border:0;border-radius:4px;background:transparent;color:#26313e;font:13px "Lucida Grande","Lucida Sans Unicode",Geneva,Arial,sans-serif;text-align:left;white-space:nowrap;cursor:pointer;}
+      body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu button:hover,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu button:focus-visible{outline:0;background:linear-gradient(#74b9f5,#277bc5);color:#fff;text-shadow:0 1px rgba(0,0,0,.3);}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-drag-ghost{position:fixed;z-index:2147483002;top:0;left:0;width:88px;height:88px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.94;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55));will-change:transform;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-drag-ghost.is-held{filter:brightness(.62) drop-shadow(0 10px 14px rgba(0,0,0,.55));}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-drag-ghost img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-drag-ghost svg{max-width:68px;max-height:68px;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"].aqua-launchpad-open #blissosDock{z-index:2147483001!important;}
       body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-launchpad-dock-button .dock-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-launchpad-dock-button .dock-reflection img{width:50px;height:50px;object-fit:contain;-webkit-user-drag:none;}
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-empty{margin:0;padding:0;color:rgba(255,255,255,.86);text-shadow:0 1px 3px #000;}
-      @keyframes aquaLaunchpadDrawerExpand{from{max-height:0;padding-top:0;padding-bottom:0;border-top-color:transparent;}to{max-height:900px;padding-top:8px;padding-bottom:0;border-top-color:rgba(255,255,255,.28);}}
+      @keyframes aquaLaunchpadDrawerExpand{from{max-height:0;padding-top:0;padding-bottom:0;border-bottom-color:transparent;}to{max-height:var(--lp-folder-drawer-height);padding-top:var(--lp-folder-padding-top,18px);padding-bottom:var(--lp-folder-padding-bottom,10px);border-bottom-color:rgba(255,255,255,.38);}}
+      @keyframes aquaLaunchpadDrawerCollapse{from{max-height:var(--lp-folder-drawer-height);padding-top:var(--lp-folder-padding-top,18px);padding-bottom:var(--lp-folder-padding-bottom,10px);border-bottom-color:rgba(255,255,255,.38);}to{max-height:0;padding-top:0;padding-bottom:0;border-bottom-color:transparent;}}
       @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad{background-color:rgba(115,153,210,.62);}}
-      @media (max-width:1120px) and (min-width:681px){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{padding:40px 4vw 140px;gap:56px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:12px;row-gap:22px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:118px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:80px;height:80px;flex-basis:80px;}}
+       @media (max-width:1120px) and (min-width:681px){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{--lp-page-row-gap:80px;--lp-grid-row-extra-gap:0px;--lp-folder-body-overhead:69px;--lp-folder-item-row-gap:12px;padding:40px 4vw 140px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{padding-left:4vw;padding-right:4vw;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:12px;row-gap:22px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-heading{column-gap:12px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:118px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:88px;height:88px;flex-basis:88px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{width:88px;height:88px;padding:9px;gap:3px;border-radius:17px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{column-gap:12px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{min-height:118px;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon svg{width:88px;height:88px;flex-basis:88px;}}
       @media (max-width:680px){
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{padding:34px 4vw calc(var(--mobile-desktop-bottom-inset,96px) + 48px);gap:44px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{--lp-page-row-gap:68px;--lp-grid-row-extra-gap:0px;--lp-folder-body-overhead:69px;--lp-folder-item-row-gap:10px;padding:34px 4vw calc(var(--mobile-desktop-bottom-inset,96px) + 48px);}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{padding-left:4vw;padding-right:4vw;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:6px;row-gap:18px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:96px;gap:6px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:64px;height:64px;flex-basis:64px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:68px;height:68px;flex-basis:68px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-label{font-size:10px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{width:64px;height:64px;padding:5px;gap:2px;border-radius:12px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{gap:8px;}
-        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{flex-basis:76px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{width:68px;height:68px;padding:5px;gap:2px;border-radius:13px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{column-gap:6px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{min-height:96px;gap:6px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon svg{width:68px;height:68px;flex-basis:68px;}
         body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-pages{bottom:calc(var(--mobile-desktop-bottom-inset,96px) + 8px);}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu{min-width:196px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-context-menu button{min-height:42px;padding:9px 12px;font-size:14px;}
       }
-      @media (prefers-reduced-motion:reduce){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-track,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-dot{transition-duration:.01ms!important;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{animation-duration:.01ms!important;}}
+      @media (max-height:620px) and (orientation:landscape){
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main{--lp-page-row-gap:32px;--lp-grid-row-extra-gap:0px;--lp-folder-body-overhead:55px;--lp-folder-item-row-gap:6px;padding:18px 4vw 82px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer{width:calc(100% + 8vw);margin-left:-4vw;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{--lp-folder-padding-bottom:8px;padding:18px 4vw 8px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-grid-row{column-gap:8px;row-gap:10px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile{min-height:68px;gap:4px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon svg{width:44px;height:44px;flex-basis:44px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-label{font-size:9px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-preview{width:44px;height:44px;padding:3px;gap:2px;border-radius:10px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-heading{min-height:26px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-name{font-size:16px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items{margin-top:2px;padding-bottom:8px;row-gap:6px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-tile{min-height:68px;gap:4px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon img,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-items .aqua-launchpad-icon svg{width:44px;height:44px;flex-basis:44px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-pagination{gap:4px;font-size:10px;}
+        body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-pagination button{width:21px;height:21px;font-size:16px;}
+      }
+       @media (max-width:680px){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-heading{column-gap:6px;}}
+       @media (max-height:620px) and (orientation:landscape){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-heading{column-gap:8px;}}
+       @media (prefers-reduced-motion:reduce){body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-track,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-tile,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-icon,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-dot,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-page-main,body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-row-group{transition-duration:.01ms!important;}body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad .aqua-launchpad-folder-drawer-body{animation-duration:.01ms!important;}}
       #win_mediaplayer .mp-round-btn,
       #win_mediaplayer .mp-browse-btn,
       #win_mediaplayer [data-mp-action="add"],
@@ -14621,17 +14558,18 @@
         #win_mediaplayer [data-mp-action="repeat"],
         #win_mediaplayer .mp-toolbar-right .mp-tool-btn-mini{transition:none;}
       }
-      /* iCal Lion is intentionally scoped to the Bliss Aqua calendar window. */
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical{min-width:0!important;min-height:0!important;overflow:visible;background:transparent!important;border:0!important;border-radius:12px 12px 30px 30px!important;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame{
+      /* iCal owns its window chrome on every OS theme. */
+      #win_ical{min-width:0!important;min-height:0!important;overflow:visible;background:transparent!important;border:0!important;border-radius:12px 12px 30px 30px!important;}
+      #win_ical > .frame{
         overflow:hidden!important;border:0!important;border-radius:12px 12px 30px 30px!important;background:transparent!important;
         box-shadow:0 18px 42px rgba(0,0,0,.44)!important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .titlebar,
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .menubar,
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .menu-drop,
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .statusbar{display:none!important;}
-      body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical > .frame > .content{
+      #win_ical > .frame > .titlebar,
+      #win_ical > .frame > .menubar,
+      #win_ical > .frame > .menu-drop,
+      #win_ical > .frame > .statusbar,
+      #win_ical > .resize{display:none!important;}
+      #win_ical > .frame > .content{
         display:block!important;position:relative;flex:1 1 0;min-width:0;min-height:0;width:100%;height:auto;box-sizing:border-box;
         margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;
         background:transparent!important;color:#252a30!important;
@@ -14657,9 +14595,18 @@
       #win_ical .ical-window-drag-handle{position:absolute;z-index:0;inset:0 0 auto;height:34px;cursor:move;touch-action:none;}
       #win_ical .ical-topline h1{position:relative;z-index:1;margin:0;font-size:18px;font-weight:700;letter-spacing:.2px;color:#603b16;text-shadow:0 1px 1px rgba(255,240,208,.7);}
       #win_ical .ical-topline [data-ical-date-caption]{position:absolute;right:15px;top:14px;z-index:1;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#654a2c;font-size:11px;}
+      #win_ical .ical-app.ical-bliss98 .ical-topline [data-ical-date-caption]{left:15px;right:auto;text-align:left;}
+      #win_ical .ical-app.ical-blissos .ical-topline [data-ical-date-caption]{right:63px;text-align:right;}
       #win_ical .ical-controls-host{position:absolute;z-index:3;left:15px;top:11px;width:62px;height:18px;}
+      #win_ical .ical-controls-trailing{left:auto;right:15px;}
       #win_ical .ical-window-controls{position:absolute!important;left:0!important;top:0!important;right:auto!important;display:flex!important;gap:4px!important;width:auto!important;height:14px!important;}
       #win_ical .ical-window-controls .wctl{box-sizing:border-box;position:relative!important;inset:auto!important;flex:0 0 14px!important;width:14px!important;min-width:14px!important;height:14px!important;min-height:14px!important;margin:0;padding:0;}
+      #win_ical .ical-app.ical-bliss98 .ical-window-controls,
+      #win_ical .ical-app.ical-blissos .ical-window-controls{height:18px!important;}
+      #win_ical .ical-app.ical-bliss98 .ical-window-controls .wctl,
+      #win_ical .ical-app.ical-blissos .ical-window-controls .wctl{flex-basis:18px!important;width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;}
+      #win_ical .ical-controls-trailing .ical-window-controls{left:auto!important;right:0!important;}
+      #win_ical .ical-app.ical-blissos .ical-controls-trailing{width:44px;}
       #win_ical .ical-toolbar{
         height:58px;display:grid;grid-template-columns:minmax(145px,1fr) auto auto minmax(145px,1fr);
         align-items:center;gap:12px;padding:0 16px 3px;
@@ -14920,6 +14867,7 @@
         #win_ical .ical-topline{height:35px;}
         #win_ical .ical-topline h1{font-size:14px;}
         #win_ical .ical-controls-host{left:13px;top:9px;}
+        #win_ical .ical-controls-trailing{left:auto;right:13px;}
         #win_ical .ical-window-controls .wctl{flex-basis:13px!important;width:13px!important;min-width:13px!important;height:13px!important;min-height:13px!important;}
         #win_ical .ical-toolbar{height:57px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:25px 27px;gap:2px 5px;padding:0 9px 3px;}
         #win_ical .ical-toolbar-leading{grid-column:1;grid-row:1;gap:4px;}
@@ -14965,6 +14913,833 @@
         #win_ical .ical-month-cell{padding:17px 1px 2px;}
         #win_ical .ical-year-view{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 2px 2px;}
         #win_ical .ical-year-title{font-size:10px;}
+      }
+
+      /* Shared Aqua traffic-light geometry follows the BLISS Media Player reference. */
+      body[data-theme="blissos"][data-blissos-style="aqua"]{
+        --aqua-window-control-size:14px;
+        --aqua-window-control-gap:4px;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(.window .title-controls, #win_mediaplayer .mp-app-titlebar .title-controls, #win_contact .contact-book-window-controls){
+        gap:var(--aqua-window-control-gap)!important;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(.window .title-controls .wctl, #win_seeker .title-controls .wctl, #win_contact .contact-book-window-controls .wctl){
+        box-sizing:border-box!important;
+        flex:0 0 var(--aqua-window-control-size)!important;
+        width:var(--aqua-window-control-size)!important;
+        min-width:var(--aqua-window-control-size)!important;
+        height:var(--aqua-window-control-size)!important;
+        min-height:var(--aqua-window-control-size)!important;
+        margin:0!important;
+      }
+
+      /* App metadata selects this variant; each OS supplies its native hover appearance. */
+      [data-window-controls="transparent"] .title-controls .wctl{
+        transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,filter .16s ease;
+      }
+      @media (hover:hover) and (pointer:fine){
+        body[data-theme="blissos"][data-blissos-style="aqua"] [data-window-controls="transparent"] .title-controls:not(:hover):not(:focus-within) .wctl:not(:active){
+          border:1px solid rgba(95,106,120,.64)!important;
+          border-radius:50%!important;
+          background:transparent!important;
+          color:transparent!important;
+          font-size:0!important;
+          text-indent:-9999px!important;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 1px 2px rgba(34,43,56,.16)!important;
+          filter:none!important;
+        }
+        body[data-theme="blissos"][data-blissos-style="aqua"] [data-window-controls="transparent"] .title-controls:not(:hover):not(:focus-within) .wctl:not(:active)::before{
+          box-shadow:inset 0 1px 2px rgba(68,79,94,.16)!important;
+        }
+        body[data-theme="blissos"][data-blissos-style="aqua"] [data-window-controls="transparent"] .title-controls:not(:hover):not(:focus-within) .wctl:not(:active)::after{
+          content:""!important;
+          background:linear-gradient(180deg,rgba(255,255,255,.48),rgba(255,255,255,.08) 42%,rgba(25,35,48,.04))!important;
+          box-shadow:inset 0 1px 1px rgba(255,255,255,.22)!important;
+          opacity:.52!important;
+        }
+        body[data-theme="bliss98"] [data-window-controls="transparent"] .title-controls:not(:hover):not(:focus-within) .wctl:not(:active){
+          border:1px solid rgba(115,126,139,.62)!important;
+          border-radius:0!important;
+          background:transparent!important;
+          color:transparent!important;
+          font-size:0!important;
+          text-indent:-9999px!important;
+          box-shadow:none!important;
+        }
+        body[data-theme="blissos"]:not([data-blissos-style="aqua"]) [data-window-controls="transparent"] .title-controls:not(:hover):not(:focus-within) .wctl:not(:active){
+          border:1px solid rgba(142,153,168,.62)!important;
+          border-radius:2px!important;
+          background:transparent!important;
+          color:transparent!important;
+          font-size:0!important;
+          text-indent:-9999px!important;
+          box-shadow:none!important;
+        }
+      }
+
+      /* Games hub: keep the native window controls above a shared, continuous wood toolbar. */
+      #win_games .frame{
+        display:flex;
+        flex-direction:column;
+        min-width:0;
+        background:transparent!important;
+      }
+      #win_games .games-header{
+        position:relative;
+        z-index:1;
+        display:flex;
+        flex:0 0 auto;
+        flex-direction:column;
+        min-width:0;
+        border-top-left-radius:inherit;
+        border-top-right-radius:inherit;
+        background-image:url("./assets/al%20images/wood.jpg");
+        background-position:center top;
+        background-size:cover;
+        background-repeat:no-repeat;
+        background-blend-mode:normal;
+      }
+      #win_games .frame::before{box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)!important;}
+      #win_games .titlebar{
+        position:relative;
+        box-sizing:border-box;
+        flex:0 0 30px;
+        height:30px!important;
+        min-height:30px;
+        align-items:center;
+        padding:2px 8px;
+        background:transparent!important;
+        background-image:none!important;
+        background-blend-mode:normal!important;
+        border:0!important;
+        box-shadow:none!important;
+        filter:none!important;
+        opacity:1!important;
+        color:#fff5e4!important;
+        text-shadow:0 1px 2px rgba(30,15,5,.75)!important;
+      }
+      #win_games .titlebar::before,
+      #win_games .titlebar::after{
+        content:none!important;
+        display:none!important;
+        background:none!important;
+        box-shadow:none!important;
+        filter:none!important;
+      }
+      #win_games .title-left{
+        position:absolute;
+        top:50%;
+        left:50%;
+        z-index:1;
+        width:auto;
+        flex:none;
+        justify-content:center;
+        transform:translate(-50%,-50%);
+        pointer-events:none;
+        background:transparent!important;
+        background-image:none!important;
+        box-shadow:none!important;
+        filter:none!important;
+        opacity:1!important;
+      }
+      #win_games .title-left .win-title-icon{display:none!important;}
+      #win_games .title-left strong{
+        overflow:visible;
+        color:#fff7e8!important;
+        font-size:15px;
+        font-weight:700;
+        text-shadow:0 1px 2px rgba(30,15,5,.75)!important;
+      }
+      #win_games .title-controls{z-index:2;}
+      body[data-theme="bliss98"] #win_games .title-controls{
+        position:absolute;
+        top:50%;
+        right:8px;
+        left:auto;
+        height:auto;
+        transform:translateY(-50%);
+      }
+      #win_games .menubar,
+      #win_games .menu-drop,
+      #win_games .statusbar{display:none!important;}
+      #win_games[data-games-game-open="1"] .games-toolbar{display:none!important;}
+      #win_games .games-toolbar{
+        box-sizing:border-box;
+        display:grid;
+        flex:0 0 48px;
+        grid-template-columns:minmax(48px,1fr) auto minmax(160px,1fr);
+        align-items:center;
+        gap:10px;
+        min-width:0;
+        height:48px;
+        padding:4px 12px 5px;
+        background:transparent!important;
+        background-image:none!important;
+        background-blend-mode:normal!important;
+        border:0;
+        box-shadow:none!important;
+        filter:none!important;
+        opacity:1!important;
+      }
+      #win_games .games-toolbar-nav{display:flex;align-items:center;gap:0;justify-self:start;}
+      #win_games .games-history-button{
+        box-sizing:border-box;
+        display:grid;
+        place-items:center;
+        width:34px;
+        height:28px;
+        padding:0;
+        border:1px solid rgba(72,42,20,.72);
+        background:rgba(255,244,218,.1);
+        color:#fff4df;
+        box-shadow:inset 0 1px 0 rgba(255,240,209,.24),inset 0 -1px 1px rgba(39,19,7,.25);
+        cursor:pointer;
+        transition:background .14s ease,box-shadow .14s ease,opacity .14s ease;
+      }
+      #win_games .games-history-button:first-child{border-radius:5px 0 0 5px;}
+      #win_games .games-history-button:last-child{margin-left:-1px;border-radius:0 5px 5px 0;}
+      #win_games .games-history-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+      #win_games .games-history-button:hover:not(:disabled),
+      #win_games .games-history-button:focus-visible{background:rgba(255,244,218,.2);outline:none;}
+      #win_games .games-history-button:active:not(:disabled){background:rgba(35,18,8,.28);box-shadow:inset 0 2px 4px rgba(35,18,8,.38);}
+      #win_games .games-history-button:disabled{opacity:.42;cursor:default;}
+      #win_games .games-segment-control{
+        box-sizing:border-box;
+        display:flex;
+        justify-self:center;
+        min-width:0;
+        overflow:hidden;
+        border:1px solid rgba(72,42,20,.78);
+        border-radius:5px;
+        background:rgba(40,21,9,.12);
+        box-shadow:inset 0 1px 2px rgba(41,20,7,.3),0 1px 0 rgba(255,239,205,.2);
+      }
+      #win_games .games-nav-tab{
+        box-sizing:border-box;
+        min-width:100px;
+        height:31px;
+        padding:0 12px;
+        border:0;
+        border-right:1px solid rgba(70,40,18,.62);
+        border-radius:0;
+        background:transparent;
+        color:#fff5e7;
+        font:500 13px/1 Tahoma,Arial,sans-serif;
+        text-shadow:0 1px 2px rgba(30,14,5,.76);
+        cursor:pointer;
+        transition:background-color .14s ease,box-shadow .14s ease,color .14s ease;
+      }
+      #win_games .games-nav-tab:last-child{min-width:150px;border-right:0;}
+      #win_games .games-nav-tab:hover{background:rgba(255,245,222,.13);}
+      #win_games .games-nav-tab.active,
+      #win_games .games-nav-tab[aria-current="page"]{
+        background:rgba(34,17,7,.36);
+        box-shadow:inset 0 2px 4px rgba(27,13,5,.48),inset 0 1px 0 rgba(255,235,192,.28);
+        color:#fff9ef;
+      }
+      #win_games .games-nav-tab:active{background:rgba(28,14,6,.44);box-shadow:inset 0 2px 5px rgba(22,10,4,.5);}
+      #win_games .games-nav-tab:focus:not(:focus-visible),
+      #win_games .games-segment-control.games-pointer-focus .games-nav-tab:focus{outline:0!important;}
+      #win_games .games-nav-tab:focus-visible{position:relative;z-index:1;outline:1px solid rgba(216,189,76,.72);outline-offset:-3px;}
+      #win_games .games-search{
+        box-sizing:border-box;
+        display:flex;
+        align-items:center;
+        justify-self:end;
+        gap:8px;
+        width:min(230px,100%);
+        min-width:0;
+        height:29px;
+        padding:0 11px;
+        border:1px solid rgba(100,104,111,.7);
+        border-radius:18px;
+        background:linear-gradient(180deg,#fff,#f0f1f2);
+        box-shadow:inset 0 1px 2px rgba(0,0,0,.15),0 1px 0 rgba(255,255,255,.22);
+        color:#566170;
+      }
+      #win_games .games-search svg{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;}
+      #win_games .games-search input{
+        box-sizing:border-box;
+        width:100%;
+        min-width:0;
+        height:100%;
+        padding:0;
+        border:0!important;
+        outline:0!important;
+        background:transparent!important;
+        box-shadow:none!important;
+        color:#313944;
+        font:13px Tahoma,Arial,sans-serif;
+      }
+      #win_games .games-search input::placeholder{color:#687381;opacity:1;}
+      #win_games .games-search:focus-within{border-color:#64788f;box-shadow:inset 0 1px 2px rgba(0,0,0,.12),0 0 0 2px rgba(255,244,220,.34);}
+      #win_games .content[data-games-view="list"]{
+        display:flex;
+        flex:1 1 auto;
+        min-width:0;
+        min-height:0;
+        padding:0!important;
+        overflow:hidden;
+        border-radius:0 0 8px 8px;
+        box-shadow:inset 0 1px 0 rgba(14,67,39,.48);
+        background:
+          radial-gradient(ellipse at 50% 48%,rgba(0,0,0,.02) 0%,rgba(0,0,0,.2) 100%),
+          linear-gradient(180deg,rgba(12,76,43,.1),rgba(0,35,20,.2)),
+          url("./assets/al%20images/feltro.jpg") center / cover!important;
+      }
+      #win_games .content[data-games-view="list"] .games-page-content{
+        box-sizing:border-box;
+        width:100%;
+        min-width:0;
+        min-height:100%;
+        overflow-x:hidden;
+        overflow-y:auto;
+        scrollbar-gutter:stable;
+        scrollbar-width:thin;
+        scrollbar-color:transparent transparent;
+        padding:14px 18px 18px;
+        color:#fff6dd;
+      }
+      #win_games .content[data-games-view="list"] .games-page-content::-webkit-scrollbar{width:6px;height:0;}
+      #win_games .content[data-games-view="list"] .games-page-content::-webkit-scrollbar-track{background:transparent;}
+      #win_games .content[data-games-view="list"] .games-page-content::-webkit-scrollbar-thumb{border:0;border-radius:4px;background:transparent;}
+      #win_games .content[data-games-view="list"] .games-page-content::-webkit-scrollbar-button{display:none;width:0;height:0;}
+      #win_games .content[data-games-view="list"] .games-page-content.games-scrollbar-active{scrollbar-color:rgba(216,189,76,.3) transparent;}
+      #win_games .content[data-games-view="list"] .games-page-content.games-scrollbar-active::-webkit-scrollbar-thumb{background:rgba(216,189,76,.3);}
+      #win_games .games-page-content[data-games-page-content="home"]{display:flex;}
+      #win_games .games-empty-state{padding:24px 10px;color:rgba(255,246,221,.78);text-align:center;font:14px Tahoma,Arial,sans-serif;}
+      #win_games .content[data-games-view="list"] #gamesList{min-width:0;}
+      #win_games .content[data-games-view="list"] .games-page-content{
+        container-name:games-library;
+        container-type:inline-size;
+      }
+      #win_games .content[data-games-view="list"] .games-page-content[data-games-page-content="home"]{
+        container-name:games-library games-home;
+        padding:8px 12px 12px;
+      }
+      #win_games .games-library{
+        box-sizing:border-box;
+        width:100%;
+        max-width:100%;
+        min-width:0;
+        height:auto;
+        min-height:0;
+        flex:none;
+        align-self:flex-start;
+        border:1px solid #D8BD4C;
+        border-radius:9px;
+        overflow:hidden;
+        color:#fff6dd;
+        background:transparent;
+      }
+      #win_games .games-library-heading{
+        box-sizing:border-box;
+        display:flex;
+        min-height:49px;
+        align-items:center;
+        justify-content:center;
+        padding:5px 12px;
+        border-bottom:1px solid #D8BD4C;
+        color:#D8BD4C;
+        text-align:center;
+      }
+      #win_games .games-library-heading h2{
+        margin:0;
+        font:700 clamp(17px,2.2cqw,23px) Georgia,'Times New Roman',serif;
+        letter-spacing:.35px;
+      }
+      #win_games .games-library-heading h2::before{content:'« ';}
+      #win_games .games-library-heading h2::after{content:' »';}
+      #win_games .games-library-grid{
+        box-sizing:border-box;
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        width:100%;
+        min-width:0;
+      }
+      #win_games .games-library-item{
+        box-sizing:border-box;
+        display:grid;
+        grid-template-columns:64px minmax(0,1fr) 16px;
+        align-items:center;
+        gap:14px;
+        min-width:0;
+        min-height:120px;
+        padding:14px 15px;
+        border:0;
+        border-right:1px solid #D8BD4C;
+        border-bottom:1px solid #D8BD4C;
+        border-radius:0;
+        color:#fff6dd;
+        background:transparent;
+        box-shadow:none;
+        text-align:left;
+        cursor:pointer;
+        transition:background-color 130ms ease;
+      }
+      #win_games .games-library-item:nth-child(3n),
+      #win_games .games-library-empty-cell:nth-child(3n){border-right:0;}
+      #win_games .games-library-item.is-last-row,
+      #win_games .games-library-empty-cell.is-last-row{border-bottom:0;}
+      #win_games .games-library-empty-cell{
+        box-sizing:border-box;
+        display:block;
+        min-width:0;
+        min-height:120px;
+        padding:14px 15px;
+        border-right:1px solid #D8BD4C;
+        border-bottom:1px solid #D8BD4C;
+        pointer-events:none;
+      }
+      #win_games .games-library-item:hover,
+      #win_games .games-library-item.selected{background:rgba(0,0,0,.105);}
+      #win_games .games-library-item:focus{outline:none;}
+      #win_games .games-library-item:focus-visible{outline:2px solid #D8BD4C;outline-offset:-4px;}
+      #win_games .games-library-icon{
+        display:flex;
+        width:64px;
+        height:64px;
+        align-items:center;
+        justify-content:center;
+        overflow:hidden;
+      }
+      #win_games .games-library-icon img,
+      #win_games .games-library-icon canvas{max-width:64px;max-height:64px;object-fit:contain;}
+      #win_games .games-library-copy{display:flex;min-width:0;flex-direction:column;gap:3px;}
+      #win_games .games-library-copy strong{
+        overflow:hidden;
+        color:#fff6dd;
+        font:700 clamp(15px,1.8cqw,19px) Georgia,'Times New Roman',serif;
+        line-height:1.2;
+        text-overflow:ellipsis;
+      }
+      #win_games .games-library-meta{
+        color:rgba(255,246,221,.82);
+        font:12px Georgia,'Times New Roman',serif;
+        line-height:1.25;
+      }
+      #win_games .games-library-meta[hidden]{display:none!important;}
+      #win_games .games-library-count{color:#D8BD4C;font-weight:700;}
+      #win_games .games-library-arrow{color:#D8BD4C;font:700 30px Georgia,'Times New Roman',serif;text-align:center;}
+      #win_games .games-library-empty{
+        display:grid;
+        min-height:150px;
+        place-items:center;
+        padding:18px;
+        color:rgba(255,246,221,.82);
+        font:16px Georgia,'Times New Roman',serif;
+        text-align:center;
+      }
+      #win_games .games-home{
+        box-sizing:border-box;
+        display:flex;
+        flex:1 1 auto;
+        align-items:center;
+        justify-content:center;
+        width:100%;
+        max-width:100%;
+        min-width:0;
+        min-height:100%;
+        color:#fff3dc;
+      }
+      #win_games .games-home-composition{
+        box-sizing:border-box;
+        display:grid;
+        grid-template-columns:minmax(0,1fr) minmax(320px,min(44cqw,430px)) minmax(0,1fr);
+        align-items:center;
+        gap:clamp(7px,1.2cqw,16px);
+        width:min(100%,1240px);
+        min-width:0;
+        min-height:520px;
+        margin:auto;
+        padding:8px 6px;
+      }
+      #win_games .games-home-side{
+        box-sizing:border-box;
+        display:grid;
+        grid-template-rows:repeat(3,minmax(0,1fr));
+        align-items:center;
+        justify-items:center;
+        gap:28px;
+        width:100%;
+        height:550px;
+        max-height:88%;
+        min-width:0;
+        padding:8px 0;
+      }
+      #win_games .games-home-icon-group{
+        position:relative;
+        width:min(132px,100%);
+        max-width:100%;
+        aspect-ratio:1;
+      }
+      #win_games .games-home-icon-group--1,
+      #win_games .games-home-icon-group--2{grid-row:1;}
+      #win_games .games-home-icon-group--3,
+      #win_games .games-home-icon-group--4{grid-row:2;}
+      #win_games .games-home-icon-group--5,
+      #win_games .games-home-icon-group--6{grid-row:3;}
+      #win_games .games-home-icon-frame{
+        position:absolute;
+        inset:0;
+        display:block;
+        width:100%;
+        height:100%;
+        object-fit:contain;
+        pointer-events:none;
+        filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));
+        transform:rotate(var(--games-home-frame-angle,0deg));
+      }
+      #win_games .games-home-icon-group--1{transform:translateX(20%);--games-home-frame-angle:30deg;--games-home-first-angle:-9deg;--games-home-second-angle:8deg;}
+      #win_games .games-home-icon-group--2{transform:translateX(-20%);--games-home-frame-angle:-30deg;--games-home-first-angle:-7deg;--games-home-second-angle:6deg;}
+      #win_games .games-home-icon-group--3{transform:translateX(-18%);--games-home-frame-angle:0deg;--games-home-first-angle:-5deg;--games-home-second-angle:9deg;}
+      #win_games .games-home-icon-group--4{transform:translateX(18%);--games-home-frame-angle:0deg;--games-home-first-angle:-8deg;--games-home-second-angle:5deg;}
+      #win_games .games-home-icon-group--5{transform:translateX(20%);--games-home-frame-angle:-30deg;--games-home-first-angle:-6deg;--games-home-second-angle:7deg;}
+      #win_games .games-home-icon-group--6{transform:translateX(-20%);--games-home-frame-angle:30deg;--games-home-first-angle:-9deg;--games-home-second-angle:8deg;}
+      #win_games .games-home-game-icon{
+        position:absolute;
+        z-index:1;
+        display:grid;
+        place-items:center;
+        width:65px;
+        height:65px;
+        padding:0;
+        border:0;
+        border-radius:0;
+        background:transparent;
+        box-shadow:none;
+        cursor:pointer;
+        filter:drop-shadow(0 4px 4px rgba(0,0,0,.36));
+        transition:transform .16s ease,filter .16s ease;
+      }
+      #win_games .games-home-game-icon--first{top:12%;left:9%;transform:rotate(var(--games-home-first-angle,-8deg));}
+      #win_games .games-home-game-icon--second{right:7%;bottom:8%;transform:rotate(var(--games-home-second-angle,7deg));}
+      #win_games .games-home-game-icon > span,
+      #win_games .games-home-game-icon img,
+      #win_games .games-home-game-icon canvas,
+      #win_games .games-home-game-icon svg{display:block;width:100%;height:100%;object-fit:contain;}
+      #win_games .games-home-game-icon:hover{z-index:2;filter:drop-shadow(0 7px 6px rgba(0,0,0,.42)) brightness(1.08);}
+      #win_games .games-home-game-icon--first:hover{transform:translateY(-4px) rotate(-2deg) scale(1.04);}
+      #win_games .games-home-game-icon--second:hover{transform:translateY(-4px) rotate(2deg) scale(1.04);}
+      #win_games .games-home-game-icon:focus-visible{outline:1px solid rgba(255,247,223,.9);outline-offset:2px;}
+      #win_games .games-home-center{
+        position:relative;
+        z-index:2;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-self:center;
+        width:100%;
+        max-width:400px;
+        min-width:0;
+      }
+      #win_games .games-home-ribbon{
+        position:relative;
+        z-index:3;
+        flex:0 0 auto;
+        width:122%;
+        aspect-ratio:1000 / 240;
+        margin-inline:-11%;
+        pointer-events:none;
+      }
+      #win_games .games-home-ribbon--top{margin-bottom:-8px;}
+      #win_games .games-home-ribbon--bottom{margin-top:-8px;}
+      #win_games .games-home-ribbon-svg{
+        position:absolute;
+        inset:0;
+        display:block;
+        width:100%;
+        height:100%;
+        overflow:visible;
+      }
+      #win_games .games-home-ribbon-title{
+        fill:#D8BD4C;
+        font:700 56px Georgia,'Times New Roman',serif;
+        letter-spacing:.3px;
+        paint-order:stroke;
+        stroke:rgba(48,31,7,.18);
+        stroke-width:1.5px;
+      }
+      #win_games .games-home-ribbon-svg > image{overflow:visible;}
+      #win_games .games-home-panel{
+        position:relative;
+        z-index:2;
+        flex:0 0 auto;
+        width:100%;
+        min-width:0;
+        aspect-ratio:400 / 440;
+      }
+      #win_games .games-home-panel-surface{
+        position:absolute;
+        inset:0;
+        display:block;
+        width:100%;
+        height:100%;
+        overflow:visible;
+        filter:drop-shadow(0 5px 7px rgba(0,0,0,.26));
+        pointer-events:none;
+      }
+      #win_games .games-home-panel-content{
+        position:absolute;
+        inset:14% 13%;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:clamp(8px,1.1cqw,12px);
+        min-width:0;
+        text-align:center;
+      }
+      #win_games .games-home-welcome{
+        margin:0;
+        margin-bottom:2px;
+        color:#fff0d7;
+        font:400 clamp(11px,1.45cqw,15px)/1.1 Georgia,'Times New Roman',serif;
+        letter-spacing:.45px;
+        text-shadow:0 1px 2px rgba(0,0,0,.46);
+        transform:translateY(-2px);
+      }
+      #win_games .games-home-player{
+        display:-webkit-box;
+        overflow:hidden;
+        width:100%;
+        max-width:100%;
+        margin:0 0 clamp(2px,.35cqw,4px);
+        color:#fff6e8;
+        font:700 clamp(24px,3.45cqw,37px)/1.08 Georgia,'Times New Roman',serif;
+        overflow-wrap:anywhere;
+        text-shadow:0 2px 3px rgba(0,0,0,.42);
+        -webkit-box-orient:vertical;
+        -webkit-line-clamp:2;
+      }
+      #win_games .games-home-stats{
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        align-items:start;
+        gap:clamp(5px,1cqw,10px);
+        width:100%;
+        margin:clamp(3px,.6cqw,7px) 0;
+      }
+      #win_games .games-home-stat{display:flex;width:100%;min-width:0;flex-direction:column;align-items:center;gap:3px;}
+      #win_games .games-home-banner{
+        position:relative;
+        display:grid;
+        flex:0 0 auto;
+        place-items:center;
+        min-width:0;
+        color:#482a12;
+        filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));
+      }
+      #win_games .games-home-banner--stat{width:min(94px,100%);height:auto;aspect-ratio:4 / 1;}
+      #win_games .games-home-banner--action{width:100%;height:auto;aspect-ratio:8 / 1;}
+      #win_games .games-home-banner-art{
+        position:absolute;
+        inset:0;
+        display:block;
+        width:100%;
+        height:100%;
+        overflow:visible;
+      }
+      #win_games .games-home-banner-text{
+        position:absolute;
+        z-index:1;
+        display:grid;
+        place-items:center;
+        box-sizing:border-box;
+        min-width:0;
+        color:#482a12;
+        font:700 clamp(20px,2.3cqw,28px)/1 Georgia,'Times New Roman',serif;
+        font-variant-numeric:lining-nums tabular-nums;
+        font-feature-settings:"lnum" 1,"tnum" 1;
+        text-align:center;
+        white-space:nowrap;
+      }
+      #win_games .games-home-banner--action .games-home-banner-text{
+        left:9.375%;
+        top:30%;
+        width:81.25%;
+        height:58.75%;
+        padding:0 2px;
+        font-size:clamp(13px,1.6cqw,17px);
+      }
+      #win_games .games-home-banner--stat .games-home-banner-text{
+        left:18.75%;
+        top:30%;
+        width:62.5%;
+        height:58.75%;
+        font-size:clamp(8px,1.1cqw,14px);
+      }
+      #win_games .games-home-stat > span:not(.games-home-banner){
+        display:block;
+        width:100%;
+        color:#fff1d7;
+        font:700 clamp(8px,1.05cqw,10px)/1.1 Georgia,'Times New Roman',serif;
+        letter-spacing:.35px;
+        text-align:center;
+      }
+      #win_games .games-home-last-game{
+        box-sizing:border-box;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        width:100%;
+        min-height:38px;
+        margin-bottom:clamp(1px,.25cqw,3px);
+        padding:5px 8px;
+        border:1px solid rgba(216,189,76,.86);
+        border-radius:4px;
+        background:rgba(31,5,16,.48);
+        box-shadow:inset 0 1px 2px rgba(0,0,0,.24);
+        color:#fff0d8;
+        font:600 clamp(11px,1.35cqw,14px)/1.2 Georgia,'Times New Roman',serif;
+        text-decoration:none;
+        text-overflow:ellipsis;
+      }
+      button.games-home-last-game{cursor:pointer;}
+      button.games-home-last-game:hover:not(:disabled){background:rgba(60,11,27,.62);}
+      button.games-home-last-game:active:not(:disabled){box-shadow:inset 0 2px 4px rgba(0,0,0,.4);}
+      button.games-home-last-game:focus-visible{outline:1px solid rgba(255,244,218,.9);outline-offset:2px;}
+      #win_games .games-home-last-copy{min-width:0;overflow-wrap:anywhere;text-align:left;}
+      #win_games .games-home-last-icon{display:flex;flex:0 0 30px;align-items:center;justify-content:center;width:30px;height:30px;}
+      #win_games .games-home-last-icon img,#win_games .games-home-last-icon svg{display:block;max-width:30px;max-height:30px;object-fit:contain;}
+      #win_games .games-home-last-game--empty{border-color:rgba(216,189,76,.42);color:rgba(255,240,216,.72);font-weight:400;}
+      #win_games .games-home-action{
+        position:relative;
+        box-sizing:border-box;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        width:100%;
+        height:36px;
+        min-height:36px;
+        flex:0 0 36px;
+        padding:0;
+        border:0;
+        outline:0;
+        background:transparent!important;
+        box-shadow:none;
+        color:#4a2b13;
+        font:700 clamp(12px,1.5cqw,15px)/1 Georgia,'Times New Roman',serif;
+        text-align:center;
+        cursor:pointer;
+        filter:drop-shadow(0 1px 1px rgba(0,0,0,.42));
+        transition:filter .14s ease,transform .14s ease;
+      }
+      #win_games .games-home-action:hover{filter:brightness(1.08) drop-shadow(0 2px 2px rgba(0,0,0,.4));}
+      #win_games .games-home-action:active{transform:translateY(1px) scaleY(.97);filter:brightness(.94) drop-shadow(0 0 1px rgba(0,0,0,.4));}
+      #win_games .games-home-action:focus-visible{outline:1px solid rgba(255,244,218,.9);outline-offset:2px;}
+      @container games-home (max-width:760px){
+        #win_games .games-home{align-items:flex-start;}
+        #win_games .games-home-composition{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:10px;min-height:0;padding:8px 0;}
+        #win_games .games-home-side{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr;gap:4px;width:100%;height:auto;max-height:none;min-height:0;}
+        #win_games .games-home-side--left{grid-row:1;}
+        #win_games .games-home-center{grid-row:2;width:min(100%,380px);}
+        #win_games .games-home-side--right{grid-row:3;}
+        #win_games .games-home-side{height:auto;padding:0;}
+        #win_games .games-home-icon-group{width:min(102px,100%);transform:none;}
+        #win_games .games-home-icon-group--1{--games-home-frame-angle:-5deg;}
+        #win_games .games-home-icon-group--2{--games-home-frame-angle:5deg;}
+        #win_games .games-home-icon-group--3{--games-home-frame-angle:0deg;}
+        #win_games .games-home-icon-group--4{--games-home-frame-angle:0deg;}
+        #win_games .games-home-icon-group--5{--games-home-frame-angle:5deg;}
+        #win_games .games-home-icon-group--6{--games-home-frame-angle:-5deg;}
+        #win_games .games-home-ribbon{width:100%;margin-inline:0;}
+        #win_games .games-home-ribbon--top{margin-bottom:-5px;}
+        #win_games .games-home-ribbon--bottom{margin-top:-5px;}
+        #win_games .games-home-icon-group--1,
+        #win_games .games-home-icon-group--2{grid-row:1;grid-column:1;}
+        #win_games .games-home-icon-group--3,
+        #win_games .games-home-icon-group--4{grid-row:1;grid-column:2;}
+        #win_games .games-home-icon-group--5,
+        #win_games .games-home-icon-group--6{grid-row:1;grid-column:3;}
+        #win_games .games-home-game-icon{width:clamp(42px,10vw,62px);height:clamp(42px,10vw,62px);}
+        #win_games .games-home-panel-content{gap:clamp(6px,1.8cqw,10px);}
+        #win_games .games-home-player{margin-bottom:2px;}
+        #win_games .games-home-stats{margin:4px 0;}
+        #win_games .games-home-last-game{margin-bottom:1px;}
+      }
+      @container games-home (max-width:420px){
+        #win_games .games-home-composition{gap:7px;padding:5px 0;}
+        #win_games .games-home-center{width:min(100%,320px);}
+        #win_games .games-home-icon-group{width:min(82px,100%);}
+        #win_games .games-home-game-icon{width:clamp(40px,12.5vw,52px);height:clamp(40px,12.5vw,52px);}
+        #win_games .games-home-ribbon--top{margin-bottom:-6px;}
+        #win_games .games-home-ribbon--bottom{margin-top:-6px;}
+        #win_games .games-home-panel-content{inset:16% 13% 15%;gap:clamp(4px,1.5cqw,7px);}
+        #win_games .games-home-player{font-size:clamp(21px,6.5cqw,27px);}
+        #win_games .games-home-last-game{min-height:31px;padding:4px 5px;font-size:clamp(9px,3cqw,12px);}
+        #win_games .games-home-action{height:32px;min-height:32px;flex-basis:32px;font-size:clamp(10px,3.2cqw,13px);}
+      }
+      @container games-library (max-width:680px){
+        #win_games .games-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+        #win_games .games-library-item:nth-child(3n),
+        #win_games .games-library-empty-cell:nth-child(3n){border-right:1px solid #D8BD4C;}
+        #win_games .games-library-item:nth-child(2n),
+        #win_games .games-library-empty-cell:nth-child(2n){border-right:0;}
+      }
+      @container games-library (max-width:420px){
+        #win_games .games-library-grid{grid-template-columns:minmax(0,1fr);}
+        #win_games .games-library-item,
+        #win_games .games-library-item:nth-child(2n),
+        #win_games .games-library-item:nth-child(3n){
+          grid-template-columns:54px minmax(0,1fr) 15px;
+          min-height:88px;
+          gap:10px;
+          padding:10px 12px;
+          border-right:0;
+        }
+        #win_games .games-library-empty-cell{min-height:88px;padding:10px 12px;border-right:0;}
+        #win_games .games-library-item:last-child,
+        #win_games .games-library-empty-cell:last-child{border-bottom:0;}
+        #win_games .games-library-icon{width:52px;height:52px;}
+        #win_games .games-library-icon img,
+        #win_games .games-library-icon canvas{max-width:52px;max-height:52px;}
+        #win_games .games-library-copy strong{font-size:16px;}
+      }
+      @media(max-width:760px){
+        #win_games .titlebar{flex-basis:26px;height:26px!important;min-height:26px;padding-inline:6px;}
+        #win_games .title-left strong{font-size:13px;}
+        #win_games .title-controls .wctl{width:16px;height:16px;}
+        #win_games .games-toolbar{grid-template-columns:auto minmax(0,1fr);grid-template-rows:28px 30px;gap:4px 6px;height:auto;min-height:70px;flex:0 0 70px;padding:4px 8px 5px;}
+        #win_games .games-toolbar-nav{grid-column:1;grid-row:1;}
+        #win_games .games-history-button{width:27px;height:26px;}
+        #win_games .games-history-button svg{width:13px;height:13px;}
+        #win_games .games-search{grid-column:2;grid-row:1;width:min(210px,100%);height:27px;}
+        #win_games .games-search input{font-size:11px;}
+        #win_games .games-segment-control{grid-column:1/-1;grid-row:2;justify-self:center;width:min(100%,520px);}
+        #win_games .games-nav-tab{flex:1 1 0;min-width:0;height:28px;padding:0 5px;font-size:11px;}
+        #win_games .games-nav-tab:last-child{min-width:0;}
+      }
+      @media(max-width:420px){
+        #win_games .games-toolbar{grid-template-rows:26px 29px;min-height:68px;flex-basis:68px;padding:4px 6px 5px;column-gap:5px;}
+        #win_games .games-history-button{width:25px;height:24px;}
+        #win_games .games-search{gap:5px;height:25px;padding-inline:7px;}
+        #win_games .games-search svg{width:13px;height:13px;flex-basis:13px;}
+        #win_games .games-nav-tab{height:27px;padding-inline:2px;font-size:clamp(9px,2.8vw,10.5px);letter-spacing:-.12px;white-space:nowrap;}
+        #win_games .content[data-games-view="list"] .games-page-content{padding:10px 8px 14px;}
+      }
+      /* Games Home phase 4.5: simulator-approved panel parameters. */
+      #win_games .games-home-welcome { font-size: max(5px, calc(clamp(11px,1.45cqw,15px) + 10px)); margin-bottom: 0px; }
+      #win_games .games-home-player { font-size: max(8px, calc(clamp(24px,3.45cqw,37px) + 1.5px)); margin-bottom: max(0px, calc(clamp(2px,.35cqw,4px) - 4px)); }
+      #win_games .games-home-stats { gap: max(0px, calc(clamp(5px,1cqw,10px) + 10px)); margin-top: max(0px, calc(clamp(3px,.6cqw,7px) - 6px)); margin-bottom: max(0px, calc(clamp(3px,.6cqw,7px) + 1.5px)); }
+      #win_games .games-home-banner--stat { width: min(82px,100%); aspect-ratio: 2.6 / 1; }
+      #win_games .games-home-banner--stat .games-home-banner-text { font-size: max(5px, calc(clamp(8px,1.1cqw,14px) + 9.5px)); }
+      #win_games .games-home-stat > span:not(.games-home-banner) { font-size: max(5px, calc(clamp(8px,1.05cqw,10px) + 1px)); }
+      #win_games .games-home-stat { gap: 5px; }
+      #win_games .games-home-last-game { min-height: 42px; font-size: max(5px, calc(clamp(11px,1.35cqw,14px) + 4px)); gap: 5px; border-width: 1.5px; border-radius: 8.5px; background: rgba(31,5,16,0.46); }
+      #win_games .games-home-action { height: 41px; min-height: 41px; flex: 0 0 41px; }
+      #win_games .games-home-banner--action { aspect-ratio: 6.4 / 1; }
+      #win_games .games-home-banner--action .games-home-banner-text { font-size: max(5px, calc(clamp(13px,1.6cqw,17px) + 1.5px)); }
+      #win_games .games-home-action + .games-home-action { margin-top: 2.5px; }
+      @container games-home (max-width:760px) {
+        #win_games .games-home-player { margin-bottom: max(0px, calc(2px - 4px)); }
+        #win_games .games-home-stats { margin-top: max(0px, calc(4px - 6px)); margin-bottom: max(0px, calc(4px + 1.5px)); }
+      }
+      @container games-home (max-width:420px) {
+        #win_games .games-home-player { font-size: max(8px, calc(clamp(21px,6.5cqw,27px) + 1.5px)); }
+        #win_games .games-home-last-game { min-height: 35px; font-size: max(5px, calc(clamp(9px,3cqw,12px) + 4px)); }
+        #win_games .games-home-action { height: 37px; min-height: 37px; flex-basis: 37px; }
       }
 </style>
     <script>
@@ -15244,6 +16019,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261207-ical-launchpad-3"></script>
+    <script defer src="./assets/js/bliss98.bundle.js?v=20261208-games-home-phase-4-7"></script>
   </body>
 </html>

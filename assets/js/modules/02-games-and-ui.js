@@ -267,10 +267,328 @@ function closeGamesContextMenu(){
   if(activeGamesContextMenu){ activeGamesContextMenu.remove(); activeGamesContextMenu = null; }
 }
 
+const GAMES_PAGE_IDS = ['home', 'all-games', 'top-games', 'recently-played'];
+
+function navigateGamesToPage(page){
+  if(!GAMES_PAGE_IDS.includes(page)) return;
+  const history = Array.isArray(state.games.pageHistory) && state.games.pageHistory.length
+    ? state.games.pageHistory.slice()
+    : ['home'];
+  const currentIndex = Math.max(0, Math.min(Number(state.games.pageHistoryIndex) || 0, history.length - 1));
+  if(state.games.page === page) return;
+  history.splice(currentIndex + 1);
+  history.push(page);
+  state.games.pageHistory = history;
+  state.games.pageHistoryIndex = history.length - 1;
+  state.games.page = page;
+}
+
+function navigateGamesHistory(direction){
+  const history = Array.isArray(state.games.pageHistory) && state.games.pageHistory.length
+    ? state.games.pageHistory
+    : ['home'];
+  const currentIndex = Math.max(0, Math.min(Number(state.games.pageHistoryIndex) || 0, history.length - 1));
+  const nextIndex = Math.max(0, Math.min(currentIndex + direction, history.length - 1));
+  if(nextIndex === currentIndex) return false;
+  state.games.pageHistoryIndex = nextIndex;
+  state.games.page = GAMES_PAGE_IDS.includes(history[nextIndex]) ? history[nextIndex] : 'home';
+  return true;
+}
+
+function updateGamesNavigationControls(win){
+  if(!win) return;
+  const history = Array.isArray(state.games.pageHistory) && state.games.pageHistory.length
+    ? state.games.pageHistory
+    : ['home'];
+  const currentIndex = Math.max(0, Math.min(Number(state.games.pageHistoryIndex) || 0, history.length - 1));
+  const backButton = win.querySelector('[data-games-history="back"]');
+  const forwardButton = win.querySelector('[data-games-history="forward"]');
+  if(backButton) backButton.disabled = currentIndex <= 0;
+  if(forwardButton) forwardButton.disabled = currentIndex >= history.length - 1;
+  win.querySelectorAll('[data-games-page]').forEach(button=>{
+    const active = button.dataset.gamesPage === state.games.page;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+    if(active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  const search = win.querySelector('[data-games-search]');
+  const query = String(state.games.searchQuery || '');
+  if(search && search.value !== query) search.value = query;
+  win.dataset.gamesGameOpen = state.games.view === 'list' ? '0' : '1';
+}
+
+function getGamesLibraryTitle(kind, count){
+  const titleKey = kind === 'top-games'
+    ? 'games.library.topGamesTitle'
+    : kind === 'recently-played'
+      ? 'games.library.recentTitle'
+      : kind === 'search'
+        ? 'games.library.searchTitle'
+        : 'games.library.allGamesTitle';
+  const title = t(titleKey);
+  return kind === 'search' || kind === 'all-games'
+    ? title.replace('{count}', String(Math.max(0, Number(count) || 0)))
+    : title;
+}
+
+function updateGamesLibraryI18n(win){
+  if(!win) return;
+  const library = win.querySelector('[data-games-library]');
+  if(!library) return;
+  const kind = library.dataset.gamesLibraryKind || 'all-games';
+  const title = library.querySelector('[data-games-library-title]');
+  if(title) title.textContent = getGamesLibraryTitle(kind, library.dataset.gamesLibraryCount);
+
+  const stats = getGamesPlayStats();
+  library.querySelectorAll('[data-games-library-meta]').forEach(meta=>{
+    const gameId = meta.dataset.gamesLibraryId;
+    const mode = meta.dataset.gamesLibraryMeta;
+    const stat = stats[gameId];
+    if(!stat){
+      if(mode === 'date') meta.textContent = (kind === 'all-games' || kind === 'search') ? t('games.library.notPlayed') : '';
+      else meta.textContent = '';
+      meta.hidden = mode === 'count' || (mode === 'date' && kind !== 'all-games' && kind !== 'search');
+      return;
+    }
+    if(mode === 'date'){
+      const date = formatGamePlayDate(stat.lastPlayedAt);
+      meta.textContent = kind === 'recently-played'
+        ? date
+        : t('games.library.lastPlayed').replace('{date}', date);
+      meta.hidden = !date || kind === 'top-games';
+      return;
+    }
+    if(mode === 'count'){
+      meta.textContent = formatGamePlayCount(stat.count);
+      meta.hidden = kind === 'recently-played' || !stat.count;
+    }
+  });
+}
+
+function getGamesLibraryFillerCount(itemCount, columnCount){
+  const items = Math.max(0, Math.floor(Number(itemCount) || 0));
+  const columns = Math.max(1, Math.floor(Number(columnCount) || 1));
+  return items ? (columns - items % columns) % columns : 0;
+}
+
+function syncGamesLibraryGrid(win){
+  if(!win) return;
+  win._gamesLibraryResizeObserver?.disconnect();
+  win._gamesLibraryResizeObserver = null;
+  const grid = win.querySelector('.games-library-grid');
+  if(!grid) return;
+
+  const sync = ()=>{
+    if(!grid.isConnected) return;
+    const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length);
+    const itemCount = grid.querySelectorAll(':scope > [data-game-id]').length;
+    const fillerCount = getGamesLibraryFillerCount(itemCount, columns);
+    const fillers = [...grid.querySelectorAll(':scope > .games-library-empty-cell')];
+    if(fillers.length !== fillerCount){
+      fillers.forEach(cell=>cell.remove());
+      for(let index=0; index<fillerCount; index++){
+        const cell = document.createElement('span');
+        cell.className = 'games-library-empty-cell';
+        cell.setAttribute('aria-hidden','true');
+        grid.appendChild(cell);
+      }
+    }
+    const cells = [...grid.children];
+    const firstLastRowCell = Math.max(0, cells.length - columns);
+    cells.forEach((cell,index)=>cell.classList.toggle('is-last-row', index >= firstLastRowCell));
+  };
+
+  sync();
+  if(typeof ResizeObserver === 'function'){
+    const observer = new ResizeObserver(sync);
+    observer.observe(grid);
+    win._gamesLibraryResizeObserver = observer;
+  }
+}
+
+function bindGamesLibraryScrollBehavior(win){
+  const page = win?.querySelector('.games-page-content[data-games-page-content]');
+  if(!page || page.dataset.gamesScrollbarBound) return;
+  let hideTimer = 0;
+  const reveal = ()=>{
+    page.classList.add('games-scrollbar-active');
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(()=>page.classList.remove('games-scrollbar-active'),850);
+  };
+  page.addEventListener('scroll',reveal,{passive:true});
+  page.addEventListener('pointermove',event=>{
+    if(event.clientX >= page.getBoundingClientRect().right - 14) reveal();
+  },{passive:true});
+  page.addEventListener('pointerdown',event=>{
+    if(event.clientX >= page.getBoundingClientRect().right - 14) reveal();
+  },{passive:true});
+  page.addEventListener('keydown',event=>{
+    if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) reveal();
+  });
+  page.addEventListener('touchstart',reveal,{passive:true});
+  page.dataset.gamesScrollbarBound = '1';
+}
+
+function renderGamesLibraryMarkup(ids, kind, emptyKey=null){
+  const safeIds = Array.isArray(ids) ? ids : [];
+  const mode = kind === 'search' ? 'search' : kind;
+  const entries = safeIds.map(id=>{
+    const name = getGameNameForSort(id);
+    const titleKey = GAME_TITLE_KEYS[id] || getAppById(id)?.titleKey || '';
+    const iconSpec = getGameLibraryIconSpec(id);
+    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game', iconFile:iconSpec.iconFile || GAME_LIBRARY_ICON_FILES[id] }, name, 64);
+    return `<button class="games-library-item" type="button" data-game-id="${id}" data-games-library-entry="${mode}" aria-label="${name}">
+      <span class="games-library-icon" aria-hidden="true">${iconHtml}</span>
+      <span class="games-library-copy">
+        <strong${titleKey ? ` data-i18n="${titleKey}"` : ''}>${name}</strong>
+        <span class="games-library-meta" data-games-library-meta="date" data-games-library-id="${id}"></span>
+        <span class="games-library-meta games-library-count" data-games-library-meta="count" data-games-library-id="${id}" hidden></span>
+      </span>
+      <span class="games-library-arrow" aria-hidden="true">›</span>
+    </button>`;
+  }).join('');
+  const empty = !safeIds.length && emptyKey
+    ? `<div class="games-library-empty" data-i18n="${emptyKey}">${t(emptyKey)}</div>`
+    : '';
+  return `<section class="games-library" data-games-library data-games-library-kind="${kind}" data-games-library-count="${safeIds.length}">
+    <header class="games-library-heading"><h2 data-games-library-title>${getGamesLibraryTitle(kind, safeIds.length)}</h2></header>
+    ${safeIds.length ? `<div class="games-library-grid">${entries}</div>` : empty}
+  </section>`;
+}
+
+function getGamesHomeSnapshot(){
+  const gameIds = sortGameIdsAlphabetically(getGamesHubIds());
+  const stats = getGamesPlayStats();
+  const rankedIds = gameIds.slice().sort((a,b)=>{
+    const countDifference = Number(stats[b]?.count || 0) - Number(stats[a]?.count || 0);
+    if(countDifference) return countDifference;
+    const dateDifference = (Date.parse(stats[b]?.lastPlayedAt || '') || 0) - (Date.parse(stats[a]?.lastPlayedAt || '') || 0);
+    return dateDifference || getGameNameForSort(a).localeCompare(getGameNameForSort(b), state.lang === 'pt' ? 'pt-BR' : 'en', { sensitivity:'base', numeric:true });
+  });
+  const iconGroups = Array.from({length:6},()=>[]);
+  rankedIds.slice(0,12).forEach((id,index)=>iconGroups[Math.floor(index / 2)].push(id));
+  const lastPlayedId = gameIds
+    .filter(id=>Number(stats[id]?.count) > 0 && Number.isFinite(Date.parse(stats[id]?.lastPlayedAt || '')))
+    .sort((a,b)=>Date.parse(stats[b].lastPlayedAt) - Date.parse(stats[a].lastPlayedAt))[0] || null;
+  const playedEntries = Object.values(stats).filter(entry=>Number(entry?.count) > 0);
+  const rawUser = String(state.user || '').trim();
+  const playerName = rawUser && rawUser.toLocaleLowerCase('en-US') !== 'anonymous' ? rawUser : t('games.home.player');
+  return {
+    gameIds,
+    iconGroups,
+    playerName,
+    played:playedEntries.length,
+    sessions:playedEntries.reduce((sum,entry)=>sum + Math.max(0,Math.floor(Number(entry.count) || 0)),0),
+    lastPlayedId,
+  };
+}
+
+function renderGamesHomeIconGroup(groupIndex, ids){
+  if(!ids.length) return '';
+  const icons = ids.map((id,index)=>{
+    const name = getGameNameForSort(id);
+    const titleKey = GAME_TITLE_KEYS[id] || getAppById(id)?.titleKey || '';
+    const iconSpec = getGameLibraryIconSpec(id);
+    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game', iconFile:iconSpec.iconFile || GAME_LIBRARY_ICON_FILES[id] }, escapeHTML(name), 68);
+    const labelAttrs = titleKey
+      ? `data-i18n-aria="${escapeHTML(titleKey)}" data-i18n-title="${escapeHTML(titleKey)}"`
+      : `aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"`;
+    return `<button class="games-home-game-icon games-home-game-icon--${index ? 'second' : 'first'}" type="button" data-game-id="${escapeHTML(id)}" data-games-home-game ${labelAttrs}><span>${iconHtml}</span></button>`;
+  }).join('');
+  return `<div class="games-home-icon-group games-home-icon-group--${groupIndex + 1}">
+    <img class="games-home-icon-frame" src="./assets/al%20images/games-icon-frame.svg" alt="" aria-hidden="true">
+    ${icons}
+  </div>`;
+}
+
+function renderGamesHomeRibbon(position, leftOrnament, rightOrnament){
+  const isBottom = position === 'bottom';
+  const curveId = `games-home-ribbon-${position}-curve`;
+  const curvePath = isBottom
+    ? 'M210 159 Q500 243 790 159'
+    : 'M210 117 Q500 35 790 117';
+  const ornamentY = isBottom ? 52 : 108;
+  const leftRotation = isBottom ? 3 : -3;
+  const rightRotation = isBottom ? -2 : 2;
+  return `<div class="games-home-ribbon games-home-ribbon--${position}" aria-hidden="false">
+    <svg class="games-home-ribbon-svg" viewBox="0 0 1000 240" aria-hidden="true" focusable="false">
+      <image class="games-home-ribbon-art" href="./assets/al%20images/games-ribbon-top.svg" xlink:href="./assets/al%20images/games-ribbon-top.svg" x="0" y="0" width="1000" height="240" preserveAspectRatio="none"${isBottom ? ' transform="translate(0 240) scale(1 -1)"' : ''}></image>
+      <defs><path id="${curveId}" d="${curvePath}"></path></defs>
+      <text class="games-home-ribbon-title"><textPath href="#${curveId}" xlink:href="#${curveId}" startOffset="50%" text-anchor="middle" textLength="580" lengthAdjust="spacingAndGlyphs" data-i18n="games.home.ribbonTitle">${escapeHTML(t('games.home.ribbonTitle'))}</textPath></text>
+      <image class="games-home-ribbon-symbol" href="./assets/al%20images/games-ornaments/games-ornament-${leftOrnament}.svg" xlink:href="./assets/al%20images/games-ornaments/games-ornament-${leftOrnament}.svg" x="68" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${leftRotation} 108 ${ornamentY + 40})"></image>
+      <image class="games-home-ribbon-symbol" href="./assets/al%20images/games-ornaments/games-ornament-${rightOrnament}.svg" xlink:href="./assets/al%20images/games-ornaments/games-ornament-${rightOrnament}.svg" x="852" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${rightRotation} 892 ${ornamentY + 40})"></image>
+    </svg>
+  </div>`;
+}
+
+function renderGamesHomeBanner(label, variant, translationKey=null){
+  const dataI18n = translationKey ? ` data-i18n="${escapeHTML(translationKey)}"` : '';
+  const isStat = variant === 'stat';
+  const ribbon = isStat
+    ? { asset:'games-ribbon-stat.svg', viewBox:'0 0 640 160', width:640, height:160, face:{ x:120, y:48, width:400, height:94 } }
+    : { asset:'games-ribbon-button.svg', viewBox:'0 0 1280 160', width:1280, height:160, face:{ x:120, y:48, width:1040, height:94 } };
+  const face = ribbon.face;
+  return `<span class="games-home-banner games-home-banner--${variant}">
+    <svg class="games-home-banner-art" viewBox="${ribbon.viewBox}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <image href="./assets/al%20images/games-felt-gold.png" xlink:href="./assets/al%20images/games-felt-gold.png" x="${face.x}" y="${face.y}" width="${face.width}" height="${face.height}" preserveAspectRatio="none"></image>
+      <image href="./assets/al%20images/${ribbon.asset}" xlink:href="./assets/al%20images/${ribbon.asset}" x="0" y="0" width="${ribbon.width}" height="${ribbon.height}" preserveAspectRatio="none"></image>
+    </svg>
+    <span class="games-home-banner-text"${dataI18n}>${escapeHTML(label)}</span>
+  </span>`;
+}
+
+function renderGamesHomeMarkup(){
+  const home = getGamesHomeSnapshot();
+  const leftGroupIndexes = [0,2,4];
+  const rightGroupIndexes = [1,3,5];
+  const leftGroups = leftGroupIndexes.map(index=>renderGamesHomeIconGroup(index,home.iconGroups[index])).join('');
+  const rightGroups = rightGroupIndexes.map(index=>renderGamesHomeIconGroup(index,home.iconGroups[index])).join('');
+  const lastName = home.lastPlayedId ? getGameNameForSort(home.lastPlayedId) : '';
+  const lastIcon = home.lastPlayedId
+    ? getThemedIconHtml({ ...getGameLibraryIconSpec(home.lastPlayedId), id:home.lastPlayedId }, escapeHTML(lastName), 28)
+    : '';
+  const lastTitleKey = home.lastPlayedId ? (GAME_TITLE_KEYS[home.lastPlayedId] || getAppById(home.lastPlayedId)?.titleKey || '') : '';
+  const lastButton = home.lastPlayedId
+    ? `<button class="games-home-last-game" type="button" data-game-id="${escapeHTML(home.lastPlayedId)}" data-games-home-game><span class="games-home-last-icon" aria-hidden="true">${lastIcon}</span><span class="games-home-last-copy"><span data-i18n="games.home.lastPlayedPrefix">${escapeHTML(t('games.home.lastPlayedPrefix'))}</span>: <span${lastTitleKey ? ` data-i18n="${escapeHTML(lastTitleKey)}"` : ''}>${escapeHTML(lastName)}</span></span></button>`
+    : `<div class="games-home-last-game games-home-last-game--empty" aria-live="polite" data-i18n="games.home.noHistory">${escapeHTML(t('games.home.noHistory'))}</div>`;
+
+  return `<section class="games-home" data-games-home data-i18n-aria="games.page.home" aria-label="${escapeHTML(t('games.page.home'))}">
+    <div class="games-home-composition">
+      <aside class="games-home-side games-home-side--left" data-i18n-aria="games.home.decoration" aria-label="${escapeHTML(t('games.home.decoration'))}">${leftGroups}</aside>
+      <div class="games-home-center">
+        ${renderGamesHomeRibbon('top','knight','cards')}
+        <section class="games-home-panel" data-i18n-aria="games.home.welcomeBack" aria-label="${escapeHTML(t('games.home.welcomeBack'))}">
+          <svg class="games-home-panel-surface" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs><clipPath id="games-home-panel-clip" clipPathUnits="userSpaceOnUse"><path d="M12 28 H72 V20 Q200 -6 328 20 V28 H388 Q392 28 392 32 V408 Q392 412 388 412 H328 V420 Q200 446 72 420 V412 H12 Q8 412 8 408 V32 Q8 28 12 28 Z"></path></clipPath></defs>
+            <image href="./assets/al%20images/games-felt-burgundy.png" x="0" y="0" width="400" height="440" preserveAspectRatio="xMidYMid slice" clip-path="url(#games-home-panel-clip)"></image>
+            <image href="./assets/al%20images/games-panel-frame.svg" x="0" y="0" width="400" height="440" preserveAspectRatio="none"></image>
+          </svg>
+          <div class="games-home-panel-content">
+            <p class="games-home-welcome" data-i18n="games.home.welcomeBack">${escapeHTML(t('games.home.welcomeBack'))}</p>
+            <h1 class="games-home-player">${escapeHTML(home.playerName)}</h1>
+            <div class="games-home-stats" data-i18n-aria="games.home.stats" aria-label="${escapeHTML(t('games.home.stats'))}">
+              <div class="games-home-stat">${renderGamesHomeBanner(home.gameIds.length,'stat')}<span data-i18n="games.home.games">${escapeHTML(t('games.home.games'))}</span></div>
+              <div class="games-home-stat">${renderGamesHomeBanner(home.played,'stat')}<span data-i18n="games.home.played">${escapeHTML(t('games.home.played'))}</span></div>
+              <div class="games-home-stat">${renderGamesHomeBanner(home.sessions,'stat')}<span data-i18n="games.home.sessions">${escapeHTML(t('games.home.sessions'))}</span></div>
+            </div>
+            ${lastButton}
+            <button class="games-home-action" type="button" data-games-page="all-games">${renderGamesHomeBanner(t('games.home.browseAll'),'action','games.home.browseAll')}</button>
+            <button class="games-home-action" type="button" data-games-page="recently-played">${renderGamesHomeBanner(t('games.home.recentlyPlayed'),'action','games.home.recentlyPlayed')}</button>
+          </div>
+        </section>
+        ${renderGamesHomeRibbon('bottom','rocket','dice')}
+      </div>
+      <aside class="games-home-side games-home-side--right" data-i18n-aria="games.home.decoration" aria-label="${escapeHTML(t('games.home.decoration'))}">${rightGroups}</aside>
+    </div>
+  </section>`;
+}
+
 function isGameOnDesktop(gameId){
   const shortcut = getFsItem(`game-shortcut-${gameId}`);
-  if(shortcut && shortcut.parentId == null && !state.trash.has(shortcut.id)) return true;
+  if(shortcut && shortcut.hiddenByDefault !== true && shortcut.parentId == null && !state.trash.has(shortcut.id)) return true;
   const item = getFsItem(gameId);
+  if(item?.type === 'virtual' && getVirtualIconById(item.appId || item.id)?.showOnDesktop === false) return false;
   return !!item && item.parentId == null && !state.trash.has(item.id) && (item.type === 'app' || item.type === 'virtual');
 }
 
@@ -279,6 +597,12 @@ function addGameToDesktop(gameId){
   const shortcutId = `game-shortcut-${gameId}`;
   if(state.trash.has(shortcutId)){
     restoreFromTrash([shortcutId]);
+    const restoredShortcut = getFsItem(shortcutId);
+    if(restoredShortcut?.hiddenByDefault === true){
+      restoredShortcut.hiddenByDefault = false;
+      saveDesktopFs();
+      renderIcons();
+    }
     return;
   }
   const iconFiles = {
@@ -291,7 +615,7 @@ function addGameToDesktop(gameId){
     'alien-hominid':'./assets/flashgames/Alien Hominid/Alien Hominid.png',
     'happy-wheels-demo':'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
     'line-rider-beta-2':'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
-    minesweeper:'./assets/icons/minesweeper.svg',
+    minesweeper:'./assets/icons/minesweeper.png',
   };
   const placed = getFreeIconPlacement(null, { x:0, y:0 }, null, [shortcutId]);
   upsertFsItem({
@@ -301,6 +625,7 @@ function addGameToDesktop(gameId){
     name:getGameNameForSort(gameId),
     iconFile:iconFiles[gameId] || './assets/icons/Games.png',
     parentId:null,
+    hiddenByDefault:false,
     x:placed.x,
     y:placed.y,
   }, { save:false, syncIconPos:false });
@@ -359,7 +684,7 @@ function openGamesContextMenu(win, x, y, gameId=null){
   };
 }
 
-function renderGamesWindow(){
+function renderGamesWindow({ fitWindow=true }={}){
   if(!document.documentElement.dataset.gameFullscreenStateBound){
     document.documentElement.dataset.gameFullscreenStateBound = '1';
     document.addEventListener('fullscreenchange', ()=>{
@@ -393,16 +718,58 @@ function renderGamesWindow(){
     });
     win.dataset.ctxGuard = '1';
   }
+  if(!win.dataset.navigationBound){
+    win.addEventListener('click', e=>{
+      const pageButton = e.target.closest('[data-games-page]');
+      if(pageButton && win.contains(pageButton)){
+        const previousPage = state.games.page;
+        navigateGamesToPage(pageButton.dataset.gamesPage);
+        if(previousPage !== state.games.page) playSfx('tabChange');
+        renderGamesWindow();
+        return;
+      }
+      const historyButton = e.target.closest('[data-games-history]');
+      if(historyButton && win.contains(historyButton) && navigateGamesHistory(historyButton.dataset.gamesHistory === 'back' ? -1 : 1)){
+        playSfx('tabChange');
+        renderGamesWindow();
+      }
+    });
+    win.addEventListener('pointerdown',e=>{
+      if(e.pointerType !== 'mouse') return;
+      const tab = e.target.closest('.games-nav-tab');
+      if(tab && win.contains(tab)) tab.closest('.games-segment-control')?.classList.add('games-pointer-focus');
+    },true);
+    win.addEventListener('keydown',e=>{
+      win.querySelectorAll('.games-segment-control.games-pointer-focus').forEach(segment=>segment.classList.remove('games-pointer-focus'));
+    },true);
+    win.querySelector('[data-games-search]')?.addEventListener('input', e=>{
+      state.games.searchQuery = e.currentTarget.value;
+      if(state.games.view === 'list') renderGamesWindow({ fitWindow:false });
+    });
+    win.dataset.navigationBound = '1';
+  }
   const content = win.querySelector('.content');
   if(!content) return;
+  win._gamesLibraryResizeObserver?.disconnect();
+  win._gamesLibraryResizeObserver = null;
+  if(!GAMES_PAGE_IDS.includes(state.games.page)) state.games.page = 'home';
   content.innerHTML = CONTENT.games();
-  content.dataset.fitKey = `games:${state.games.view}`;
+  content.dataset.fitKey = `games:${state.games.view}:${state.games.view === 'list' ? state.games.page : ''}:${state.games.searchQuery ? 'search' : 'browse'}`;
   content.dataset.gamesView = state.games.view;
+  content.dataset.gamesPage = state.games.page;
   delete content.dataset.fitMinW;
   delete content.dataset.fitMinH;
   delete content.dataset.fitMaxW;
   delete content.dataset.fitMaxH;
+  if(state.games.view === 'list'){
+    content.dataset.fitMinW = state.isMobile ? '280' : '1140';
+    content.dataset.fitMinH = state.isMobile ? '98' : '710';
+  }
   applyI18nTo(win);
+  updateGamesLibraryI18n(win);
+  syncGamesLibraryGrid(win);
+  bindGamesLibraryScrollBehavior(win);
+  updateGamesNavigationControls(win);
   const sourceGame = GAME_CREDIT_INFO[state.games.view];
   if(sourceGame?.sourceLabel === 'Cinevo'){
     const openLink = document.createElement('a');
@@ -461,11 +828,15 @@ function renderGamesWindow(){
   }
 
   if(state.games.view === 'list'){
-    const firstId = getFirstGameId();
-    if(!state.games.selectedId) state.games.selectedId = firstId;
-    const items = Array.from(win.querySelectorAll('[data-game-id]'));
-    if(state.games.selectedId && !items.some(item => item.dataset.gameId === state.games.selectedId)){
-      state.games.selectedId = firstId;
+    win.querySelectorAll('[data-games-home-game]').forEach(item=>{
+      item.addEventListener('click',e=>{
+        e.stopPropagation();
+        openGameFromHub(item.dataset.gameId);
+      });
+    });
+    const items = Array.from(win.querySelectorAll('[data-game-id]:not([data-games-home-game])'));
+    if(items.length && (!state.games.selectedId || !items.some(item => item.dataset.gameId === state.games.selectedId))){
+      state.games.selectedId = items[0].dataset.gameId;
     }
     win.querySelectorAll('[data-game-items-group]').forEach(listEl=>{
       const layout = state.games.layout === 'list' ? 'games-list' : 'games-grid';
@@ -476,28 +847,16 @@ function renderGamesWindow(){
       const id = item.dataset.gameId;
       item.classList.toggle('selected', state.games.selectedId === id);
       item.addEventListener('click', (e)=>{
-        if(e.detail > 1) return;
-        state.games.selectedId = id;
-        items.forEach(btn => btn.classList.toggle('selected', btn === item));
-      });
-      item.addEventListener('dblclick', (e)=>{
         e.stopPropagation();
-        openGameFromHub(id);
-      });
-      item.addEventListener('keydown', (e)=>{
-        if(e.key === 'Enter' || e.key === ' '){
-          e.preventDefault();
-          openGameFromHub(id);
+        if(item.dataset.dragged === '1'){
+          delete item.dataset.dragged;
+          return;
         }
+        openGameFromHub(id);
       });
       makeGameItemDraggable(item, id);
     });
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-
-  if(state.games.view === 'leaderboard'){
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
+    if(fitWindow && !mobileGameView && !(state.isMobile && state.games.view === 'list')) smartFitWindow(win, 'tabChange');
     return;
   }
 
@@ -623,6 +982,12 @@ function renderGamesWindow(){
 }
 
 function initGamesWindow(){
+  if(state.games.view === 'list'){
+    state.games.page = 'home';
+    state.games.pageHistory = ['home'];
+    state.games.pageHistoryIndex = 0;
+    state.games.searchQuery = '';
+  }
   renderGamesWindow();
 }
 
@@ -671,24 +1036,127 @@ function initDopeSkateWindow(){
   renderDopeSkateWindow();
 }
 
-function getGameNameForSort(id){
-  const titleKeys = {
-    'vice-city': 'games.viceCity',
-    'nz-portable': 'games.nzPortable',
-    snake: 'games.snake',
-    minesweeper: 'games.minesweeper',
-    doom: 'games.doom',
-    'dope-skate': 'games.dopeSkate',
-    'sewer-skater': 'games.sewerSkater',
-    antbuster: 'games.antbuster',
-    'bowman-2': 'games.bowman2',
-    'alien-hominid': 'games.alienHominid',
-    'happy-wheels-demo': 'games.happyWheelsDemo',
-    'line-rider-beta-2': 'games.lineRiderBeta2',
+const GAME_TITLE_KEYS = {
+  'vice-city': 'games.viceCity',
+  'nz-portable': 'games.nzPortable',
+  snake: 'games.snake',
+  minesweeper: 'games.minesweeper',
+  doom: 'games.doom',
+  'dope-skate': 'games.dopeSkate',
+  'sewer-skater': 'games.sewerSkater',
+  antbuster: 'games.antbuster',
+  'bowman-2': 'games.bowman2',
+  'alien-hominid': 'games.alienHominid',
+  'happy-wheels-demo': 'games.happyWheelsDemo',
+  'line-rider-beta-2': 'games.lineRiderBeta2',
+};
+
+const GAME_LIBRARY_ICON_FILES = {
+  snake:'./assets/icons/snake.png',
+  minesweeper:'./assets/icons/minesweeper.png',
+  doom:'./assets/games/doom/doom.png',
+  'dope-skate':'./assets/icons/dope-skate.png',
+  'sewer-skater':'./assets/flashgames/sewer-skater/skatesewer.jpg',
+  antbuster:'./assets/flashgames/Antbuster/Antbuster.png',
+  'bowman-2':'./assets/flashgames/Bowman 2/Bowman 2.png',
+  'alien-hominid':'./assets/flashgames/Alien Hominid/Alien Hominid.png',
+  'happy-wheels-demo':'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
+  'line-rider-beta-2':'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
+  'vice-city':'./assets/games/vc/vc.png',
+  'nz-portable':'./assets/games/nzp.png',
+};
+
+const GAMES_PLAY_STATS_KEY = 'bliss98_games_play_stats_v1';
+
+function getGamesPlayStatsStorageKey(){
+  const user = String(state.user || '').trim().normalize('NFKC').toLocaleLowerCase('en-US').slice(0, 80);
+  return `${GAMES_PLAY_STATS_KEY}:${encodeURIComponent(user || 'default')}`;
+}
+
+function getGamesPlayStats(){
+  try{
+    const parsed = JSON.parse(safeStorage.getItem(getGamesPlayStatsStorageKey()) || '{}');
+    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const stats = {};
+    Object.entries(parsed).forEach(([id, entry])=>{
+      if(!entry || typeof entry !== 'object') return;
+      const count = Math.max(0, Math.floor(Number(entry.count) || 0));
+      const lastPlayedAt = typeof entry.lastPlayedAt === 'string' && Number.isFinite(Date.parse(entry.lastPlayedAt))
+        ? entry.lastPlayedAt
+        : null;
+      if(count > 0) stats[id] = { count, lastPlayedAt };
+    });
+    return stats;
+  } catch {
+    return {};
+  }
+}
+
+function recordGameLaunch(gameId){
+  if(!gameId || !getGamesHubIds().includes(gameId)) return false;
+  const stats = getGamesPlayStats();
+  const previous = stats[gameId];
+  stats[gameId] = {
+    count: Math.max(0, Math.floor(Number(previous?.count) || 0)) + 1,
+    lastPlayedAt: new Date().toISOString(),
   };
-  if(titleKeys[id]) return t(titleKeys[id]);
+  try{
+    safeStorage.setItem(getGamesPlayStatsStorageKey(), JSON.stringify(stats));
+  } catch {
+    return false;
+  }
+  try{
+    const gamesWindow = document.getElementById('win_games');
+    if(gamesWindow && state.windows.has('games') && state.games.view === 'list'){
+      if(state.games.page === 'top-games' || state.games.page === 'recently-played') renderGamesWindow({ fitWindow:false });
+      else if(state.games.page === 'home' && !state.games.searchQuery) renderGamesWindow({ fitWindow:false });
+      else updateGamesLibraryI18n(gamesWindow);
+    }
+  } catch {}
+  return true;
+}
+
+function formatGamePlayCount(count){
+  const normalized = Math.max(0, Math.floor(Number(count) || 0));
+  if(normalized === 1) return t('games.library.playedOnce');
+  return t('games.library.playedTimes').replace('{count}', String(normalized));
+}
+
+function formatGamePlayDate(value){
+  const date = new Date(value);
+  if(!Number.isFinite(date.getTime())) return '';
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayDelta = Math.round((startOfToday.getTime() - startOfDate.getTime()) / 86400000);
+  if(dayDelta === 0) return t('games.library.today');
+  if(dayDelta === 1) return t('games.library.yesterday');
+  const locale = state.lang === 'pt' ? 'pt-BR' : 'en-US';
+  return new Intl.DateTimeFormat(locale, { month:'long', day:'numeric', year:'numeric' }).format(date);
+}
+
+function getGameNameForSort(id){
+  if(GAME_TITLE_KEYS[id]) return t(GAME_TITLE_KEYS[id]);
   const app = getAppById(id);
   return app ? t(app.titleKey) : String(id || '');
+}
+
+function getGameLibraryIconSpec(id){
+  if(id === 'minesweeper'){
+    return {
+      id,
+      icon:'game',
+      iconFile:()=>isAquaIconThemeActive(state.settings.theme) ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.png',
+    };
+  }
+  const app = getAppById(id);
+  if(app) return app;
+  if(typeof getVirtualIconById === 'function'){
+    const virtual = getVirtualIconById(id);
+    if(virtual) return virtual;
+  }
+  const fsItem = getFsItem(id);
+  return { id, icon:'game', iconFile:GAME_LIBRARY_ICON_FILES[id] || fsItem?.iconFile || './assets/icons/Games.png' };
 }
 
 function sortGameIdsAlphabetically(ids){
@@ -1205,7 +1673,18 @@ function bindMobileOverlay(gameId, overlay){
   });
 }
 
-function openGameFromHub(id){
+function openGameFromHub(id, { forceLaunch=false }={}){
+  const alreadyRunning = id === 'dope-skate'
+    ? state.windows.has('dope-skate')
+    : state.windows.has('games') && state.games.view === id;
+  if(id !== 'dope-skate' && (forceLaunch || !alreadyRunning)) recordGameLaunch(id);
+  if(id && !getAppById(id) && getGamesHubIds().includes(id)){
+    rememberSeekerRecent({ kind:'game', id });
+  }
+  if(state.games.view === 'list'){
+    state.games.returnPage = GAMES_PAGE_IDS.includes(state.games.page) ? state.games.page : 'all-games';
+    state.games.returnSearchQuery = String(state.games.searchQuery || '');
+  }
   if(id === 'nz-portable'){
     state.games.view = 'nz-portable';
     state.games.selectedId = id;
@@ -1288,7 +1767,8 @@ function openGameFromHub(id){
 
 function backToGamesHub(){
   state.games.view = 'list';
-  state.games.selectedId = getFirstGameId();
+  state.games.page = GAMES_PAGE_IDS.includes(state.games.returnPage) ? state.games.returnPage : 'all-games';
+  state.games.searchQuery = String(state.games.returnSearchQuery || '');
   snakeStop();
   minesweeperStop();
   if(state.windows.has('dope-skate')){
@@ -7726,6 +8206,9 @@ function saveFolders(){
   try{
     safeStorage.setItem(FOLDER_KEY, JSON.stringify(state.folders));
   } catch {}
+  if(typeof document !== 'undefined' && document.getElementById('win_seeker')){
+    refreshOpenSeekerWindows();
+  }
 }
 
 function loadWallpaper(){
@@ -8307,7 +8790,6 @@ function applyOsProfile(theme){
 function applyOsTheme(){
   const current = getCurrentOsThemeChoice();
   APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
-  if(current !== 'blissaqua' && state.windows && state.windows.has('ical') && typeof closeApp === 'function') closeApp('ical');
   const theme = current === 'bliss98' ? 'bliss98' : 'blissos';
   state.settings.theme = theme;
   state.settings.blissosAqua = current === 'blissaqua';
@@ -8340,6 +8822,11 @@ function applyOsTheme(){
     applyBliss98Accent(state.settings.bliss98Accent || 'classic');
   }
   applyBlissOSAqua();
+  const icalWindow = document.getElementById('win_ical');
+  if(icalWindow && typeof initICalWindow === 'function'){
+    if(typeof disposeICalWindow === 'function') disposeICalWindow(icalWindow);
+    initICalWindow(icalWindow);
+  }
   applyDesktopIconsVisibility();
   if(getCurrentOsThemeChoice() !== 'blissaqua' && typeof closeAquaLaunchpad === 'function') closeAquaLaunchpad(true);
 }
@@ -8770,9 +9257,11 @@ function openIconById(id, opts = {}){
   }
   if(fsItem && fsItem.type === 'game-shortcut' && fsItem.gameId){
     const gameId = fsItem.gameId;
+    if(!getAppById(gameId)) rememberSeekerRecent({ kind:'game', id:gameId });
     if(gameId === 'dope-skate'){
       openGameFromHub(gameId);
     } else if(!state.windows.has('games')){
+      recordGameLaunch(gameId);
       state.games.view = gameId;
       state.games.selectedId = gameId;
       openAppFromDesktopIcon('games', sourceEl);
@@ -8783,6 +9272,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'snake'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'snake';
     state.games.selectedId = 'snake';
     if(isDesktopIcon && !state.windows.has('games')){
@@ -8794,6 +9285,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'nz-portable'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'nz-portable';
     state.games.selectedId = id;
     if(isDesktopIcon && !state.windows.has('games')) openAppFromDesktopIcon('games', sourceEl);
@@ -8802,6 +9295,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'vice-city'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'vice-city';
     state.games.selectedId = id;
     if(isDesktopIcon && !state.windows.has('games')){
@@ -8813,6 +9308,8 @@ function openIconById(id, opts = {}){
     return;
   }
   if(id === 'minesweeper'){
+    rememberSeekerRecent({ kind:'game', id });
+    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
     state.games.view = 'minesweeper';
     state.games.selectedId = 'minesweeper';
     if(isDesktopIcon && !state.windows.has('games')){
@@ -8869,14 +9366,16 @@ function isDesktopVisibleItem(item){
   if(!item || item.parentId != null) return false;
   if(item.id === 'trash' && state.settings.theme === 'blissos') return false;
   if(item.id !== 'trash' && state.trash.has(item.id)) return false;
-  if(item.type === 'game-shortcut') return true;
+  if(item.type === 'game-shortcut') return item.hiddenByDefault !== true;
   if(item.id !== 'vice-city' && (state.folders.games || []).includes(item.id)) return false;
   if(item.type === 'app'){
     const app = getAppById(item.appId || item.id);
     return !!app && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app);
   }
   if(item.type === 'virtual'){
-    return !!getVirtualIconById(item.appId || item.id);
+    const virtual = getVirtualIconById(item.appId || item.id);
+    if(virtual?.showOnDesktop === false) return false;
+    return !!virtual;
   }
   return true;
 }
@@ -9676,6 +10175,8 @@ function makeGameItemDraggable(itemEl, id){
     }
 
     if(dragging){
+      itemEl.dataset.dragged = '1';
+      window.setTimeout(()=>{ delete itemEl.dataset.dragged; }, 0);
       const dragEls = [itemEl];
       const iconPosCache = loadIconPositions();
       const topTarget = getDropTargetElement(e.clientX, e.clientY, dragEls);
@@ -9705,6 +10206,7 @@ function makeGameItemDraggable(itemEl, id){
             name: getGameNameForSort(id),
             iconFile: iconSrc,
             parentId: null,
+            hiddenByDefault:false,
             x: placed.x,
             y: placed.y,
           }, { save: false, syncIconPos: false });
@@ -10088,6 +10590,26 @@ function buildSeekerAppItem(app){
   };
 }
 
+function buildSeekerGameItem(gameId){
+  if(!gameId) return null;
+  const label = getGameNameForSort(gameId);
+  const iconSize = getSeekerContentIconSize();
+  const isAqua = typeof isAquaIconThemeActive === 'function' && isAquaIconThemeActive(state.settings.theme);
+  const iconFile = gameId === 'minesweeper'
+    ? (isAqua ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.png')
+    : (typeof getAquaLaunchpadGameIconFile === 'function'
+      ? getAquaLaunchpadGameIconFile(gameId)
+      : (getAppById(gameId)?.iconFile || './assets/icons/Games.png'));
+  return {
+    key: `game:${gameId}`,
+    kind: 'game',
+    id: gameId,
+    label,
+    subtitle: t('app.games'),
+    iconHtml: getThemedIconHtml({ id:gameId, icon:'game', iconFile }, label, iconSize),
+  };
+}
+
 function buildSeekerFsItem(fsItem){
   if(!fsItem) return null;
   const label = getFsItemLabel(fsItem);
@@ -10147,11 +10669,13 @@ function getSeekerDesktopItems(){
 }
 
 function getSeekerApplicationsItems(){
+  const gameIds = getGamesHubIds();
   const apps = APPS
-    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
+    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && !gameIds.includes(app.id) && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
-  return apps.sort((a, b) => a.label.localeCompare(b.label));
+  const games = gameIds.map(buildSeekerGameItem).filter(Boolean);
+  return apps.concat(games).sort((a, b) => a.label.localeCompare(b.label));
 }
 
 function getSeekerDocumentsItems(){
@@ -10248,6 +10772,10 @@ function resolveSeekerRecentEntry(entry){
     if(!poem) return null;
     return buildSeekerPoemItem(poem);
   }
+  if(entry.kind === 'game'){
+    if(!getGamesHubIds().includes(entry.id)) return null;
+    return buildSeekerGameItem(entry.id);
+  }
   return null;
 }
 
@@ -10284,7 +10812,7 @@ function getSeekerOpenWindowItems(){
 
 function getSeekerRecentKey(item){
   if(!item) return '';
-  if(item.kind === 'folder' || item.kind === 'txt' || item.kind === 'app' || item.kind === 'poem'){
+  if(item.kind === 'folder' || item.kind === 'txt' || item.kind === 'app' || item.kind === 'poem' || item.kind === 'game'){
     return `${item.kind}:${item.id}`;
   }
   return item.key || '';
@@ -10615,6 +11143,14 @@ function openSeekerItem(item){
   }
   if(item.kind === 'app'){
     openApp(item.id);
+    return;
+  }
+  if(item.kind === 'game'){
+    const opensGamesWindow = !getAppById(item.id);
+    const gamesWindowWasOpen = state.windows.has('games');
+    if(opensGamesWindow && !state.windows.has('games')) openApp('games');
+    openGameFromHub(item.id, { forceLaunch:opensGamesWindow && !gamesWindowWasOpen });
+    if(opensGamesWindow) focusWindow('games');
     return;
   }
   if(item.kind === 'virtual'){

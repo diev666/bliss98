@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" fill="none" stroke="#D8BD4C" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt">
+  <g id="tails">
+    <path d="M120 108 H12 L82 63 L12 18 H144 V48 M144 18 L120 48"/>
+    <path d="M520 108 H628 L558 63 L628 18 H496 V48 M496 18 L520 48"/>
+  </g>
+  <rect id="front" x="120" y="48" width="400" height="94"/>
+</svg>
